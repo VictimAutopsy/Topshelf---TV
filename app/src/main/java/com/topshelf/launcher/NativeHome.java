@@ -1573,6 +1573,7 @@ final class NativeHome extends FrameLayout {
             if (code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_PAGE_UP) { live.chKey(1); return true; }
             if (code == KeyEvent.KEYCODE_CHANNEL_DOWN || code == KeyEvent.KEYCODE_PAGE_DOWN) { live.chKey(-1); return true; }
             if (code == KeyEvent.KEYCODE_LAST_CHANNEL) { live.lastChannel(); return true; }
+            if (live.mediaKey(code)) return true;
             if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) { live.digit(code - KeyEvent.KEYCODE_0); return true; }
             if (code >= KeyEvent.KEYCODE_NUMPAD_0 && code <= KeyEvent.KEYCODE_NUMPAD_9) { live.digit(code - KeyEvent.KEYCODE_NUMPAD_0); return true; }
         }

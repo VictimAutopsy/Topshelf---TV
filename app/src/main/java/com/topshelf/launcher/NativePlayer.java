@@ -101,6 +101,8 @@ final class NativePlayer implements Player.Listener {
             int i = x.lastIndexOf('/'); return i >= 0 ? x.substring(0, i + 1) : x;
         }
         private void setCurrent(Uri u) { current = u; if (u != null) dirs.add(dir(u)); }
+        /** the next playlist reload goes to the channel's own link (a fresh pass), not the one the old pass gave */
+        void fromLink() { current = orig; }
         /** the channel's own link asked again on its own connection: where it sends the playlist now */
         private Uri renew() throws java.io.IOException {
             androidx.media3.datasource.DataSource x = base.createDataSource();
@@ -804,6 +806,7 @@ final class NativePlayer implements Player.Listener {
                         .setMinPlaybackSpeed(1f).setMaxPlaybackSpeed(1f).setTargetOffsetMs(6000).build()).build()
                 : MediaItem.fromUri(Uri.parse(this.url));
         MediaSource src;
+        freshLink = null;
         if ("vod".equals(kind)) {
             // a movie or an episode (an addon's stream: usually an MKV or MP4 file from a debrid service), with any
             // subtitles the addons found added as extra tracks
@@ -821,7 +824,7 @@ final class NativePlayer implements Player.Listener {
         } else if (local) {
             src = new HlsMediaSource.Factory(new DriveAuth(new androidx.media3.datasource.DefaultDataSource.Factory(act, http))).setExtractorFactory(SafeTs.hls()).setAllowChunklessPreparation(true).createMediaSource(item);
         } else if ("hls".equals(kind)) {
-            src = new HlsMediaSource.Factory(new FreshLink(http, Uri.parse(this.url))).setExtractorFactory(SafeTs.hls()).setAllowChunklessPreparation(true).setLoadErrorHandlingPolicy(new LiveRetry()).createMediaSource(item);
+            src = new HlsMediaSource.Factory(freshLink = new FreshLink(http, Uri.parse(this.url))).setExtractorFactory(SafeTs.hls()).setAllowChunklessPreparation(true).setLoadErrorHandlingPolicy(new LiveRetry()).createMediaSource(item);
         } else {
             SafeTs ex = new SafeTs(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
                     | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS, 1500 * 188);
@@ -838,12 +841,17 @@ final class NativePlayer implements Player.Listener {
     /* A live channel's piece that a busy provider refuses (509 "too many streams", 429, 5xx) is asked for again
        a moment later, up to a dozen times, while what's buffered keeps playing: the stream used to give up
        after three quick tries (about 3 seconds), and starting the channel over made it worse. */
+    /* A piece refused outright (401/403/404/410: its pass ran out) is tried twice, quickly, and then given up, so the
+       channel starts again on a fresh pass from its own link (onPlayerError): asking for the same refused piece a dozen
+       times left the picture stopped for most of a minute (seen: eleven 403s in 45 s, then the error anyway). */
+    private FreshLink freshLink;
     static final class LiveRetry extends androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy {
         LiveRetry() { super(12); }
         @Override public long getRetryDelayMsFor(androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo info) {
             java.io.IOException e = info.exception;
             if (e instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
                 int c = ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) e).responseCode;
+                if (c == 401 || c == 403 || c == 404 || c == 410) return info.errorCount > 2 ? C.TIME_UNSET : 500L;
                 if (c == 509 || c == 458 || c == 429 || c >= 500) return Math.min(800L + 700L * info.errorCount, 4000L);
             }
             return super.getRetryDelayMsFor(info);
@@ -882,6 +890,9 @@ final class NativePlayer implements Player.Listener {
     }
     boolean local() { return url.startsWith("file:"); }
     void setPaused(boolean p) { afrHolding = false; if (player != null) player.setPlayWhenReady(!p); }
+    /** playback speed for movies and episodes (1 = normal) */
+    void setSpeed(float s) { if (player != null) player.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(s)); }
+    float speed() { return player == null ? 1f : player.getPlaybackParameters().speed; }
     boolean paused() { return player != null && !player.getPlayWhenReady(); }
     /** where playback is, as wall-clock time (ms), or 0 if not known */
     long wallPos() {
@@ -1005,6 +1016,12 @@ final class NativePlayer implements Player.Listener {
             final ExoPlayer p = player;
             // (a movie carries on from where it was; a live channel from its live edge)
             final long at = vod() ? p.getCurrentPosition() : -1;
+            // (a live piece refused: the playlist is asked for again from the channel's own link, for a fresh pass)
+            if (!vod() && e.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS && freshLink != null) {
+                freshLink.fromLink();
+                Diag.ev("live: pieces refused, starting again on a fresh pass from the channel's link");
+                Flight.count("live · pieces refused, fresh pass");
+            }
             main.postDelayed(new Runnable() { @Override public void run() { if (player == p) { if (at >= 0) p.seekTo(at); else p.seekToDefaultPosition(); p.prepare(); } } }, 1000L * retries);
             return;
         }

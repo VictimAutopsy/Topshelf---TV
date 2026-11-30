@@ -195,6 +195,8 @@ final class Ring {
         return c;
     }
     private static void send(HttpURLConnection c, String body) throws Exception {
+        // (Google's and Firebase's sign-up calls had no time limit: a call that never answered held the sign-up forever)
+        c.setConnectTimeout(15000); c.setReadTimeout(20000);
         c.setDoOutput(true);
         OutputStream os = c.getOutputStream(); os.write(body.getBytes("UTF-8")); os.close();
     }
@@ -404,6 +406,7 @@ final class Ring {
         req.int32(14, 3).int32(20, 0).int32(22, 0);
         HttpURLConnection c = (HttpURLConnection) new URL("https://android.clients.google.com/checkin").openConnection();
         c.setRequestMethod("POST"); c.setRequestProperty("Content-Type", "application/x-protobuf"); c.setDoOutput(true);
+        c.setConnectTimeout(15000); c.setReadTimeout(20000);
         OutputStream os = c.getOutputStream(); os.write(req.bytes()); os.close();
         if (c.getResponseCode() != 200) throw new Exception("Google check-in: HTTP " + c.getResponseCode());
         Pb.Read r = new Pb.Read(readAll(c.getInputStream()));

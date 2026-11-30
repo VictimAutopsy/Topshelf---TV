@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -54,6 +55,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private final List<JSONObject> addonSubs = new ArrayList<>();
     private volatile boolean subsAsked;
     private String[] sideSub;                 // the addon subtitle added to the player (null: none)
+    private String sideSubUrl = "";           // that subtitle's own link (sideSub's may be a shifted copy on the TV)
+    private long subShift;                    // Subtitle timing: ms the addon subtitle is moved (− earlier, + later)
     private double startPct;                  // (carrying on from another device: only a percentage is known)
     private boolean scrobbling;
 
@@ -348,6 +351,68 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private final LinearLayout upCard;
     private final TextView upLab, upName, upPlay, upCredits;
     private boolean upShown, upDismissed;
+
+    /* Sleep timer (More › Sleep timer), as Live TV has: after a while, or at the end of this episode, the player stops
+       (where you were is kept for Continue watching) and the next episode doesn't start by itself. It carries on across
+       episodes that play on in the meantime. */
+    private long sleepAt; private boolean sleepEnd;
+    private final Runnable sleepTick = new Runnable() { @Override public void run() {
+        if (sleepAt <= 0) return;
+        long left = sleepAt - System.currentTimeMillis();
+        if (left > 1000) { postDelayed(this, Math.min(left, 30000)); return; }
+        sleepAt = 0;
+        if (!shownNow() || item == null) return;
+        Diag.ev("vod: sleep timer stopped the player");
+        close();
+        h.toast("Sleep timer: stopped · carry on from Continue watching");
+    } };
+    private void setSleep(int min) {
+        removeCallbacks(sleepTick);
+        sleepEnd = min < 0; sleepAt = min > 0 ? System.currentTimeMillis() + min * 60000L : 0;
+        if (sleepAt > 0) postDelayed(sleepTick, Math.min(min * 60000L, 30000));
+        h.toast(min > 0 ? "The player will stop in " + (min >= 60 && min % 60 == 0 ? (min / 60) + (min == 60 ? " hour" : " hours") : min + " minutes")
+                : min < 0 ? "The player will stop at the end of this " + ("series".equals(item == null ? "" : item.optString("type")) ? "episode" : "movie") : "Sleep timer off");
+    }
+    private String sleepLabel() {
+        if (sleepEnd) return "Sleep timer · end of this " + ("series".equals(item.optString("type")) ? "episode" : "movie");
+        if (sleepAt > 0) return "Sleep timer · " + Math.max(1, Math.round((sleepAt - System.currentTimeMillis()) / 60000.0)) + " min left";
+        return "Sleep timer";
+    }
+    private void sleepMenu() {
+        final int[] mins = { -1, 15, 30, 45, 60, 90, 120 };
+        List<String> l = new ArrayList<>(); List<Runnable> a = new ArrayList<>();
+        if (sleepAt > 0 || sleepEnd) { l.add("Turn off sleep timer"); a.add(new Runnable() { @Override public void run() { setSleep(0); } }); }
+        for (final int m : mins) {
+            l.add(m < 0 ? "At the end of this " + ("series".equals(item.optString("type")) ? "episode" : "movie") : m >= 60 && m % 60 == 0 ? (m / 60) + (m == 60 ? " hour" : " hours") : m == 90 ? "1 hour 30 minutes" : m + " minutes");
+            a.add(new Runnable() { @Override public void run() { setSleep(m); } });
+        }
+        h.showMenu(l, a, null, 1f, "Sleep timer");
+    }
+
+    /* Playback speed (More › Playback speed): kept for the title it was chosen on (its next episodes too), back to normal
+       for anything else and whenever the player closes, so Live TV and trailers always play at normal speed. */
+    private float speed = 1f; private String speedFor = "";
+    private static final float[] SPEEDS = { 0.75f, 1f, 1.25f, 1.5f, 2f };
+    private static String speedName(float f) { return f == 1f ? "Normal" : (f == (int) f ? String.valueOf((int) f) : String.valueOf(f)) + "×"; }
+    private void speedMenu() {
+        List<String> l = new ArrayList<>(); List<Runnable> a = new ArrayList<>();
+        for (final float f : SPEEDS) {
+            l.add((f == speed ? "✓  " : "") + speedName(f));
+            a.add(new Runnable() { @Override public void run() { setSpeed(f, true); } });
+        }
+        h.showMenu(l, a, null, 1f, "Playback speed");
+    }
+    private void setSpeed(final float f, boolean say) {
+        final NativePlayer np = h.act.nativePlayer(); if (np == null) return;
+        speed = f; speedFor = item == null ? "" : item.optString("id");
+        np.setSpeed(f);
+        if (!say) return;
+        h.toast("Playback speed · " + speedName(f));
+        // (sound sent to the TV or receiver as it is, Dolby and the like, can't change speed: the player then stays at normal)
+        if (f != 1f) postDelayed(new Runnable() { @Override public void run() {
+            if (shownNow() && Math.abs(np.speed() - f) > 0.01f) { speed = 1f; h.toast("This stream's sound can't change speed: playing at normal speed"); }
+        } }, 1500);
+    }
     private int upLeft;
     private final Runnable upTick = new Runnable() { @Override public void run() {
         if (!upShown) return;
@@ -364,7 +429,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         return d > 10 * 60000 ? d - 30000 : -1;
     }
     private void checkUpNext() {
-        if (next == null || from == null || !ready || !h.S.optBoolean("autoNext", true)) return;
+        if (next == null || from == null || !ready || sleepEnd || !h.S.optBoolean("autoNext", true)) return;
         NativePlayer np = h.act.nativePlayer();
         if (np == null) return;
         long at = upAt(), pos = np.positionMs();
@@ -527,6 +592,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private long dur(NativePlayer np) { long d = np == null ? 0 : np.durationMs(); return d > 0 ? d : hintDur; }
     private void start(TitleView tv, JSONObject item, String videoId, String label, JSONObject stream, JSONObject next) {
         this.from = tv; this.item = item; this.videoId = videoId; this.label = label; this.stream = stream; this.next = next;
+        if (item == null || !item.optString("id").equals(speedFor)) speed = 1f;
+        subShift = 0; sideSubUrl = "";
         ready = false; pictured = false; paused = false; scrubbing = false; row = 1; sel = 2;
         hidePauseInfo(false);
         upShown = false; upDismissed = false; removeCallbacks(upTick); upCard.setVisibility(GONE); upCard.setAlpha(0f);
@@ -611,6 +678,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (np == null) return;
         String lang = x.optString("lang");
         sideSub = new String[] { x.optString("url"), lang, NativeLive.langName(lang.length() > 3 ? lang.substring(0, 3) : lang, lang) + " · " + x.optString("_addon") };
+        sideSubUrl = x.optString("url"); subShift = 0;
         List<String[]> l = new ArrayList<>(); l.add(sideSub);
         long at = np.positionMs();
         ready = false; loading.setText("Adding subtitles…"); loading.setVisibility(VISIBLE);
@@ -630,7 +698,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         segs.clear(); segNow = null; skipBtn.setVisibility(GONE); skipBtn.setAlpha(0f);
         pid++;
         NativePlayer np = h.act.nativePlayer();
-        if (np != null) try { np.stop(); } catch (Throwable ignored) { }
+        if (np != null) try { np.setSpeed(1f); np.stop(); } catch (Throwable ignored) { }
         pics.invalidate(); cues.setVisibility(GONE);
         for (Map.Entry<View, Integer> e : hidden.entrySet()) e.getKey().setVisibility(e.getValue());
         hidden.clear();
@@ -763,7 +831,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     void event(int id, String ev, String data) {
         if (id != pid) return;
         if (!ev.equals("cues") && !ev.equals("cuesimg")) Diag.ev("vod: " + ev + (data == null || data.isEmpty() || ev.equals("tracks") ? "" : " " + (data.length() > 100 ? data.substring(0, 100) : data)));
-        if (ev.equals("ready")) { pictured = true; removeCallbacks(noPicture); setBackgroundColor(Color.TRANSPARENT); }
+        if (ev.equals("ready")) { pictured = true; removeCallbacks(noPicture); setBackgroundColor(Color.TRANSPARENT); if (speed != 1f) setSpeed(speed, false); }
         // (the black round the picture: now, and once the picture's box has settled)
         if (ev.equals("ready") || ev.equals("size")) { invalidate(); removeCallbacks(maskLater); postDelayed(maskLater, 120); }
         if (ev.equals("ready") || ev.equals("playing")) {
@@ -789,6 +857,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             int[] se = seasonEpisode();
             Progress.put(getContext(), videoId, 1, 1, "series".equals(item.optString("type")) ? item.optString("id") : "", se[0], se[1], null);
             final JSONObject nx = next, was = stream; final TitleView tv = from;
+            if (sleepEnd) { sleepEnd = false; close(); Diag.ev("vod: sleep timer stopped the player at the end"); h.toast("Sleep timer: stopped at the end"); return; }
             close();
             if (nx != null && tv != null) { tv.afterEpisode(nx, was); h.toast("Up next: " + nx.optString("name", nx.optString("title")) + "   ·   Back to stop"); }
         } else if (ev.equals("error")) {
@@ -881,7 +950,10 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (paused) { removeCallbacks(pauseInfoLater); postDelayed(pauseInfoLater, 3500); }
         NativePlayer np = h.act.nativePlayer();
         boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER || c == KeyEvent.KEYCODE_BUTTON_A;
-        if (c == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || c == KeyEvent.KEYCODE_MEDIA_PLAY || c == KeyEvent.KEYCODE_MEDIA_PAUSE) { togglePause(); showBar(); return true; }
+        // (Play and Pause keys only ever play or pause: Pause on a paused film used to start it again)
+        if (c == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || (c == KeyEvent.KEYCODE_MEDIA_PLAY && paused) || (c == KeyEvent.KEYCODE_MEDIA_PAUSE && !paused)) { togglePause(); showBar(); return true; }
+        if (c == KeyEvent.KEYCODE_MEDIA_PLAY || c == KeyEvent.KEYCODE_MEDIA_PAUSE) { showBar(); return true; }
+        if (c == KeyEvent.KEYCODE_MEDIA_NEXT && next != null) { goNext(); return true; }
         if (c == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) { skip(30000); showBar(); return true; }
         if (c == KeyEvent.KEYCODE_MEDIA_REWIND) { skip(-10000); showBar(); return true; }
         // the Up next card: OK plays it now, Back stays for the credits
@@ -1101,6 +1173,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         l.add("From the start"); a.add(new Runnable() { @Override public void run() { if (np != null) np.seekMs(0); } });
         if (next != null) { final JSONObject nx = next; final TitleView tv = from;
             l.add("Next episode · " + nx.optString("name", nx.optString("title"))); final JSONObject was = stream; a.add(new Runnable() { @Override public void run() { close(); if (tv != null) tv.afterEpisode(nx, was); } }); }
+        l.add("Playback speed · " + speedName(speed)); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { speedMenu(); } }); } });
+        l.add(sleepLabel()); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { sleepMenu(); } }); } });
         l.add("Choose another stream"); a.add(new Runnable() { @Override public void run() { close(); } });
         /* sends the last few minutes and a picture of the screen as it is now, with the player and its controls
            still up (reporting from Settings meant leaving the player first, so the report never showed them) */
@@ -1153,7 +1227,78 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             a.add(new Runnable() { @Override public void run() { useAddonSub(x); } });
         }
         if (l.size() == 1) { l.add(subsAsked ? "(none in this file, and no subtitle addon found any)" : "(still asking your subtitle addons…)"); a.add(new Runnable() { @Override public void run() { } }); }
+        else if (sideSub != null) { l.add("Subtitle timing · " + shiftName(subShift)); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { timingMenu(); } }); } }); }
         h.showMenu(l, a, null, 1f, "Subtitles");
+    }
+    /* Subtitle timing (Subtitles › Subtitle timing, for a subtitle from your addons): an addon's subtitle made for another
+       copy of the film can run a little early or late. The file is fetched, every time in it moved, kept on the TV, and
+       the player starts again at the same moment with that copy. (Its bytes are left as they were apart from the times,
+       so accented letters in any character set come through.) */
+    private static final long[] SHIFTS = { -3000, -2000, -1500, -1000, -500, 0, 500, 1000, 1500, 2000, 3000 };
+    private static String shiftName(long ms) {
+        if (ms == 0) return "In time";
+        long a = Math.abs(ms); String n = a % 1000 == 0 ? String.valueOf(a / 1000) : String.valueOf(a / 1000.0);
+        return n + " s " + (ms < 0 ? "earlier" : "later");
+    }
+    private void timingMenu() {
+        List<String> l = new ArrayList<>(); List<Runnable> a = new ArrayList<>();
+        for (final long ms : SHIFTS) {
+            l.add((ms == subShift ? "✓  " : "") + (ms == 0 ? "In time (as the addon sent it)" : "Show them " + shiftName(ms)));
+            a.add(new Runnable() { @Override public void run() { if (ms != subShift) shiftSubs(ms); } });
+        }
+        h.showMenu(l, a, null, 1f, "Subtitle timing");
+    }
+    private void shiftSubs(final long ms) {
+        if (sideSub == null || sideSubUrl.isEmpty()) return;
+        final String src = sideSubUrl, vid = videoId; final String[] was = sideSub;
+        h.toast(ms == 0 ? "Subtitles back in time as sent" : "Moving the subtitles " + shiftName(ms) + "…");
+        new Thread(new Runnable() { @Override public void run() {
+            String url = src, err = null;
+            if (ms != 0) try { url = shiftedCopy(getContext(), src, ms); } catch (Exception e) { err = e.getClass().getSimpleName(); }
+            final String u = url, er = err;
+            post(new Runnable() { @Override public void run() {
+                if (!vid.equals(videoId) || sideSub != was) return;
+                if (er != null) { Diag.ev("vod: subtitle timing failed (" + er + ")"); h.toast("Couldn't move the subtitles"); return; }
+                NativePlayer np = h.act.nativePlayer(); if (np == null) return;
+                subShift = ms;
+                sideSub = new String[] { u, was[1], was[2] };
+                List<String[]> l = new ArrayList<>(); l.add(sideSub);
+                ready = false; loading.setText("Moving the subtitles…"); loading.setVisibility(VISIBLE);
+                np.playVod(++pid, playUrl, np.positionMs(), l, headers);
+                np.setPaused(paused);
+                Diag.ev("vod: subtitle timing " + shiftName(ms));
+            } });
+        } }, "subshift").start();
+    }
+    /** the subtitle file fetched and every time in it moved by ms; a file on the TV ("file://…") */
+    static String shiftedCopy(android.content.Context c, String src, long ms) throws Exception {
+        java.net.HttpURLConnection k = (java.net.HttpURLConnection) new java.net.URL(src).openConnection();
+        k.setConnectTimeout(15000); k.setReadTimeout(20000); k.setInstanceFollowRedirects(true);
+        java.io.InputStream in = k.getInputStream();
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] t = new byte[16384]; int n;
+        try { while ((n = in.read(t)) > 0) { o.write(t, 0, n); if (o.size() > 8 << 20) throw new java.io.IOException("too big"); } } finally { in.close(); }
+        byte[] b = o.toByteArray();
+        if (b.length > 2 && (b[0] & 0xFF) == 0x1F && (b[1] & 0xFF) == 0x8B) {          // (some addons send it gzipped)
+            java.util.zip.GZIPInputStream g = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(b));
+            o = new java.io.ByteArrayOutputStream(); while ((n = g.read(t)) > 0) o.write(t, 0, n); g.close(); b = o.toByteArray();
+        }
+        String x = new String(b, "ISO-8859-1");
+        boolean vtt = x.trim().startsWith("WEBVTT") || src.toLowerCase(Locale.US).contains(".vtt");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:(\\d{1,2}):)?(\\d{2}):(\\d{2})([,.])(\\d{3})(?=\\s*-->|\\s*$|\\s+[^\\d])", java.util.regex.Pattern.MULTILINE).matcher(x);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            long at = (m.group(1) == null ? 0 : Long.parseLong(m.group(1))) * 3600000L + Long.parseLong(m.group(2)) * 60000L + Long.parseLong(m.group(3)) * 1000L + Long.parseLong(m.group(5));
+            at = Math.max(0, at + ms);
+            String r = String.format(Locale.US, "%02d:%02d:%02d%s%03d", at / 3600000L, (at / 60000L) % 60, (at / 1000L) % 60, m.group(4), at % 1000);
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(r));
+        }
+        m.appendTail(sb);
+        java.io.File dir = new java.io.File(c.getCacheDir(), "subs"); dir.mkdirs();
+        java.io.File[] old = dir.listFiles(); if (old != null) for (java.io.File f : old) f.delete();
+        java.io.File f = new java.io.File(dir, "shift" + System.currentTimeMillis() + (vtt ? ".vtt" : ".srt"));
+        java.io.FileOutputStream w = new java.io.FileOutputStream(f);
+        try { w.write(sb.toString().getBytes("ISO-8859-1")); } finally { w.close(); }
+        return Uri.fromFile(f).toString();
     }
     private void audioMenu(JSONArray au) {
         final NativePlayer np = h.act.nativePlayer();

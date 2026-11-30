@@ -98,6 +98,17 @@ Quick compile check without building:
   the guide moves, or the full-screen bar or channel list comes up. The flight report splits each start: "live start ·
   server answered" (or "· reached ahead"), "· video arriving", "· decoder ready", "· decoder setup took", plus counts of
   "player kept" / "new player" and failed requests before the picture. Compare those before changing anything else here.
+- A live piece refused outright (401/403/404/410) is tried twice, quickly (`LiveRetry`), then the error starts the channel
+  again from its live point with the playlist asked for from the channel's own link (`FreshLink.fromLink`, a fresh pass;
+  flight count "live · pieces refused, fresh pass"). Before 1.0.480 the same refused piece was asked for a dozen times:
+  45 s of a stopped picture (glitch report, 25 Nov).
+- Movie & episode player (1.0.480, from a "what basics are missing" pass Chad asked for): More › Playback speed (0.75–2×,
+  kept for that title and its next episodes, back to normal when the player closes; sound passed through as Dolby can't
+  change speed, so it says so and stays normal), More › Sleep timer (15 min–2 h or the end of this episode/movie: the player
+  closes, progress kept, no next episode starts), Subtitles › Subtitle timing for an addon's subtitle (`shiftedCopy`: the
+  file fetched, its times moved, kept in cache/subs, the player starts again at the same moment with it). Play/Pause media
+  keys only play or pause; Next is the next episode. Live TV full screen takes play/pause, rewind and fast-forward keys
+  too (`NativeLive.mediaKey`).
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).

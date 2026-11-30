@@ -1776,6 +1776,21 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         if (full && !zap && recPlay == null) zapStep(dd);
         else if (!full) { guideKey(dd > 0 ? 'd' : 'u'); }
     }
+    /** media keys while a channel is full screen (phone remote, keyboards, other remotes): play/pause, rewind 10 s,
+        forward 30 s — the same as the toolbar's buttons. False when they mean nothing here. */
+    boolean mediaKey(int code) {
+        if (!shown || !full || playing == null || zap || leaving) return false;
+        switch (code) {
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: togglePause(); break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY: if (paused) togglePause(); break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PAUSE: if (!paused) togglePause(); break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_REWIND: skip(-10000); break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: if (behind() || recPlay != null) skip(30000); break;
+            default: return false;
+        }
+        showOsd();
+        return true;
+    }
     /** the remote's "last channel" key */
     void lastChannel() {
         if (!shown) return;
