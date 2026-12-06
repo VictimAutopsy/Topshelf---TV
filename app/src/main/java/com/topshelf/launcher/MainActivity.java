@@ -416,6 +416,15 @@ public class MainActivity extends Activity {
         String s = home.flightScreen();
         return s.equals("Home") || s.equals("Movies") || s.equals("TV Shows") || s.equals("screensaver");
     }
+    /** a good moment to ask about an update: TopShelf in front on Home, Movies or TV Shows, nothing playing,
+        and no button pressed for a few seconds (so a press meant for Home can't land on "Install now") */
+    boolean readyToAskNow() {
+        if (!inFront || inPip() || home == null || homeBroken) return false;
+        if (android.os.SystemClock.uptimeMillis() - lastKeyAt < 4000) return false;
+        if (videoPlaying || home.vodPlayingNow()) return false;
+        String s = home.flightScreen();
+        return s.equals("Home") || s.equals("Movies") || s.equals("TV Shows");
+    }
     private String verName() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable t) { return "?"; } }
 
     /* Why TopShelf wasn't running (Android 11+ keeps the reason): a crash, Android needing the memory for

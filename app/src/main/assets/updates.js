@@ -5,7 +5,8 @@
    - uploads each diagnostic report there automatically.
    The token is typed on the phone (Settings → TopShelf updates) and sent to the TV over the link. */
 
-const UPD = { info: {}, latest: null, manual: false, notified: readJSON('updNotified', 0), lastCheck: 0 };
+const UPD = { info: {}, latest: null, manual: false, notified: readJSON('updNotified', 0), lastCheck: 0,
+  asked: readJSON('updAsked', null), pending: null };
 
 function updInfo() { try { UPD.info = JSON.parse(B.updInfo ? B.updInfo() : '{}') || {}; } catch (e) { UPD.info = {}; } return UPD.info; }
 function updReady() { return !!(B.updInfo && updInfo().token); }
@@ -28,14 +29,12 @@ window.tsUpdate = (state, pct, msg) => {
     let r = {}; try { r = JSON.parse(msg); } catch (e) {}
     if (!r.ok) { if (UPD.manual) toast(`Couldn't check for updates: ${r.error || 'no answer'}`); UPD.manual = false; return; }
     UPD.latest = r;
+    if (!r.newer) UPD.pending = null;
     if (r.newer) {
-      if (UPD.manual || UPD.notified !== r.code) {
-        UPD.notified = r.code; writeJSON('updNotified', r.code);
-        let watching = false; try { watching = !!(B.isWatching && B.isWatching()); } catch (e) {}
-        if (IS_TV && (UPD.manual || (mode === 'grid' && !watching))) sheetOpen(`TopShelf ${r.name} is ready`, `<p class="shsm">${esc(r.notes || 'A new version is waiting.')}</p><p class="shsm">Installing takes about half a minute; TopShelf opens again when it's done (if it doesn't, press Home).</p>`,
-          [['Install now', updInstall], ['Later', null]]);
-        else toast(`TopShelf ${r.name} is ready to install — Settings → TopShelf updates`);
-      }
+      if (UPD.manual && IS_TV) updAsk(r);
+      else if (!IS_TV) {
+        if (UPD.manual || UPD.notified !== r.code) { UPD.notified = r.code; writeJSON('updNotified', r.code); toast(`TopShelf ${r.name} is ready to install — Settings → TopShelf updates`); }
+      } else { UPD.pending = r; updOffer(); }
     } else if (UPD.manual) toast(`TopShelf is up to date (${(B.getVersion && B.getVersion()) || ''})`);
     UPD.manual = false;
     if (mode === 'settings' && typeof drawSettings === 'function') drawSettings();
@@ -55,6 +54,28 @@ window.tsUpdate = (state, pct, msg) => {
     toast(`Couldn't send the report: ${msg}`);
   }
 };
+
+/* On the TV a new version is asked about when it's a good moment (Home, Movies or TV Shows, nothing playing,
+   the remote left alone a few seconds), not just once when the check happens: that was usually while watching,
+   so it only showed a passing message and never asked. "Later" (or Back) asks again a day later. */
+function updAsk(r) {
+  UPD.pending = null;
+  UPD.asked = { code: r.code, at: Date.now() }; writeJSON('updAsked', UPD.asked);
+  UPD.notified = r.code; writeJSON('updNotified', r.code);
+  sheetOpen(`TopShelf ${r.name} is ready`, `<p class="shsm">${esc(r.notes || 'A new version is waiting.')}</p><p class="shsm">Installing takes about half a minute; TopShelf opens again when it's done (if it doesn't, press Home).</p>`,
+    [['Install now', updInstall], ['Later', null]]);
+}
+function updOffer() {
+  const r = UPD.pending;
+  if (!r || !IS_TV) return;
+  const a = UPD.asked;
+  if (a && a.code === r.code && Date.now() - a.at < 20 * 3600000) return;     // asked about this one less than a day ago
+  if (mode !== 'grid' || tab !== 'home' || document.hidden) return;
+  if (typeof saverOn === 'function' && saverOn()) return;
+  let ok = false;
+  try { ok = B.updAskOk ? !!B.updAskOk() : !(B.isWatching && B.isWatching()); } catch (e) {}
+  if (ok) updAsk(r);
+}
 
 function updSetupSheet() {
   sheetOpen('TopShelf updates', IS_TV
@@ -106,3 +127,4 @@ function updUploadReport(rep, by) {
 setTimeout(() => updCheck(false), 25000);
 try { if (window.TopShelf && TopShelf.pageAlive && typeof S !== 'undefined' && typeof openSettings === 'function') TopShelf.pageAlive(); } catch (e) {}
 setInterval(() => { if (Date.now() - UPD.lastCheck > 4 * 3600000) updCheck(false); }, 15 * 60000);
+setInterval(() => { if (UPD.pending) updOffer(); }, 3000);

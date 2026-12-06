@@ -113,6 +113,9 @@ public class Bridge {
     @JavascriptInterface
     public void updPermission() { upd().openInstallPermission(); }
 
+    @JavascriptInterface
+    public boolean updAskOk() { try { return act.readyToAskNow(); } catch (Throwable t) { return false; } }
+
     /* The page's script reports in once it's running. If it never does (a broken page would leave Settings and
        the updater dead), the TV looks for a newer TopShelf by itself and offers to install it. */
     volatile boolean pageAlive;
