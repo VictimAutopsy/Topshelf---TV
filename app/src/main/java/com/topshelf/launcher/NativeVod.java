@@ -1805,16 +1805,22 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             byte[] d = lu == null ? null : HomeImages.http(lu, null);
             Bitmap lg = d == null ? null : HomeImages.decode(d, hh, hh);
             if (lg == null) return null;
-            /* The whole tile is the service's logo: its square picture as tall as the tile, and the rest of
-               the tile in that picture's own background colour, so it reads as one big logo. */
-            int edge = edgeColour(lg);
-            c.drawColor(edge);
+            /* The whole tile is the service's logo: its square picture as tall as the tile, and each side of the
+               tile carries on that picture's own edge — the left side its left edge, the right side its right edge,
+               each line across in that line's colour — so a gradient (Max, Disney+) runs on out to the tile's ends
+               and it reads as one big logo. (Before 1.0.490 both sides were one colour averaged from eight dots round
+               the icon's border, faded over the icon's sides: on a gradient or a busy edge it matched neither side,
+               and the icon sat in a box.) */
             float s = hh, x0 = (w - s) / 2f;
+            c.drawColor(edgeColour(lg));                // (under any see-through corner)
+            int lw = lg.getWidth(), lh = lg.getHeight();
+            int in = Math.max(2, Math.round(lw * .02f));          // (a little in: JPEG fringes and soft borders at the very edge)
+            Bitmap left = Bitmap.createBitmap(lg, in, 0, 1, lh), right = Bitmap.createBitmap(lg, lw - 1 - in, 0, 1, lh);
+            Paint ep = new Paint(Paint.FILTER_BITMAP_FLAG);
+            c.drawBitmap(left, null, new RectF(0, 0, x0 + 1, s), ep);
+            c.drawBitmap(right, null, new RectF(x0 + s - 1, 0, w, s), ep);
+            left.recycle(); right.recycle();
             c.drawBitmap(lg, null, new RectF(x0, 0, x0 + s, s), p);
-            // (softened seams where the picture meets the colour, in case its edge isn't one flat colour)
-            Paint sf = new Paint();
-            sf.setShader(new LinearGradient(x0, 0, x0 + s * .12f, 0, edge, edge & 0x00FFFFFF, Shader.TileMode.CLAMP)); c.drawRect(x0, 0, x0 + s * .12f, hh, sf);
-            sf.setShader(new LinearGradient(x0 + s, 0, x0 + s * .88f, 0, edge, edge & 0x00FFFFFF, Shader.TileMode.CLAMP)); c.drawRect(x0 + s * .88f, 0, x0 + s, hh, sf);
         } else {
             // the top title of that row (found above)
             String back = heroBack, top = "";
