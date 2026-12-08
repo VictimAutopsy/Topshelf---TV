@@ -110,7 +110,15 @@ final class TileView extends FrameLayout {
     void setLabel(String s) { label.setText(s); }
     /** the name under the tile (shown in the drawer; the dock shows just the icons) */
     private boolean labelOn = true;
-    void setLabelOn(boolean on) { if (labelOn == on) return; labelOn = on; label.animate().cancel(); label.setAlpha(on && focused ? 1f : 0f); }
+    void setLabelOn(boolean on) { if (labelOn == on) return; labelOn = on; label.animate().cancel(); label.setAlpha(labelAlpha(focused)); }
+    /* All apps (AppsPage) shows every name, softer under the ones you're not on; elsewhere only the focused one's */
+    private float restLabel = 0f;
+    void setLabelRest(float a) {
+        restLabel = a; label.setAlpha(labelAlpha(focused)); label.setTranslationY(focused || a > 0 ? 0f : -.5f * R);
+        // (every name showing: each kept to its own tile's width, so long ones don't run into the next)
+        if (a > 0) { LayoutParams ll = (LayoutParams) label.getLayoutParams(); ll.width = Math.round(tw * 1.08f); ll.leftMargin = Math.round(-tw * .04f); label.setLayoutParams(ll); }
+    }
+    private float labelAlpha(boolean f) { return !labelOn ? 0f : f ? 1f : restLabel; }
     void setArt(Bitmap b, String key) {
         artKey = key; art.setImageBitmap(b);
         card.setBackground(null);               // the artwork covers it (its backdrop is baked in)
@@ -144,7 +152,7 @@ final class TileView extends FrameLayout {
             card.setScaleX(f ? 1.12f : 1f); card.setScaleY(f ? 1.12f : 1f); card.setTranslationZ(f && shadowsOn ? 2.2f * R : 0f);
             card.setRotationX(0); card.setRotationY(0); card.setTranslationX(0); card.setTranslationY(0);     // (a tilt or nudge cut short)
             gloss.setAlpha(f ? 1f : 0f);
-            label.setAlpha(f && labelOn ? 1f : 0f); label.setTranslationY(f ? 0f : -.5f * R);
+            label.setAlpha(labelAlpha(f)); label.setTranslationY(f || restLabel > 0 ? 0f : -.5f * R);
             shine.setVisibility(INVISIBLE);
             setZ(f ? 10 : 0);
             return;
@@ -152,7 +160,7 @@ final class TileView extends FrameLayout {
         long d = 260;
         card.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).translationZ(f && shadowsOn ? 2.2f * R : 0f).setDuration(d).setInterpolator(EASE).start();
         gloss.animate().alpha(f ? 1f : 0f).setDuration(animate ? Ui.MOVE : 0).start();
-        label.animate().alpha(f && labelOn ? 1f : 0f).translationY(f ? 0f : -.5f * R).setDuration(animate ? Ui.FAST : 0).setInterpolator(EASE).start();
+        label.animate().alpha(labelAlpha(f)).translationY(f || restLabel > 0 ? 0f : -.5f * R).setDuration(animate ? Ui.FAST : 0).setInterpolator(EASE).start();
         setZ(f ? 10 : 0);
         if (f && animate) {
             float span = tw * 1.2f * 1.3f;

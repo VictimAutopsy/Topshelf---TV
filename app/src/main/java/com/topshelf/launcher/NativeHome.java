@@ -219,6 +219,11 @@ final class NativeHome extends FrameLayout {
     private String findFrom = "grid";
     private String owner = "native";
     private float drawerScroll = 0;
+    /* All apps on the TV (1.0.484, Chad picked "A · Lineup"): a page of its own over Home (AppsPage), open while
+       appsWanted. The old drawer pane (drawer, drawerGrid) is still made but never shown; app tiles here are the
+       app bar's only. */
+    private AppsPage apps;
+    private boolean appsWanted;
     private boolean deep, paused, saver; boolean linkOn;
     /* Without the app bar (Settings › App bar: Hidden, the default) Home is just the photo: "rest" is that state —
        nothing focused, ◀ ▶ change the photo, ▼ or OK opens the app drawer (which then holds every app), ▲ the bars. */
@@ -444,6 +449,11 @@ final class NativeHome extends FrameLayout {
         drawer.setRectClipChild(drawerGrid);
         drawer.setTranslationY(px(SH - 8.8f - 2.2f + 5));
         drawer.setVisibility(INVISIBLE);
+        if (!phone) {
+            apps = new AppsPage(this);
+            apps.setVisibility(INVISIBLE); apps.setAlpha(0f);
+            addView(apps, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        }
 
         // --- Movies & TV Shows (over Home's layers, under the bars)
         vod = vodM = new NativeVod(this);
@@ -1184,6 +1194,8 @@ final class NativeHome extends FrameLayout {
         for (int i = 0; i < items.size(); i++) {
             App a = items.get(i);
             TileView t = tiles.get(a.id);
+            // (All apps has tiles of its own: here only the app bar's)
+            if (!inDock(i) && !phone) { if (t != null) { tiles.remove(a.id); if (t.getParent() != null) ((FrameLayout) t.getParent()).removeView(t); } continue; }
             if (t == null) { t = new TileView(getContext(), R, fMed); t.setLabel(a.label); tiles.put(a.id, t); }
             FrameLayout home = inDock(i) ? dockCells : drawerGrid;
             if (t.getParent() != home) {
@@ -1199,10 +1211,12 @@ final class NativeHome extends FrameLayout {
         tshelf.setTranslationY(noDock() ? px(DOCK_PANEL_H) : 0);      // (no app bar: the Top Shelf row sits at the foot)
         hint.setVisibility(!phone && items.size() > (noDock() ? 0 : COLS) ? VISIBLE : GONE);
         focus = Math.max(0, Math.min(focus, items.size() - 1));
+        if (apps != null) apps.setItems(items);
     }
 
     // ---- tile artwork (made once per look, drawn into one picture)
 
+    void tileArt(App a, TileView t) { loadArt(a, t); }
     private void loadArt(final App a, final TileView t) {
         JSONObject lk = a.special ? null : icons.optJSONObject(a.id);
         if (lk == null && !a.special && !a.banner && !S.optString("iconPack", "").isEmpty()) {
@@ -1234,8 +1248,7 @@ final class NativeHome extends FrameLayout {
     private void applyFocus(boolean animate, char dir) {
         int row = focus / COLS;
         boolean gm = mode.equals("grid") || mode.equals("move") || mode.equals("menu");
-        boolean nowDeep = noDock() ? gm && !rest
-                : row >= 1 && mode.equals("grid") || (mode.equals("move") && row >= 1) || (mode.equals("menu") && focus >= COLS);
+        boolean nowDeep = apps != null && appsWanted && tab.equals("home") && (mode.equals("grid") || mode.equals("menu"));
         /* While All apps slides in or out it's drawn as one ready-made picture. A tile in it growing,
            shrinking or shining during the slide spoilt that picture on every frame (the whole pane and
            all its tiles drawn again, then the picture drawn: the slide ran at about 30 frames a second).
@@ -1243,10 +1256,9 @@ final class NativeHome extends FrameLayout {
         boolean sliding = animate && nowDeep != deep;
         for (int i = 0; i < items.size(); i++) {
             TileView t = tiles.get(items.get(i).id);
-            if (t != null) t.setFocused(i == focus && gm && !(noDock() && rest), animate && !(sliding && !inDock(i)), dir == 'l');
+            if (t != null) t.setFocused(i == focus && gm && !(noDock() && rest) && !nowDeep, animate && !(sliding && !inDock(i)), dir == 'l');
         }
         if (nowDeep != deep) { deep = nowDeep; applyMode(animate); }
-        if (deep) revealRow(drawerRow(focus), animate);
         moveGlow(animate);
         updateTshelf(animate);
     }
@@ -1296,28 +1308,23 @@ final class NativeHome extends FrameLayout {
            it on every frame of the slide); once covered it isn't drawn at all */
         if (!(deep && !shelf)) content.setVisibility(VISIBLE);
         content.animate().alpha(shelf ? 0f : 1f).translationY(shelf ? px(10) : 0).setDuration(d).setInterpolator(TileView.EASE).start();
-        /* the drawer slides up from below the screen; it isn't faded as well, because fading a pane
-           full of tiles means drawing all of it off-screen first, every frame of the slide */
-        final boolean open = deep && !shelf;
-        if (open) drawer.setVisibility(VISIBLE);
+        /* All apps (AppsPage) fades in over Home, rising a little, as one ready-made picture */
+        final boolean open = deep && !shelf && apps != null;
         setPhotoHole(false);
-        // (slid as one picture: the glass and every tile drawn once, not on each frame of the slide)
-        /* (a ready-made layer only when it really slides on screen: asked for on a hidden drawer, the graphics
-           system made it and threw it away, "Incorrectly called buildLayer on View: GlassPanel" in the log) */
-        android.view.ViewPropertyAnimator da = drawer.animate().translationY(open ? 0 : px(SH - 11 + 5 - BOT)).setDuration(d).setInterpolator(TileView.EASE);
-        if (d > 0 && drawer.getVisibility() == VISIBLE && drawer.getTranslationY() != (open ? 0 : px(SH - 11 + 5 - BOT))) da.withLayer();
-        da.withEndAction(new Runnable() {
-            @Override public void run() {
-                boolean still = deep && !mode.equals("shelf");
-                if (!still) drawer.setVisibility(INVISIBLE);
-                content.setVisibility(still ? INVISIBLE : VISIBLE);
-                setPhotoHole(still);
-                // the panes that were left alone during the slide take their final shade now
-                float z = deep ? .4f : 0f;
-                drawer.dimTo(z, 0);
-                if (still) dock.dimTo(z, 0);
-            }
-        }).start();
+        if (apps != null) {
+            if (open && apps.getVisibility() != VISIBLE) { apps.setAlpha(0f); apps.setTranslationY(px(1.5f)); apps.setVisibility(VISIBLE); }
+            apps.animate().cancel();
+            android.view.ViewPropertyAnimator da = apps.animate().alpha(open ? 1f : 0f).translationY(open ? 0 : px(1.5f)).setDuration(d > 0 ? Ui.MOVE : 0).setInterpolator(TileView.EASE);
+            if (d > 0 && apps.getVisibility() == VISIBLE) da.withLayer();
+            da.withEndAction(new Runnable() {
+                @Override public void run() {
+                    boolean still = deep && !mode.equals("shelf");
+                    if (!still) apps.setVisibility(INVISIBLE);
+                    content.setVisibility(still ? INVISIBLE : VISIBLE);
+                    if (still) dock.dimTo(.4f, 0);
+                }
+            }).start();
+        }
         dimPhotos(deep ? .4f : 0f, animate ? 600 : 0);
         /* The drawer slides as one ready-made picture; changing its shade on every frame meant
            redrawing the whole pane and all its tiles into that picture each frame (the slide ran at
@@ -1578,7 +1585,7 @@ final class NativeHome extends FrameLayout {
             if (code >= KeyEvent.KEYCODE_NUMPAD_0 && code <= KeyEvent.KEYCODE_NUMPAD_9) { live.digit(code - KeyEvent.KEYCODE_NUMPAD_0); return true; }
         }
         if (code == KeyEvent.KEYCODE_BACK) { back(); return true; }
-        if (code == KeyEvent.KEYCODE_MENU) { if (mode.equals("grid")) { if (isLive()) live.hold(); else if (isSports()) sports.hold(); else if (onVod()) vod.hold(); else openMenu(); } return true; }
+        if (code == KeyEvent.KEYCODE_MENU) { if (mode.equals("grid")) { if (isLive()) live.hold(); else if (isSports()) sports.hold(); else if (onVod()) vod.hold(); else if (deep && apps != null) apps.hold(); else openMenu(); } return true; }
         char dir = code == KeyEvent.KEYCODE_DPAD_LEFT ? 'l' : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 'r' : code == KeyEvent.KEYCODE_DPAD_UP ? 'u' : code == KeyEvent.KEYCODE_DPAD_DOWN ? 'd' : 0;
         if (dir == 0) return false;
         move(dir);
@@ -1641,16 +1648,17 @@ final class NativeHome extends FrameLayout {
             return;
         }
         if (mode.equals("move")) { moveItem(dir); return; }
+        if (deep && apps != null && mode.equals("grid") && tab.equals("home")) { apps.move(dir); return; }
         if (billboard != null && rest && tab.equals("home")) {
             if (billboard.move(dir)) return;
             if (phone) return;
-            if (dir == 'd') { rest = false; focus = Math.max(0, Math.min(focus, items.size() - 1)); applyFocus(true, ' '); }
+            if (dir == 'd') openApps();
             else enterTop();
             return;
         }
         if (noDock() && rest) {
             if (phone) { if (dir == 'l' || dir == 'r') showPhoto(dir == 'l' ? -1 : 1); return; }
-            if (dir == 'd') { rest = false; focus = Math.max(0, Math.min(focus, items.size() - 1)); applyFocus(true, ' '); }
+            if (dir == 'd') openApps();
             else if (dir == 'u') enterTop();                // (straight to the bars: no Continue watching row on Home)
             else if (dir == 'l' && side) enterTop();               // (left: the menu; right: the next photo)
             else showPhoto(dir == 'l' ? -1 : 1);
@@ -1664,6 +1672,7 @@ final class NativeHome extends FrameLayout {
             else if (noDock()) { rest = true; applyFocus(true, 'u'); return; }
             else { if (tshelfWanted() && tsItems.length() > 0) { mode = "tshelf"; applyFocus(true, ' '); markTshelf(true); } else enterTop(); return; }
         } else if (dir == 'd') {
+            if (apps != null) { if (n > COLS) openApps(); else { TileView cv = tiles.get(items.get(focus).id); if (cv != null) cv.bump(dir); } return; }
             if (focus + COLS < n) next = focus + COLS;
             else if (focus / COLS < (n - 1) / COLS) next = n - 1;
         }
@@ -1692,9 +1701,10 @@ final class NativeHome extends FrameLayout {
         if (isLive()) { live.ok(); return; }
         if (isSports()) { sports.ok(); return; }
         if (onVod()) { vod.ok(); return; }
+        if (deep && apps != null) { apps.ok(); return; }
         if (billboard != null && rest && tab.equals("home")) { billboard.ok(); return; }
         if (gallery != null && rest && tab.equals("home") && gAct != null) { gAct.run(); return; }
-        if (noDock() && rest) { if (!phone) { rest = false; applyFocus(true, ' '); } return; }
+        if (noDock() && rest) { if (!phone) openApps(); return; }
         App a = items.get(focus);
         if (a.special) { page("openSettings()"); return; }
         TileView t = tiles.get(a.id);
@@ -1709,6 +1719,7 @@ final class NativeHome extends FrameLayout {
         else if (mode.equals("grid") && isSports()) sports.hold();
         else if (mode.equals("grid") && onVod()) vod.hold();
         else if (mode.equals("grid") && billboard != null && rest && tab.equals("home")) billboard.hold();
+        else if (mode.equals("grid") && deep && apps != null) apps.hold();
         else if (mode.equals("grid") && !(noDock() && rest)) openMenu();
         else if (mode.equals("tshelf")) {
             if (tsSel < cwCount) {
@@ -1734,6 +1745,7 @@ final class NativeHome extends FrameLayout {
         if (isLive()) { if (!live.back()) upFromTab(); return; }
         if (isSports()) { if (!sports.back()) upFromTab(); return; }
         if (onVod()) { if (!vod.back()) upFromTab(); return; }
+        if (deep && apps != null) { apps.back(); return; }
         if (noDock()) { if (!rest) { rest = true; applyFocus(true, 'u'); } else if (billboard != null && tab.equals("home")) billboard.back(); return; }
         if (focus >= COLS) { focus = focus % COLS; applyFocus(true, 'u'); }
     }
@@ -2031,7 +2043,7 @@ final class NativeHome extends FrameLayout {
             photoBox.setVisibility(VISIBLE); scrim.setVisibility(VISIBLE); content.setVisibility(VISIBLE);
             restoreHomeGlass();
             if (focus >= COLS) focus = focus % COLS;
-            deep = false; rest = true;
+            deep = false; appsWanted = false; rest = true;
             applyFocus(false, ' ');
             applyMode(false);
             updateTshelf(false);
@@ -2040,7 +2052,8 @@ final class NativeHome extends FrameLayout {
             if (slideTimer != null) main.removeCallbacks(slideTimer);
             syncHomeStyle(false);
             if (focus >= COLS) focus = focus % COLS;
-            if (deep) { deep = false; drawer.setVisibility(INVISIBLE); dimPhotos(0, 0); for (GlassPanel g : panels) g.dimTo(0, 0); }
+            appsWanted = false;
+            if (deep) { deep = false; drawer.setVisibility(INVISIBLE); if (apps != null) { apps.animate().cancel(); apps.setVisibility(INVISIBLE); apps.setAlpha(0f); } dimPhotos(0, 0); for (GlassPanel g : panels) g.dimTo(0, 0); }
             tshelf.setAlpha(0f);
             if (id.equals("live")) {
                 if (live == null) { live = new NativeLive(this); live.setVisibility(INVISIBLE); addView(live, indexOfChild(vod) + 1, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); }
@@ -2495,6 +2508,7 @@ final class NativeHome extends FrameLayout {
         if (live != null && live.shownNow()) return live.fullNow() ? "Live TV · full screen" : "Live TV · guide";
         if (sports != null && sports.shownNow()) return "sports";
         if (saver) return "screensaver";
+        if (tab.equals("home") && deep && apps != null) return "All apps";
         return tab.equals("movies") ? "Movies" : tab.equals("series") ? "TV Shows" : "Home";
     }
     /** for the report: Home's state in a few words */
@@ -3016,6 +3030,49 @@ final class NativeHome extends FrameLayout {
         exitShelf();
     }
 
+    // ---- All apps (AppsPage)
+
+    private void openApps() {
+        if (apps == null) { rest = false; applyFocus(true, ' '); return; }
+        appsWanted = true; rest = false;
+        apps.setItems(items);
+        apps.open();
+        applyFocus(true, ' ');
+    }
+    void closeApps() {
+        appsWanted = false;
+        if (noDock()) rest = true; else focus = focus % COLS;
+        applyFocus(true, 'u');
+    }
+    /** ◀ off the page's left edge: the side menu (nothing with the bar across the top) */
+    void appsLeftEdge() { if (side) enterTop(); }
+    void appsLaunch(App a, TileView t) {
+        if (a.special) { page("openSettings()"); return; }
+        openApp(a, t);
+    }
+    /** a new order from All apps (an app moved): Home's list takes it, Settings stays last */
+    void appsOrder(List<App> order) {
+        App gear = null;
+        for (App x : items) if (x.special) gear = x;
+        items.clear(); items.addAll(order);
+        if (gear != null) items.add(gear);
+        saveOrder();
+        renderTiles();
+        applyFocus(true, ' ');
+    }
+    /* how often and when each app was opened from TopShelf, for All apps' Recent row and Most used:
+       {id: {n: times, t: last (ms)}}, kept on the TV */
+    JSONObject appsUsed() { try { String u = prefs.getString("ui.used", null); return u == null ? new JSONObject() : new JSONObject(u); } catch (Exception e) { return new JSONObject(); } }
+    private void noteUse(String id) {
+        try {
+            JSONObject u = appsUsed(), o = u.optJSONObject(id);
+            if (o == null) o = new JSONObject();
+            o.put("n", o.optInt("n") + 1).put("t", System.currentTimeMillis());
+            u.put(id, o);
+            prefs.edit().putString("ui.used", u.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     // ---- move mode
 
     private void startMove() {
@@ -3031,7 +3088,7 @@ final class NativeHome extends FrameLayout {
         if (dir == 'l' && c > 0) to = focus - 1;
         if (dir == 'r' && c < COLS - 1 && focus + 1 <= last) to = focus + 1;
         if (dir == 'u' && focus >= COLS) to = focus - COLS;
-        if (dir == 'd') to = Math.min(focus + COLS, last);
+        if (dir == 'd' && apps == null) to = Math.min(focus + COLS, last);      // (on the TV the app bar's apps move along it; All apps moves the rest)
         if (to == focus) { TileView t = tiles.get(items.get(focus).id); if (t != null) t.bump(dir); return; }
         App it = items.remove(focus);
         items.add(to, it);
@@ -3076,11 +3133,27 @@ final class NativeHome extends FrameLayout {
                 App it = items.remove(focus); items.add(0, it); focus = 0; renderTilesAnimated(); saveOrder(); applyFocus(true, ' ');
             } });
         }
+        appMenuRest(a, labels);
+        showAppMenu(a, labels, tiles.get(a.id));
+    }
+    /** All apps' menu for an app (AppsPage.hold): moving happens on the page */
+    void appsMenu(final App a, TileView anchor) {
+        if (a.special || apps == null) return;
+        menuActs.clear();
+        List<String> labels = new ArrayList<>();
+        labels.add("Move"); menuActs.add(new Runnable() { @Override public void run() { apps.startMove(a); } });
+        if (apps.canFront(a)) { labels.add("Move to front"); menuActs.add(new Runnable() { @Override public void run() { apps.moveToFront(a); } }); }
+        appMenuRest(a, labels);
+        showAppMenu(a, labels, anchor);
+    }
+    private void appMenuRest(final App a, List<String> labels) {
         labels.add("Change icon"); menuActs.add(new Runnable() { @Override public void run() {
             page("(function(){const a=items.find(x=>x.id===" + JSONObject.quote(a.id) + ");if(a)icOpen(a);})()");
         } });
         labels.add("App info"); menuActs.add(new Runnable() { @Override public void run() { bridge.appInfo(a.id); } });
         labels.add("Hide from home"); menuActs.add(new Runnable() { @Override public void run() { hideApp(a); } });
+    }
+    private void showAppMenu(App a, List<String> labels, TileView tv) {
         menuHead(a.label, labels);
         menuRows.removeAllViews();
         for (String l : labels) {
@@ -3092,7 +3165,6 @@ final class NativeHome extends FrameLayout {
         menuSel = 0;
         mode = "menu";
         drawMenu();
-        TileView tv = tiles.get(a.id);
         menuPanel.setVisibility(VISIBLE);
         menuPanel.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
         int mw = menuPanel.getMeasuredWidth(), mh = menuPanel.getMeasuredHeight();
@@ -3154,9 +3226,10 @@ final class NativeHome extends FrameLayout {
 
     // ---- launching an app (its tile, big, on a dark backdrop, while Android opens it)
 
-    private void openApp(final App a) {
+    private void openApp(final App a) { openApp(a, tiles.get(a.id)); }
+    private void openApp(final App a, TileView t) {
+        noteUse(a.id);
         launchOv.removeAllViews();
-        TileView t = tiles.get(a.id);
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -4091,7 +4164,7 @@ final class NativeHome extends FrameLayout {
         if (what.equals("apps") || what.equals("all")) { loadApps(); applyFocus(false, ' '); }
         else if (what.equals("icons")) renderTiles();
         if (!oldGlass.equals(glassMode())) applyGlassMode();
-        if (oldNoDock != noDock()) { rest = true; focus = 0; renderTiles(); deep = false; applyFocus(false, ' '); applyMode(true); }
+        if (oldNoDock != noDock()) { rest = true; focus = 0; renderTiles(); deep = false; appsWanted = false; applyFocus(false, ' '); applyMode(true); }
         if (!oldSub.equals(sub()) || !oldSort.equals(sort()) || what.equals("photos")) { photosRaw = ""; photos = new JSONArray(); loadPhotos(true); }
         if (oldMotion != motion()) startKenBurns(layer, false);
         tick();

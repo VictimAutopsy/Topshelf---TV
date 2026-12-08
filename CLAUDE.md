@@ -118,6 +118,14 @@ Quick compile check without building:
   exact event (`gameArts`: event id in its categories, published after the start).
 - Trailers on Movies and TV Shows (posters and the backdrop) try Apple TV's first, then YouTube's, the same way as
   Featured Home (`TrailerPlayer.playTitle` / `prefetchTitle`; 1.0.482, Chad asked).
+- All apps on the TV (1.0.484, Chad picked "A · Lineup" from a sketch, with "Better Move"): a full-screen page
+  (`AppsPage`) in place of the old drawer pane, which is still made but never shown (`drawer`, `drawerGrid`; Home's own
+  tiles are now the app bar's only). The look's tag "ALL APPS" and the count, the order switch (Your order · A–Z ·
+  Most used, pref `ui.appsSort`), RECENT (the five opened last, from `ui.used`: `NativeHome.noteUse` counts every
+  launch) and EVERY APP six across in smaller tiles with every name showing (`TileView.setLabelRest`), Settings last,
+  a bar of the look's highlight under the one you're on. Open while `appsWanted`; NativeHome hands it the remote's
+  keys (`move`/`ok`/`back`/`hold`). Move: the others slide out of the way, OK drops, Back puts it back (`cancelMove`).
+  He did NOT pick: unhiding from the page, dropping the Settings tile, opening on the last app's tile in the grid.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).
