@@ -1801,41 +1801,28 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         String svc = m.optString("svc");
         if (!svc.isEmpty()) {
-            /* A streaming service (1.0.500, started over at Chad's word): its own colour, edge to edge, with its own
-               wide logo from TMDB in the middle — nothing stretched or blended. The colour is the one its official
-               square icon is made on (the middle of a strip near its top: Netflix and Max black, Disney+ navy, Hulu
-               green, Paramount+ blue, Prime Video white…). The logo is whichever of TMDB's versions of it stands out
-               most on that colour. No wide logo that shows up: the square icon itself, on the same colour. */
-            String name = m.optString("name").replaceAll("[^A-Za-z0-9]", "");
-            String lu = Feeds.providerLogo(h, svc);
-            byte[] d = lu == null ? null : HomeImages.http(lu, null);
-            Bitmap icon = d == null ? null : HomeImages.decode(d, hh, hh);
-            if (icon == null) return null;
-            int[] gc = bandColour(icon, .06f, .16f);
-            int ground = Color.rgb(gc[0], gc[1], gc[2]);
-            c.drawColor(ground);
-            Bitmap best = null; float bestK = 0;
+            /* A streaming service (1.0.502, Chad: "we need a permanent solution"): its colour edge to edge with its
+               official wide logo in the middle, both kept in TopShelf itself (assets/services) and checked by eye before
+               they shipped — nothing fetched or worked out on the TV, so nothing comes out differently later. (1.0.490-500
+               made the tile from TMDB's square icon or its network logos: four services had no wide logo that showed up
+               on their colour, and the square icon showed as a box.) Where the logos came from is in CLAUDE.md. */
             int idx; try { idx = Integer.parseInt(svc); } catch (Exception ex) { idx = -1; }
-            int tried = 0;
-            for (String u : Feeds.wideLogos(h, idx)) {
-                if (tried++ >= 6) break;
-                byte[] ld = HomeImages.http(u, null);
-                Bitmap lg = ld == null ? null : HomeImages.decode(ld, w, hh);
-                if (lg == null) continue;
-                float k = contrast(lg, ground);
-                if (k > bestK) { if (best != null) best.recycle(); best = lg; bestK = k; } else lg.recycle();
+            String[] look = idx >= 0 && idx < SERVICE_LOOK.length ? SERVICE_LOOK[idx] : null;
+            Bitmap lg = null;
+            if (look != null) {
+                java.io.InputStream in = null;
+                try { in = h.act.getAssets().open("services/" + look[0] + ".png"); lg = android.graphics.BitmapFactory.decodeStream(in); }
+                catch (Throwable ignored) { } finally { if (in != null) try { in.close(); } catch (Exception ignored) { } }
             }
-            if (best != null && bestK >= 2.2f) {
-                h.bridge.reportPic("svc-" + name + "-wide", best);
-                float bw = w * .66f, bh = hh * .44f, sc = Math.min(bw / best.getWidth(), bh / best.getHeight());
-                float dw = best.getWidth() * sc, dh = best.getHeight() * sc;
-                c.drawBitmap(best, null, new RectF((w - dw) / 2f, (hh - dh) / 2f, (w + dw) / 2f, (hh + dh) / 2f), p);
-            } else {
-                Diag.ev("service tile: " + name + " · no wide logo stands out (best " + bestK + "): its icon instead");
-                c.drawBitmap(icon, null, new RectF((w - hh) / 2f, 0, (w + hh) / 2f, hh), p);
+            if (lg == null) {
+                // (a service without its own files here: the name on the plain card, as before the art is made)
+                return null;
             }
-            if (best != null) best.recycle();
-            icon.recycle();
+            c.drawColor(Color.parseColor(look[1]));
+            float fw = Float.parseFloat(look[2]), fh = Float.parseFloat(look[3]);
+            float sc = Math.min(w * fw / lg.getWidth(), hh * fh / lg.getHeight()), dw = lg.getWidth() * sc, dh = lg.getHeight() * sc;
+            c.drawBitmap(lg, null, new RectF((w - dw) / 2f, (hh - dh) / 2f, (w + dw) / 2f, (hh + dh) / 2f), p);
+            lg.recycle();
         } else {
             // the top title of that row (found above)
             String back = heroBack, top = "";
@@ -1894,35 +1881,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         } catch (Exception ignored) { }
         if (cur() == m && shown) { drawHero(); scheduleBackdrop(); }
     }
-    /** how well a logo stands out on a colour: the contrast ratio between them (the logo's solid pixels, averaged by brightness) */
-    private static float contrast(Bitmap lg, int ground) {
-        int w = lg.getWidth(), hh = lg.getHeight();
-        int[] px = new int[w * hh];
-        lg.getPixels(px, 0, w, 0, 0, w, hh);
-        double sum = 0; int n = 0;
-        for (int i = 0; i < px.length; i += 3) { int c = px[i]; if ((c >>> 24) < 160) continue; sum += lum(c); n++; }
-        if (n < 20) return 0;
-        double a = sum / n, g = lum(ground);
-        return (float) ((Math.max(a, g) + .05) / (Math.min(a, g) + .05));
-    }
-    private static double lum(int c) {
-        double[] v = { Color.red(c) / 255.0, Color.green(c) / 255.0, Color.blue(c) / 255.0 };
-        for (int i = 0; i < 3; i++) v[i] = v[i] <= .03928 ? v[i] / 12.92 : Math.pow((v[i] + .055) / 1.055, 2.4);
-        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2];
-    }
-    /** the icon's background colour over a strip of rows (its opaque pixels' median), {r, g, b} */
-    private static int[] bandColour(Bitmap b, float y0f, float y1f) {
-        int w = b.getWidth(), hh = b.getHeight(), y0 = Math.round(hh * y0f), y1 = Math.max(y0 + 1, Math.round(hh * y1f));
-        List<Integer> rs = new ArrayList<>(), gs = new ArrayList<>(), bs = new ArrayList<>();
-        int[] row = new int[w];
-        for (int y = y0; y < y1; y++) {
-            b.getPixels(row, 0, w, 0, y, w, 1);
-            for (int c : row) if ((c >>> 24) >= 254) { rs.add(Color.red(c)); gs.add(Color.green(c)); bs.add(Color.blue(c)); }
-        }
-        if (rs.isEmpty()) return new int[] { 21, 22, 28 };
-        return new int[] { median(rs), median(gs), median(bs) };
-    }
-    private static int median(List<Integer> l) { java.util.Collections.sort(l); return l.get(l.size() / 2); }
+    /* Each streaming service in Feeds.SERVICES' order: its logo file in assets/services, the colour it sits on, and the
+       share of the tile's width and height the logo may fill (sized by eye so they read alike) */
+    private static final String[][] SERVICE_LOOK = {
+        { "netflix", "#000000", ".62", ".42" }, { "max", "#000000", ".62", ".46" }, { "disney", "#01202D", ".62", ".46" },
+        { "prime", "#FFFFFF", ".62", ".56" }, { "appletv", "#000000", ".62", ".42" }, { "hulu", "#1CE783", ".48", ".42" },
+        { "paramount", "#0064FF", ".62", ".50" }, { "peacock", "#000000", ".62", ".42" } };
     /** the colour round a logo's edge (its corners and sides), for the rest of its tile */
     private static int edgeColour(Bitmap b) {
         int w = b.getWidth(), hh = b.getHeight(); long r = 0, g = 0, bl = 0; int n = 0;

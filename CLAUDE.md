@@ -126,6 +126,13 @@ Quick compile check without building:
   a bar of the look's highlight under the one you're on. Open while `appsWanted`; NativeHome hands it the remote's
   keys (`move`/`ok`/`back`/`hold`). Move: the others slide out of the way, OK drops, Back puts it back (`cancelMove`).
   He did NOT pick: unhiding from the page, dropping the Settings tile, opening on the last app's tile in the grid.
+- Streaming service tiles on Movies and TV Shows (Browse row, 1.0.502, after five tries at making them on the TV): the
+  service's colour edge to edge with its official wide logo, both kept in the app (`assets/services/*.png`, colours and
+  sizes in `NativeVod.SERVICE_LOOK`, same order as `Feeds.SERVICES`). Chad wants it permanent: don't go back to building
+  them from TMDB's square icons or network logos (boxes, smears, wrong colours). Sources: Netflix, HBO Max, Disney+,
+  Paramount+ (white) from the tv-logos collection on GitHub (raw files); Peacock TMDB's wide logo; Apple TV from the
+  simple-icons package (white); Hulu and Prime Video lifted off their official TMDB icons (background taken away, nothing
+  redrawn). A new service needs its own file there, checked by eye on its colour before shipping.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).
