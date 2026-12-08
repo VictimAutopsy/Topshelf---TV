@@ -1825,7 +1825,20 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             int s = hh, x0 = (w - s) / 2;
             Bitmap sq = Bitmap.createScaledBitmap(lg, s, s, true);
             if (sq != lg) lg.recycle();
-            int[][] lp = sideColours(sq, .14f, top, bot), rp = sideColours(sq, .86f, top, bot);
+            int[][] lp = sideColours(sq, true, top, bot), rp = sideColours(sq, false, top, bot);
+            /* the icon's own left and right edges fade into the ground over a tenth of its width, so a glow or a
+               gradient across it (Disney+, Hulu, Paramount+) meets the ground with no line (1.0.496 had a hard edge:
+               "I can still see the logo box") */
+            int[] sp = new int[s * s];
+            sq.getPixels(sp, 0, s, 0, 0, s, s);
+            float fw = s * .10f;
+            for (int x = 0; x < s; x++) {
+                float k = Math.min(1f, Math.min(x, s - 1 - x) / fw);
+                if (k >= 1f) continue;
+                for (int y = 0; y < s; y++) { int pc = sp[y * s + x]; sp[y * s + x] = (Math.round((pc >>> 24) * k) << 24) | (pc & 0x00FFFFFF); }
+            }
+            if (!sq.isMutable()) { Bitmap cp = sq.copy(Bitmap.Config.ARGB_8888, true); sq.recycle(); sq = cp; }
+            sq.setPixels(sp, 0, s, 0, 0, s, s);
             int[] ground = new int[w * hh];
             for (int y = 0; y < hh; y++) {
                 int[] l = lp[Math.min(y, s - 1)], r = rp[Math.min(y, s - 1)];
@@ -1955,28 +1968,43 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (rs.isEmpty()) return new int[] { 21, 22, 28 };
         return new int[] { median(rs), median(gs), median(bs) };
     }
-    /* each line's colour a little inside one side of the icon (at xf of its width), where it's the background (close
-       to the top-to-foot blend); a line where that's the logo takes the blend; then smoothed over 11 lines */
-    private static int[][] sideColours(Bitmap b, float xf, int[] top, int[] bot) {
-        int w = b.getWidth(), hh = b.getHeight(), x = Math.round(w * xf);
+    /* each line's colour just inside one side of the icon: a little in from its first solid pixel on that line,
+       where that's the background (close to the top-to-foot blend; a line where it's the logo takes the nearest line
+       that had background), then averaged over 21 lines so the ground has no steps (1.0.496's median over 11 lines
+       made Disney+'s ground blocky) */
+    private static int[][] sideColours(Bitmap b, boolean left, int[] top, int[] bot) {
+        int w = b.getWidth(), hh = b.getHeight(), in = Math.max(1, Math.round(w * .02f));
         int[][] col = new int[hh][];
+        int[] row = new int[w];
         for (int y = 0; y < hh; y++) {
+            b.getPixels(row, 0, w, 0, y, w, 1);
+            int first = -1;
+            for (int i = 0; i < w; i++) { int x = left ? i : w - 1 - i; if ((row[x] >>> 24) >= 250) { first = x; break; } }
+            if (first < 0) continue;
             float t = hh > 1 ? y / (float) (hh - 1) : 0;
             int[] est = { Math.round(top[0] + (bot[0] - top[0]) * t), Math.round(top[1] + (bot[1] - top[1]) * t), Math.round(top[2] + (bot[2] - top[2]) * t) };
+            int x = first + (left ? in : -in);
             List<Integer> rs = new ArrayList<>(), gs = new ArrayList<>(), bs = new ArrayList<>();
-            for (int xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) {
-                int c = b.getPixel(xx, y);
+            for (int xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
+                int c = row[xx];
                 if ((c >>> 24) < 250) continue;
-                if (Math.abs(Color.red(c) - est[0]) + Math.abs(Color.green(c) - est[1]) + Math.abs(Color.blue(c) - est[2]) >= 60) continue;
+                if (Math.abs(Color.red(c) - est[0]) + Math.abs(Color.green(c) - est[1]) + Math.abs(Color.blue(c) - est[2]) >= 40) continue;
                 rs.add(Color.red(c)); gs.add(Color.green(c)); bs.add(Color.blue(c));
             }
-            col[y] = rs.isEmpty() ? est : new int[] { median(rs), median(gs), median(bs) };
+            if (!rs.isEmpty()) col[y] = new int[] { median(rs), median(gs), median(bs) };
+        }
+        int[][] filled = new int[hh][];
+        for (int y = 0; y < hh; y++) {
+            int[] v = col[y];
+            for (int d = 1; v == null && d < hh; d++) { if (y - d >= 0 && col[y - d] != null) v = col[y - d]; else if (y + d < hh && col[y + d] != null) v = col[y + d]; }
+            if (v == null) { float t = hh > 1 ? y / (float) (hh - 1) : 0; v = new int[] { Math.round(top[0] + (bot[0] - top[0]) * t), Math.round(top[1] + (bot[1] - top[1]) * t), Math.round(top[2] + (bot[2] - top[2]) * t) }; }
+            filled[y] = v;
         }
         int[][] out = new int[hh][];
         for (int y = 0; y < hh; y++) {
-            List<Integer> rs = new ArrayList<>(), gs = new ArrayList<>(), bs = new ArrayList<>();
-            for (int k = Math.max(0, y - 5); k <= Math.min(hh - 1, y + 5); k++) { rs.add(col[k][0]); gs.add(col[k][1]); bs.add(col[k][2]); }
-            out[y] = new int[] { median(rs), median(gs), median(bs) };
+            int a = Math.max(0, y - 10), z = Math.min(hh - 1, y + 10), n = z - a + 1, r = 0, g = 0, bl = 0;
+            for (int k = a; k <= z; k++) { r += filled[k][0]; g += filled[k][1]; bl += filled[k][2]; }
+            out[y] = new int[] { r / n, g / n, bl / n };
         }
         return out;
     }
