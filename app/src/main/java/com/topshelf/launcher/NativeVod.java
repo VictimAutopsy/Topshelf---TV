@@ -1805,6 +1805,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             byte[] d = lu == null ? null : HomeImages.http(lu, null);
             Bitmap lg = d == null ? null : HomeImages.decode(d, hh, hh);
             if (lg == null) return null;
+            lg = trimFrame(lg);
             /* The whole tile is the service's logo: its square picture as tall as the tile, and each side of the
                tile carries on that picture's own edge — the left side its left edge, the right side its right edge,
                each line across in that line's colour — so a gradient (Max, Disney+) runs on out to the tile's ends
@@ -1877,6 +1878,35 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             m.put("year", m.optString("sub"));
         } catch (Exception ignored) { }
         if (cur() == m && shown) { drawHero(); scheduleBackdrop(); }
+    }
+    /* A service's icon sitting in a light or see-through frame — a margin round it and/or rounded corners on white
+       (Apple TV's black square): cut down to the square inside the frame, so its edges are the icon's own colour
+       all the way along and carrying them out to the tile's ends brings no light stripes (Chad, 1.0.490). An icon
+       that fills its square (Netflix) comes back as it is. */
+    private static Bitmap trimFrame(Bitmap b) {
+        int w = b.getWidth(), hh = b.getHeight();
+        if (w < 24 || hh < 24 || !frameLike(b.getPixel(0, 0))) return b;
+        // the icon's box, from the middle of each side inwards
+        int l = 0; while (l < w / 3 && frameLike(b.getPixel(l, hh / 2))) l++;
+        int r = w - 1; while (r > w * 2 / 3 && frameLike(b.getPixel(r, hh / 2))) r--;
+        int t = 0; while (t < hh / 3 && frameLike(b.getPixel(w / 2, t))) t++;
+        int bo = hh - 1; while (bo > hh * 2 / 3 && frameLike(b.getPixel(w / 2, bo))) bo--;
+        if (l >= w / 3 || t >= hh / 3 || r <= w * 2 / 3 || bo <= hh * 2 / 3) return b;      // (a light icon: left alone)
+        // its rounded corner: along the diagonal from the box's corner until the icon starts, and a little past it
+        int k = 0, max = Math.min(r - l, bo - t) / 5;
+        while (k < max && frameLike(b.getPixel(l + k, t + k))) k++;
+        int cut = Math.round(k * 1.3f) + 2;
+        int x0 = l + cut, y0 = t + cut, x1 = r - cut, y1 = bo - cut, side = Math.min(x1 - x0, y1 - y0);
+        if (side < w / 2) return b;
+        Bitmap out = Bitmap.createBitmap(b, x0 + (x1 - x0 - side) / 2, y0 + (y1 - y0 - side) / 2, side, side);
+        if (out != b) b.recycle();
+        return out;
+    }
+    /** a frame's colour: see-through, or white / light grey */
+    private static boolean frameLike(int c) {
+        if (Color.alpha(c) < 128) return true;
+        int r = Color.red(c), g = Color.green(c), bl = Color.blue(c);
+        return r > 196 && g > 196 && bl > 196 && Math.max(r, Math.max(g, bl)) - Math.min(r, Math.min(g, bl)) < 28;
     }
     /** the colour round a logo's edge (its corners and sides), for the rest of its tile */
     private static int edgeColour(Bitmap b) {
