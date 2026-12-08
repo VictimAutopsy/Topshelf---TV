@@ -109,6 +109,15 @@ Quick compile check without building:
   file fetched, its times moved, kept in cache/subs, the player starts again at the same moment with it). Play/Pause media
   keys only play or pause; Next is the next episode. Live TV full screen takes play/pause, rewind and fast-forward keys
   too (`NativeLive.mediaKey`).
+- Featured Home's game posters (1.0.482, Chad picked "A · Star players" from a sketch): a game between two teams ALWAYS
+  shows TopShelf's matchup poster (`Matchup`): each team's colour panel with its official logo on top and its star
+  player's ESPN cut-out photo (`SportsData.stars`: the first leader with a headshot in ESPN's summary of that game; no
+  photo → the logo large and faint), VS (the score and period once it's on) on a plate in the look's highlight. No
+  photos for those games, even live or finished (his choice): photos of other games, earlier meetings and
+  TheSportsDB fan uploads were the "wrong pictures". Other events (races…) take only a photo ESPN files under that
+  exact event (`gameArts`: event id in its categories, published after the start).
+- Trailers on Movies and TV Shows (posters and the backdrop) try Apple TV's first, then YouTube's, the same way as
+  Featured Home (`TrailerPlayer.playTitle` / `prefetchTitle`; 1.0.482, Chad asked).
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).

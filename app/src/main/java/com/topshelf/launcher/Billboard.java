@@ -777,25 +777,26 @@ final class Billboard extends FrameLayout {
         long now = System.currentTimeMillis();
 
         // games: art for each, a live one of yours always first
-        // a picture of each game, never the same one twice in a round (yours and the live ones choose first)
+        /* a game between two teams: always its matchup poster, drawn by TopShelf (each team's star player on its
+           colour, the logos, VS, the score once it's on: see Matchup). Chad picked it (1.0.482) over photos: a
+           photo of a game that hasn't started can only be of another game. Anything else (a race, a tournament):
+           a photo ESPN files under it, once it's on */
         Set<String> usedArt = new HashSet<>();
         for (Slide s : games) {
             if (s.ev == null) continue;
             s.bg = "";
-            for (String u : SportsData.gameArts(s.ev, h.act.getCacheDir())) {
-                if (usedArt.contains(u) || !sharp(u)) continue;
-                usedArt.add(u); s.bg = u; break;
-            }
-            /* no photo of THIS game (only one team's fan art, or the stadium): TopShelf draws the matchup instead —
-               both teams' fan art in slanted panels, their colours and logos, VS (see Matchup) */
-            String from = s.bg.isEmpty() ? "" : String.valueOf(SportsData.ART_SRC.get(s.bg));
-            boolean ofGame = from.contains("the game") || from.contains("both teams");
-            if (!ofGame && !s.ev.card && s.ev.teams.size() == 2) {
+            boolean two = !s.ev.card && s.ev.teams.size() == 2;
+            if (two) {
                 try {
-                    String[] fan = SportsData.fanArt(s.ev, h.act.getCacheDir());
-                    String m = Matchup.make(s.ev, fan[0], fan[1], h.act.getCacheDir());
-                    if (!m.isEmpty()) { s.bg = m; s.fanA = fan[0]; s.fanB = fan[1]; s.sig = Matchup.scoreSig(s.ev); SIZE.put(m, Matchup.W + "x" + Matchup.H); SportsData.ART_SRC.put(m, "TopShelf · matchup art"); }
-                } catch (Throwable t) { Diag.ev("matchup art: " + t); }
+                    String[] star = SportsData.stars(s.ev);
+                    String m = Matchup.make(s.ev, star[0], star[1], h.act.getCacheDir());
+                    if (!m.isEmpty()) { s.bg = m; s.fanA = star[0]; s.fanB = star[1]; s.sig = Matchup.scoreSig(s.ev); SIZE.put(m, Matchup.W + "x" + Matchup.H); SportsData.ART_SRC.put(m, "TopShelf · matchup poster"); }
+                } catch (Throwable t) { Diag.ev("matchup poster: " + t); }
+            } else {
+                for (String u : SportsData.gameArts(s.ev, h.act.getCacheDir())) {
+                    if (usedArt.contains(u) || !sharp(u)) continue;
+                    usedArt.add(u); s.bg = u; break;
+                }
             }
             // a fight card: the main event's two fighters, cut out, for the poster (when there's no picture of the night)
             if (s.ev.card && s.ev.teams.size() == 2) {

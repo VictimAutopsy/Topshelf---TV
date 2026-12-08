@@ -847,9 +847,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
        plays the moment it's due (passing titles by isn't enough to ask) */
     private final Runnable prefetchLater = new Runnable() { @Override public void run() {
         JSONObject m = cur();
-        if (m == null || !shown || !h.vodHasKeys() || m.optString("yt").isEmpty()) return;
-        player().prefetch(m.optString("yt"), trMax(), !h.S.optBoolean("trailerSound", false));
+        if (m == null || !shown || !h.vodHasKeys() || !hasTrailer(m)) return;
+        player().prefetchTitle(m, trMax(), !h.S.optBoolean("trailerSound", false));
     } };
+    /* a trailer to try: Apple TV's (looked up by the title's IMDb id) first, as on Home's featured row, else
+       YouTube's. Before 1.0.482 Movies and TV Shows played YouTube's only. */
+    private static boolean hasTrailer(JSONObject m) { return !m.optString("yt").isEmpty() || m.optString("id").startsWith("tt"); }
     /** the biggest picture worth fetching: the whole screen behind the title, or the card */
     private int trMax() { return trMode().equals("bg") ? 1080 : 720; }
 
@@ -1447,12 +1450,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         collapse(true);
         wideKey = key;
         final boolean muted = !h.S.optBoolean("trailerSound", false);
-        if (!m.optString("yt").isEmpty()) player().prefetch(m.optString("yt"), trMax(), muted);
+        if (hasTrailer(m)) player().prefetchTitle(m, trMax(), muted);
         if (how.equals("bg")) {
-            if (m.optString("yt").isEmpty()) return;
+            if (!hasTrailer(m)) return;
             trBgShade.setVisibility(VISIBLE); trBgShade.setAlpha(1f);
             placeTrBg();
-            player().play(trBg, m.optString("yt"), muted, trMax(), new TrailerPlayer.Listener() {
+            player().playTitle(trBg, m, muted, trMax(), new TrailerPlayer.Listener() {
                 @Override public void playing() { if (key.equals(wideKey)) { trBg.animate().alpha(1f).setDuration(Ui.SLIDE).start(); trFade.animate().alpha(1f).setDuration(Ui.SLIDE).start(); trBgShowing(true); } }
                 @Override public void ended() { trBg.animate().alpha(0f).setDuration(Ui.SLOW).start(); trFade.animate().alpha(0f).setDuration(Ui.SLOW).start(); trBgShowing(false); }
             });
@@ -1537,11 +1540,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (left + trW() > x.scroll + h.SW - 2.5f) setScroll(x, left + trW() - h.SW + 2.5f, true);
         placeGlow();
         glowView.setPivotX(h.px(4.5f) + h.px(focused.cw) / 2f);
-        final String yt = m.optString("yt");
-        if (!yt.isEmpty()) main().postDelayed(new Runnable() { @Override public void run() {
+        if (hasTrailer(m)) main().postDelayed(new Runnable() { @Override public void run() {
             if (!key.equals(wideKey) || wideTr == null) return;
             final FrameLayout host = wideTr;
-            player().play(host, yt, muted, trMax(), new TrailerPlayer.Listener() {
+            player().playTitle(host, m, muted, trMax(), new TrailerPlayer.Listener() {
                 @Override public void playing() { if (key.equals(wideKey)) host.animate().alpha(1f).setDuration(Ui.SLIDE).start(); }
                 @Override public void ended() { host.animate().alpha(0f).setDuration(Ui.SLOW).start(); }
             });

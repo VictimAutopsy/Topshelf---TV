@@ -1178,45 +1178,49 @@ final class SportsData {
     /** the game's menu (watch on…, remind me, game page) */
     void menuFor(Ev e) { openEv(e); }
 
-    /* Pictures of THIS game for the billboard (worker thread), best first. Only what's about this game or its
-       two teams counts (ESPN's summary also carries the league's news, the same for every game: that's what
-       made every game show the same photo):
-        1. the game's own story (its preview, or the recap) and videos about it (they name both teams)
-        2. the latest stories about each team (home first), and the summary's stories that name one of them
-        3. the stadium
-       The billboard takes the first one no other game in the round is using. Kept for two hours (previews
-       and recaps appear as the day goes on). */
+    /* Pictures of THIS game for the billboard (worker thread), best first.
+       Only a photo taken AT this game counts, so nothing but ESPN's own coverage of it, once it has started:
+        1. the game's recap (ESPN's "article" once it's a recap), and stories / highlights ESPN files under
+           this game (their categories carry this game's event id) published after it started
+        2. the stadium (only used when TopShelf can't draw the matchup poster)
+       Before 1.0.482 a story tagged with both teams counted, and a preview's picture too: ESPN's summary
+       carries the whole league's latest stories, and a preview's or an earlier meeting's photo is of another
+       game (other opponents, other jerseys, last season). Fan art from TheSportsDB was a game's picture when
+       TheSportsDB listed the game: people's uploads, often of players who have left. A game with no photo of
+       its own gets the matchup poster (see Matchup). Kept for half an hour while the game is on (the recap
+       and highlights appear then), two hours otherwise. */
     private static final Map<String, Object[]> ART = new ConcurrentHashMap<>();
     /** where each picture came from (for the report) */
     static final Map<String, String> ART_SRC = new ConcurrentHashMap<>();
     static List<String> gameArts(Ev e, java.io.File cacheDir) {
-        String k = e.lg + ":" + e.id;
+        String k = e.lg + ":" + e.id + ":" + e.state;
         Object[] got = ART.get(k);
-        if (got != null && System.currentTimeMillis() - (Long) got[0] < 2 * 3600000L) { @SuppressWarnings("unchecked") List<String> l = (List<String>) got[1]; return l; }
+        long keep = e.state.equals("pre") ? 2 * 3600000L : 1800000L;
+        if (got != null && System.currentTimeMillis() - (Long) got[0] < keep) { @SuppressWarnings("unchecked") List<String> l = (List<String>) got[1]; return l; }
         Lg lg = league(e.lg);
-        /* Only pictures that are surely of THIS game: ESPN's story of the game, ESPN's videos / stories tagged
-           with both teams, TheSportsDB's picture of the game; then TheSportsDB's fan art of each team (an exact
-           name match only); then the stadium. (A story found by a word in its headline, or tagged with one team,
-           brought pictures of other games: "Tigers", "Bulldogs"…) */
-        List<String> game = new ArrayList<>(), teams = new ArrayList<>(), venue = new ArrayList<>();
-        if (lg != null) {
-            Set<String> ids = new HashSet<>();
-            for (Team t : e.teams) if (!t.id.isEmpty()) ids.add(t.id);
+        List<String> game = new ArrayList<>(), venue = new ArrayList<>();
+        boolean started = e.state.equals("in") || e.state.equals("post");
+        int skipped = 0;
+        if (lg != null && !e.card) {
             JSONObject j = null;
-            if (!e.card) try { j = getParts(ESPN + "/" + lg.sport + "/" + lg.league + "/summary?event=" + e.id, "article", "videos", "news", "gameInfo"); } catch (Throwable ignored) { }
+            try { j = getParts(ESPN + "/" + lg.sport + "/" + lg.league + "/summary?event=" + e.id, "article", "videos", "news", "gameInfo"); } catch (Throwable ignored) { }
             if (j != null) {
-                JSONObject art = j.optJSONObject("article");
-                if (art != null) tag(game, images(art), "ESPN · the game's story");
-                JSONArray vs = j.optJSONArray("videos");
-                if (vs != null) for (int i = 0; i < vs.length(); i++) {
-                    JSONObject v = vs.optJSONObject(i);
-                    if (both(v, ids)) { String t = still(v); if (!t.isEmpty()) tag(game, java.util.Collections.singletonList(t), "ESPN · a video of the game"); }
-                }
-                JSONObject news = j.optJSONObject("news");
-                JSONArray arts = news == null ? null : news.optJSONArray("articles");
-                if (arts != null) for (int i = 0; i < arts.length(); i++) {
-                    JSONObject a = arts.optJSONObject(i);
-                    if (both(a, ids)) tag(game, images(a), "ESPN · a story on both teams");
+                if (started) {
+                    JSONObject art = j.optJSONObject("article");
+                    if (art != null && isRecap(art) && atGame(art, e)) tag(game, images(art), "ESPN · the game's recap");
+                    else if (art != null) skipped++;
+                    JSONArray vs = j.optJSONArray("videos");
+                    if (vs != null) for (int i = 0; i < vs.length(); i++) {
+                        JSONObject v = vs.optJSONObject(i);
+                        if (ofEvent(v, e.id) && atGame(v, e)) { String t = still(v); if (!t.isEmpty()) tag(game, java.util.Collections.singletonList(t), "ESPN · a video of the game"); }
+                        else skipped++;
+                    }
+                    JSONObject news = j.optJSONObject("news");
+                    JSONArray arts = news == null ? null : news.optJSONArray("articles");
+                    if (arts != null) for (int i = 0; i < arts.length(); i++) {
+                        JSONObject a = arts.optJSONObject(i);
+                        if (ofEvent(a, e.id) && atGame(a, e)) tag(game, images(a), "ESPN · a story of the game");
+                    }
                 }
                 JSONObject gi = j.optJSONObject("gameInfo"), ve = gi == null ? null : gi.optJSONObject("venue");
                 JSONArray vi = ve == null ? null : ve.optJSONArray("images");
@@ -1228,62 +1232,73 @@ final class SportsData {
                     if (u.contains("/day/") || u.contains("interior")) venue.add(0, u); else venue.add(u);
                 }
             }
-            try {
-                tag(game, TheSportsDb.eventArt(lg.sport, e), "TheSportsDB · the game");
-                if (!e.card) {
-                    List<Team> ts = new ArrayList<>(e.teams);
-                    Collections.reverse(ts);          // (home team first)
-                    boolean first = true;
-                    for (Team t : ts) {
-                        String[][] a = TheSportsDb.teamArt(lg.sport, lg.college, t, cacheDir);
-                        if (a == null) continue;
-                        tag(teams, java.util.Arrays.asList(a[0]), "TheSportsDB · " + t.full + " fan art");
-                        if (first && a[1].length > 0) { ART_SRC.put(a[1][0], "TheSportsDB · " + t.full + "'s stadium"); venue.add(a[1][0]); }
-                        first = false;
-                    }
-                }
-            } catch (Throwable t) { Diag.ev("TheSportsDB: " + t); }
         }
         List<String> out = new ArrayList<>();
-        for (List<String> l : java.util.Arrays.asList(game, teams, venue)) for (String u : l) if (!out.contains(u)) out.add(u);
-        Diag.ev("billboard pictures for " + e.shortName + ": " + game.size() + " of the game, " + teams.size() + " team fan art, " + venue.size() + " of the stadium");
+        for (List<String> l : java.util.Arrays.asList(game, venue)) for (String u : l) if (!out.contains(u)) out.add(u);
+        Diag.ev("billboard pictures for " + e.shortName + " (" + e.state + "): " + game.size() + " of the game, " + venue.size() + " of the stadium" + (skipped > 0 ? ", " + skipped + " not of this game left out" : ""));
         ART.put(k, new Object[] { System.currentTimeMillis(), out });
         return out;
     }
-    /** each team's fan art (away, home) for the matchup art: one picture each, or "" */
-    static String[] fanArt(Ev e, java.io.File cacheDir) {
+    /** a story or video ESPN files under this game (a category of the event, by its id) */
+    private static boolean ofEvent(JSONObject o, String eventId) {
+        JSONArray cs = o == null ? null : o.optJSONArray("categories");
+        if (cs == null || eventId.isEmpty()) return false;
+        for (int i = 0; i < cs.length(); i++) {
+            JSONObject c = cs.optJSONObject(i);
+            if (c == null) continue;
+            String id = str(c, "eventId");
+            if (id.isEmpty() && c.optJSONObject("event") != null) id = str(c.optJSONObject("event"), "id");
+            if (id.isEmpty() && str(c, "uid").contains("~e:")) id = str(c, "uid").substring(str(c, "uid").indexOf("~e:") + 3);
+            if (eventId.equals(id)) return true;
+        }
+        return false;
+    }
+    /** made after the game started (a photo of it, not of the last one); undated counts */
+    private static boolean atGame(JSONObject o, Ev e) {
+        Long p = parseDate(or(str(o, "published"), str(o, "lastModified"), str(o, "originalPublishDate")));
+        return p == null || e.at <= 0 || p >= e.at - 10 * 60000L;
+    }
+    private static boolean isRecap(JSONObject a) {
+        return !(str(a, "type") + " " + str(a, "headline")).toLowerCase(Locale.US).contains("preview");
+    }
+    /* Each team's star for the matchup poster (away, home): ESPN's own cut-out photo of the player ESPN's
+       summary of THIS game puts first among the team's leaders (before the game: the season's top scorer or
+       passer; during and after: this game's), so it's always this season's roster. "" for a team with none
+       (then the poster shows its logo on its colour). Kept for six hours. (Chad picked this, 1.0.482: before,
+       the poster used TheSportsDB's fan art, uploads that were often of players who had left.) */
+    private static final Map<String, Object[]> STARS = new ConcurrentHashMap<>();
+    static String[] stars(Ev e) {
         String[] out = { "", "" };
         Lg lg = league(e.lg);
-        if (lg == null || e.teams.size() != 2) return out;
-        for (int i = 0; i < 2; i++) {
-            try {
-                String[][] a = TheSportsDb.teamArt(lg.sport, lg.college, e.teams.get(i), cacheDir);
-                if (a != null && a[0].length > 0) out[i] = a[0][0];
-            } catch (Throwable ignored) { }
+        if (lg == null || e.teams.size() != 2 || e.card) return out;
+        String k = e.lg + ":" + e.id;
+        Object[] got = STARS.get(k);
+        if (got != null && System.currentTimeMillis() - (Long) got[0] < 6 * 3600000L) return ((String[]) got[1]).clone();
+        JSONObject j = null;
+        try { j = getParts(ESPN + "/" + lg.sport + "/" + lg.league + "/summary?event=" + e.id, "leaders"); } catch (Throwable t) { Diag.ev("poster stars for " + e.shortName + ": " + t.getMessage()); return out; }
+        JSONArray ls = j == null ? null : j.optJSONArray("leaders");
+        if (ls != null) for (int i = 0; i < ls.length(); i++) {
+            JSONObject tl = ls.optJSONObject(i);
+            String tid = tl == null || tl.optJSONObject("team") == null ? "" : str(tl.optJSONObject("team"), "id");
+            int side = tid.isEmpty() ? -1 : tid.equals(e.teams.get(0).id) ? 0 : tid.equals(e.teams.get(1).id) ? 1 : -1;
+            if (side < 0 || !out[side].isEmpty()) continue;
+            JSONArray cats = tl.optJSONArray("leaders");
+            if (cats != null) for (int c = 0; c < cats.length() && out[side].isEmpty(); c++) {
+                JSONObject cat = cats.optJSONObject(c);
+                JSONArray who = cat == null ? null : cat.optJSONArray("leaders");
+                JSONObject ath = who == null || who.length() == 0 || who.optJSONObject(0) == null ? null : who.optJSONObject(0).optJSONObject("athlete");
+                if (ath == null) continue;
+                JSONObject hs = ath.optJSONObject("headshot");
+                String u = hs == null ? "" : str(hs, "href");
+                if (!u.startsWith("http") && str(ath, "id").matches("\\d+") && !lg.college) u = "https://a.espncdn.com/i/headshots/" + lg.league + "/players/full/" + str(ath, "id") + ".png";
+                if (u.startsWith("http")) { out[side] = u; ART_SRC.put(u, "ESPN · " + str(ath, "displayName") + " (" + e.teams.get(side).abbr + ")"); }
+            }
         }
+        Diag.ev("poster stars for " + e.shortName + ": " + (out[0].isEmpty() ? "none" : ART_SRC.get(out[0])) + " · " + (out[1].isEmpty() ? "none" : ART_SRC.get(out[1])));
+        STARS.put(k, new Object[] { System.currentTimeMillis(), out.clone() });
         return out;
     }
     private static void tag(List<String> to, List<String> l, String src) { for (String u : l) if (!to.contains(u)) { to.add(u); if (!ART_SRC.containsKey(u)) ART_SRC.put(u, src); } }
-    /** a story / video tagged with both of this game's teams */
-    private static boolean both(JSONObject o, Set<String> ids) {
-        if (o == null || ids.size() < 2) return false;
-        Set<String> t = teamIds(o);
-        for (String id : ids) if (!t.contains(id)) return false;
-        return true;
-    }
-    private static Set<String> teamIds(JSONObject o) {
-        Set<String> out = new HashSet<>();
-        JSONArray cs = o == null ? null : o.optJSONArray("categories");
-        if (cs != null) for (int i = 0; i < cs.length(); i++) {
-            JSONObject c = cs.optJSONObject(i);
-            if (c == null) continue;
-            if (!"team".equals(str(c, "type")) && c.optJSONObject("team") == null) continue;
-            String id = str(c, "teamId");
-            if (id.isEmpty() && c.optJSONObject("team") != null) id = str(c.optJSONObject("team"), "id");
-            if (!id.isEmpty()) out.add(id);
-        }
-        return out;
-    }
     private static String still(JSONObject v) {
         if (v == null) return "";
         String t = str(v, "thumbnail");
