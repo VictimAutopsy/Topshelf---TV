@@ -89,9 +89,8 @@ final class Billboard extends FrameLayout {
     private final List<Bar> bars = new ArrayList<>();
     private final List<TextView> barLabels = new ArrayList<>();
     private final Typeface heavy;
-    // Neon Grid only (see NeonHome): the grid floor, the corner marks, the terminal line, the typing title
+    // Neon Grid only (see NeonHome): the corner marks, the terminal line, the typing title
     private final boolean neon = GlassPanel.neon();
-    private NeonHome.Floor floor;
     private TextView prompt;
     private NeonHome.Typer typer;
     private boolean shotSent;
@@ -154,10 +153,6 @@ final class Billboard extends FrameLayout {
         st.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Ui.BLACK_55, 0x00000000 }));
         addView(st, new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(h.H * .22f)));
         if (neon) {
-            int fh = Math.round(h.H * .36f);
-            floor = new NeonHome.Floor(getContext(), h.R);
-            floor.setAlpha(.42f);
-            addView(floor, new LayoutParams(LayoutParams.MATCH_PARENT, fh, Gravity.BOTTOM));
             addView(new NeonHome.Corners(getContext(), h.R), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
 
@@ -330,7 +325,6 @@ final class Billboard extends FrameLayout {
         if (on == shown) return;
         shown = on;
         removeCallbacks(ticker);
-        if (floor != null) floor.run(on);
         if (!on && typer != null) typer.finish();
         if (on && neon && !shotSent) { shotSent = true; postDelayed(neonShot, 6000); }
         if (!on) removeCallbacks(neonShot);
