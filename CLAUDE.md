@@ -142,8 +142,10 @@ Quick compile check without building:
   `GlassPanel.LockOn` (cyan outline, brackets snapping in, one scan band; only that card redraws). Netrunner touches:
   terminal prompt lines (`chad@topshelf:~/movies $ …`), `//` separators, [bracketed] tags, segmented meters, a lit
   label under what you're on, type-on titles with a cursor, a rolling scan bar. 12-hour times (his). Built in stages:
-  1 foundation (1.0.504: look, fonts, palette, shapes everywhere, lock-on on Movies/TV posters); 2 Home (grid floor,
-  HUD corners, prompt + readouts, type-on title, rotation as a log with a meter); 3 Movies & TV Shows (row headings with
+  1 foundation (1.0.504: look, fonts, palette, shapes everywhere, lock-on on Movies/TV posters); 2 Home (1.0.506, `NeonHome`: grid floor as
+  lines worked out in perspective, HUD corners, prompt line, type-on title, buttons `> WATCH NOW` / `[ MORE DETAILS ]`
+  with lock-on, rotation as a numbered log with segmented meters; Home's clock is the readout; it sends one
+  half-size picture of itself per version as `shots/…-neon-home.png`); 3 Movies & TV Shows (row headings with
   paths, lit label, Top 10 mono numbers); 4 Live TV (layout unchanged: cut cells, magenta raised cell with lock-on, cyan
   GAME tag, now-line with a time chip); 5 Sports (prompt, hex badges, segmented win meter, lock-on cards); 6 the rest
   (Settings, Search, All apps, alerts, player pop-ups, dialogs) plus glitch cut on tab change and Motion Full / Calm.

@@ -89,6 +89,12 @@ final class Billboard extends FrameLayout {
     private final List<Bar> bars = new ArrayList<>();
     private final List<TextView> barLabels = new ArrayList<>();
     private final Typeface heavy;
+    // Neon Grid only (see NeonHome): the grid floor, the corner marks, the terminal line, the typing title
+    private final boolean neon = GlassPanel.neon();
+    private NeonHome.Floor floor;
+    private TextView prompt;
+    private NeonHome.Typer typer;
+    private boolean shotSent;
 
     Billboard(NativeHome home) {
         super(home.getContext());
@@ -147,24 +153,39 @@ final class Billboard extends FrameLayout {
         View st = new View(getContext());
         st.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Ui.BLACK_55, 0x00000000 }));
         addView(st, new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(h.H * .22f)));
+        if (neon) {
+            int fh = Math.round(h.H * .36f);
+            floor = new NeonHome.Floor(getContext(), h.R);
+            floor.setAlpha(.42f);
+            addView(floor, new LayoutParams(LayoutParams.MATCH_PARENT, fh, Gravity.BOTTOM));
+            addView(new NeonHome.Corners(getContext(), h.R), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        }
 
-        clock = h.text(h.fMed, 2.1f, Color.WHITE);
+        clock = h.text(GlassPanel.neon() ? h.fMono : h.fMed, 2.1f, Color.WHITE);
         clock.setShadowLayer(.8f * h.R, 0, .1f * h.R, Ui.BLACK_55);
         addView(clock, h.at(6, 4f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
         // ---- the story: why it's here, what it is, two buttons
         info = new LinearLayout(getContext());
         info.setOrientation(LinearLayout.VERTICAL);
+        if (neon) {
+            prompt = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
+            prompt.setSingleLine(true);
+            prompt.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.bottomMargin = h.px(1.2f);
+            info.addView(prompt, pl);
+        }
         eyebrow = new LinearLayout(getContext());
         eyebrow.setGravity(Gravity.CENTER_VERTICAL);
         chip = h.text(h.fSemi, Ui.TEXT_S, Color.WHITE);
         chip.setText("LIVE"); chip.setLetterSpacing(.08f);
         GradientDrawable cb = new GradientDrawable(); cb.setColor(0xFFE5484D); cb.setCornerRadius(GlassPanel.airLike() ? 0 : .5f * h.R);
-        chip.setBackground(cb); chip.setPadding(h.px(.75f), h.px(.25f), h.px(.75f), h.px(.25f));
+        chip.setBackground(neon ? new GlassPanel.Chamfer(GlassPanel.NEON_MAGENTA, 0, 0) : cb); chip.setPadding(h.px(.75f), h.px(.25f), h.px(.75f), h.px(.25f));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.rightMargin = h.px(1f);
         eyebrow.addView(chip, cl);
         tag = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE);
-        tag.setLetterSpacing(.1f); tag.setSingleLine(true); tag.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tag.setLetterSpacing(.1f); tag.setSingleLine(true);
+        if (neon) { tag.setTypeface(h.fMono); tag.setLetterSpacing(.04f); } tag.setEllipsize(android.text.TextUtils.TruncateAt.END);
         eyebrow.addView(tag);
         info.addView(eyebrow);
         logo = new ImageView(getContext());
@@ -177,6 +198,11 @@ final class Billboard extends FrameLayout {
         title.setLetterSpacing(-.02f); title.setMaxLines(2); title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setLineSpacing(0, .92f);
         title.setShadowLayer(1.2f * h.R, 0, .15f * h.R, Ui.BLACK_45);
+        if (neon) {      // Orbitron is wide: a size down, in capitals, the type-on cursor
+            title.setTypeface(h.fDisp); title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 4.6f * h.R);
+            title.setAllCaps(false); title.setLetterSpacing(.02f); title.setLineSpacing(0, 1f);
+            typer = new NeonHome.Typer(title);
+        }
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(h.px(58), LayoutParams.WRAP_CONTENT); tl.topMargin = h.px(1.2f);
         info.addView(title, tl);
         scoreRow = new LinearLayout(getContext());
@@ -191,7 +217,7 @@ final class Billboard extends FrameLayout {
         scoreRow.addView(sLogoB, new LinearLayout.LayoutParams(h.px(6), h.px(6)));
         LinearLayout.LayoutParams srl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); srl.topMargin = h.px(1.4f);
         info.addView(scoreRow, srl);
-        meta = h.text(h.fMed, Ui.TEXT_XL, Ui.WHITE_95);
+        meta = h.text(neon ? h.fMono : h.fMed, neon ? Ui.TEXT_L : Ui.TEXT_XL, Ui.WHITE_95);
         meta.setSingleLine(true); meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(h.px(58), LayoutParams.WRAP_CONTENT); ml.topMargin = h.px(1.4f);
         info.addView(meta, ml);
@@ -236,6 +262,7 @@ final class Billboard extends FrameLayout {
         b.setPadding(h.px(2.2f), h.px(1f), h.px(2.2f), h.px(1f));
         b.setBackground(GlassPanel.buttonBg(false, 1.3f * h.R, Ui.WHITE_20));
         if (GlassPanel.airLike()) { b.setAllCaps(true); b.setLetterSpacing(.06f); b.setPadding(h.px(2.2f), h.px(1f), h.px(3.2f), h.px(1f)); }
+        if (GlassPanel.neon()) b.setTypeface(h.fMono);
         return b;
     }
 
@@ -251,7 +278,14 @@ final class Billboard extends FrameLayout {
         @Override protected void onDraw(Canvas c) {
             float hgt = getHeight(), w = getWidth(), rr = hgt / 2f, f = Math.min(1f, fill);
             String lk = GlassPanel.look;
-            if (GlassPanel.airLike()) {
+            if (neon) {      // Neon Grid: a segmented meter, done ones cyan, the one on now filling magenta
+                int n = 6; float gap = Math.max(1f, hgt * .5f), sw = (w - gap * (n - 1)) / n;
+                for (int i = 0; i < n; i++) {
+                    float x = i * (sw + gap), lit = Math.max(0f, Math.min(1f, f * n - i));
+                    p.setColor(on ? 0x5519E6FF : 0x3319E6FF); c.drawRect(x, 0, x + sw, hgt, p);
+                    if (lit > 0) { p.setColor(on && f < 1 ? GlassPanel.NEON_MAGENTA : GlassPanel.NEON_CYAN); c.drawRect(x, 0, x + sw * lit, hgt, p); }
+                }
+            } else if (GlassPanel.airLike()) {
                 p.setColor(on ? Ui.WHITE_40 : Ui.WHITE_25); c.drawRect(0, 0, w, hgt, p);
                 if (f > 0) {
                     p.setColor(on || f < 1 ? GlassPanel.airColor : Color.WHITE);
@@ -296,6 +330,10 @@ final class Billboard extends FrameLayout {
         if (on == shown) return;
         shown = on;
         removeCallbacks(ticker);
+        if (floor != null) floor.run(on);
+        if (!on && typer != null) typer.finish();
+        if (on && neon && !shotSent) { shotSent = true; postDelayed(neonShot, 6000); }
+        if (!on) removeCallbacks(neonShot);
         if (!on && push != null) push.cancel();          // (the slow push-in doesn't run behind other screens)
         if (!on) { stopTrailer(); if (trailer != null) { trailer.release(); trailer = null; } }     // (frees its video decoder for the screen you went to)
         if (on) {
@@ -304,6 +342,16 @@ final class Billboard extends FrameLayout {
             post(ticker);
         }
     }
+    /* Neon Grid: one picture of Home (half size, sent once per version with the reports) so its look can be
+       checked off the TV; a playing trailer's picture isn't in it */
+    private final Runnable neonShot = new Runnable() { @Override public void run() {
+        if (!shown || getWidth() <= 0) return;
+        try {
+            Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c);
+            h.bridge.reportPic("neon-home", b);
+        } catch (Throwable ignored) { }
+    } };
     void tick(String time, String wx) {
         clock.setText(wx == null || wx.isEmpty() ? time : time + "   " + wx);
         clock.setVisibility(h.side && !railRoomOn ? VISIBLE : GONE);      // (with the bar across the top, or the icon rail, the clock is up there)
@@ -429,7 +477,11 @@ final class Billboard extends FrameLayout {
     private void fill(Slide s) {
         chip.setVisibility(s.live ? VISIBLE : GONE);
         tag.setText(s.tag); tag.setTextColor(s.tagCol);
-        title.setText(s.title);
+        if (neon) {
+            tag.setText(s.tag.isEmpty() ? "" : "[ " + s.tag.toUpperCase(Locale.US) + " ]"); tag.setTextColor(GlassPanel.NEON_CYAN);
+            prompt.setText(NeonHome.prompt(neonPath(s), s.live ? "watch --live" : "now --rotate"));
+            typer.start(s.title.toUpperCase(Locale.US));
+        } else title.setText(s.title);
         title.setVisibility(VISIBLE);
         logo.setImageDrawable(null); logo.setVisibility(GONE);
         boolean game = s.kind.equals("game");
@@ -438,6 +490,7 @@ final class Billboard extends FrameLayout {
             h.imgs.load("bbl:" + u, src(u), h.px(44), h.px(13), new HomeImages.Done() { @Override public void done(Bitmap b) {
                 if (g != gen || b == null || b.getWidth() < 40) return;
                 logo.setImageBitmap(b); logo.setVisibility(VISIBLE); title.setVisibility(GONE);
+                if (typer != null) typer.stop();
             } });
         }
         boolean sc = game && s.live && s.ev != null && s.ev.teams.size() == 2;
@@ -447,10 +500,21 @@ final class Billboard extends FrameLayout {
             teamLogo(sLogoA, s.ev.teams.get(0).logo, h.px(6));
             teamLogo(sLogoB, s.ev.teams.get(1).logo, h.px(6));
         }
-        meta.setText(s.meta); meta.setVisibility(s.meta.isEmpty() ? GONE : VISIBLE);
+        meta.setText(neon ? NeonHome.slashes(s.meta) : s.meta); meta.setVisibility(s.meta.isEmpty() ? GONE : VISIBLE);
         desc.setText(s.desc); desc.setVisibility(s.desc.isEmpty() ? GONE : VISIBLE);
-        bGo.setText("▶  " + s.go); bMore.setText(s.more);
+        if (neon) { bGo.setText("> " + s.go); bMore.setText("[ " + s.more + " ]"); }
+        else { bGo.setText("▶  " + s.go); bMore.setText(s.more); }
         drawFocus();
+    }
+
+    /** the terminal line's folder for a slide (Neon Grid) */
+    private static String neonPath(Slide s) {
+        if (s.kind.equals("game")) return "~/featured/games";
+        if (s.kind.equals("cw")) return "~/featured/continue";
+        if (s.kind.equals("new")) return "~/featured/new-episodes";
+        if (s.kind.equals("mine")) return "~/featured/my-list";
+        if (s.kind.equals("series")) return "~/featured/shows";
+        return "~/featured/movies";
     }
 
     private void teamLogo(final ImageView v, String u, int size) {
@@ -543,8 +607,8 @@ final class Billboard extends FrameLayout {
         for (int i = 0; i < deck.size(); i++) {
             LinearLayout cell = new LinearLayout(getContext());
             cell.setOrientation(LinearLayout.VERTICAL);
-            TextView l = h.text(h.fSemi, Ui.TEXT_S, Ui.WHITE_75);
-            l.setText(deck.get(i).strip); l.setSingleLine(true); l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            TextView l = h.text(neon ? h.fMono : h.fSemi, Ui.TEXT_S, Ui.WHITE_75);
+            l.setText(neon ? String.format(Locale.US, "%02d ", i + 1) + deck.get(i).strip.toUpperCase(Locale.US) : deck.get(i).strip); l.setSingleLine(true); l.setEllipsize(android.text.TextUtils.TruncateAt.END);
             l.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
             cell.addView(l, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             Bar b = new Bar();
@@ -566,7 +630,8 @@ final class Billboard extends FrameLayout {
             TextView l = barLabels.get(i);
             boolean c = i == cur;
             l.setTextColor(c ? Color.WHITE : Ui.WHITE_75);
-            l.setTypeface(c && open ? heavy : h.fSemi);
+            l.setTypeface(neon ? h.fMono : c && open ? heavy : h.fSemi);
+            if (neon) l.setTextColor(c ? GlassPanel.NEON_MAGENTA : 0xBF19E6FF);
             l.setVisibility(open ? VISIBLE : INVISIBLE);
         }
         if (stripRow != row) {
@@ -591,6 +656,11 @@ final class Billboard extends FrameLayout {
         b.setTextColor(GlassPanel.buttonText(f));
         float sc = GlassPanel.airLike() ? 1f : f ? 1.06f : 1f;      // (On Air's bars don't grow: like a broadcast's graphics)
         b.animate().scaleX(sc).scaleY(sc).setDuration(Ui.QUICK).start();
+        if (neon) {      // the button you're on is locked on (brackets snapping in once, not again for the next slide)
+            boolean has = b.getForeground() instanceof GlassPanel.LockOn;
+            if (f && !has) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); b.setForeground(lo); lo.start(); }
+            else if (!f && has) b.setForeground(null);
+        }
     }
 
     // ================================================================== keys
