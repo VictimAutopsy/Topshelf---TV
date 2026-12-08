@@ -1805,6 +1805,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             byte[] d = lu == null ? null : HomeImages.http(lu, null);
             Bitmap lg = d == null ? null : HomeImages.decode(d, hh, hh);
             if (lg == null) return null;
+            String svcName = m.optString("name").replaceAll("[^A-Za-z0-9]", "");
+            h.bridge.reportPic("svc-" + svcName + "-logo", lg);          // (what TMDB sent, for checking a tile by eye)
             lg = trimFrame(lg);
             /* The whole tile is the service's logo: its square picture as tall as the tile, and each side of the
                tile carries on that picture's own edge — the left side its left edge, the right side its right edge,
@@ -1844,6 +1846,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             tp.setTypeface(h.fMed); tp.setTextSize(1.1f * R); tp.setColor(Ui.WHITE_85);
             if (!top.isEmpty()) c.drawText(TextUtils.ellipsize("Top: " + top, tp, w - 2.6f * R, TextUtils.TruncateAt.END).toString(), 1.3f * R, hh - 1.05f * R, tp);
         }
+        if (!svc.isEmpty()) h.bridge.reportPic("svc-" + m.optString("name").replaceAll("[^A-Za-z0-9]", "") + "-tile", out);
         // the glass edge, as on the posters
         Paint e = new Paint(Paint.ANTI_ALIAS_FLAG); e.setStyle(Paint.Style.STROKE); e.setStrokeWidth(.14f * R); e.setColor(Ui.WHITE_20);
         c.drawRoundRect(all, rad, rad, e);
@@ -1898,7 +1901,17 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         int cut = Math.round(k * 1.3f) + 2;
         int x0 = l + cut, y0 = t + cut, x1 = r - cut, y1 = bo - cut, side = Math.min(x1 - x0, y1 - y0);
         if (side < w / 2) return b;
-        Bitmap out = Bitmap.createBitmap(b, x0 + (x1 - x0 - side) / 2, y0 + (y1 - y0 - side) / 2, side, side);
+        int sx = x0 + (x1 - x0 - side) / 2, sy = y0 + (y1 - y0 - side) / 2;
+        /* only a real frame round a solid square: the square's four sides must be the icon's own colour almost all
+           the way along. A wordmark on white (Prime Video) found "a box" at its first letter and was cut into
+           (1.0.492): its sides are mostly white, so it's left whole. */
+        int light = 0, n = 0;
+        for (int i = 0; i < side; i += Math.max(1, side / 60)) {
+            int[] px = { b.getPixel(sx, sy + i), b.getPixel(sx + side - 1, sy + i), b.getPixel(sx + i, sy), b.getPixel(sx + i, sy + side - 1) };
+            for (int c : px) { n++; if (frameLike(c)) light++; }
+        }
+        if (light > n * .04f) return b;
+        Bitmap out = Bitmap.createBitmap(b, sx, sy, side, side);
         if (out != b) b.recycle();
         return out;
     }

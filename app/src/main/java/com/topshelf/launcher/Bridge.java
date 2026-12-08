@@ -895,6 +895,21 @@ public class Bridge {
             } });
         } });
     }
+    /** a picture TopShelf made or fetched, for a report (a streaming service's logo and its tile, say): sent once per
+        version and name to reports/shots, like a screenshot. Nothing private goes through here. */
+    void reportPic(final String name, android.graphics.Bitmap b) {
+        if (b == null) return;
+        final String key = "pic:" + getVersion() + ":" + name;
+        if (prefs.getBoolean(key, false)) return;
+        prefs.edit().putBoolean(key, true).apply();
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        final byte[] png = o.toByteArray();
+        io.execute(new Runnable() { @Override public void run() {
+            String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd-HH-mm", Locale.US).format(new java.util.Date());
+            upd().uploadBytes("reports/shots/" + stamp + "-" + getVersion() + "-" + name.replaceAll("[^A-Za-z0-9_-]", "_") + ".png", png, "Picture " + name);
+        } });
+    }
     @JavascriptInterface public void nhClearErr() { prefs.edit().remove("nativeHomeErr").apply(); }
 
     /** Fetches photos in the background, then calls tsPhotos(reqId, json, error) in the page. */
