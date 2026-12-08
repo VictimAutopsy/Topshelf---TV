@@ -1317,19 +1317,16 @@ final class NativeHome extends FrameLayout {
         final boolean pageMove = apps != null && animate && open != pageOpen;
         pageOpen = open;
         setPhotoHole(false);
-        if (apps != null) {
-            if (open && apps.getVisibility() != VISIBLE) { apps.setAlpha(0f); apps.setTranslationY(px(1.5f)); apps.setVisibility(VISIBLE); }
-            apps.animate().cancel();
-            android.view.ViewPropertyAnimator da = apps.animate().alpha(open ? 1f : 0f).translationY(open ? 0 : px(1.5f)).setDuration(d > 0 ? Ui.MOVE : 0).setInterpolator(TileView.EASE);
-            if (d > 0 && apps.getVisibility() == VISIBLE) da.withLayer();
-            da.withEndAction(new Runnable() {
+        if (apps != null && (open || apps.getVisibility() == VISIBLE)) {
+            Runnable end = new Runnable() {
                 @Override public void run() {
                     boolean still = deep && !mode.equals("shelf");
-                    if (!still) apps.setVisibility(INVISIBLE);
+                    if (!still && apps.getVisibility() == VISIBLE) apps.setVisibility(INVISIBLE);
                     content.setVisibility(still ? INVISIBLE : VISIBLE);
                     if (pageMove && still) homeUnder(false);
                 }
-            }).start();
+            };
+            if (open) apps.show(d > 0, end); else apps.hide(d > 0, end);
         }
         if (!(pageMove && open)) homeUnder(animate && !pageMove);
         if (!side) {
@@ -2060,7 +2057,7 @@ final class NativeHome extends FrameLayout {
             syncHomeStyle(false);
             if (focus >= COLS) focus = focus % COLS;
             appsWanted = false;
-            if (deep) { deep = false; drawer.setVisibility(INVISIBLE); if (apps != null) { apps.animate().cancel(); apps.setVisibility(INVISIBLE); apps.setAlpha(0f); } dimPhotos(0, 0); for (GlassPanel g : panels) g.dimTo(0, 0); }
+            if (deep) { deep = false; drawer.setVisibility(INVISIBLE); if (apps != null) apps.hide(false, null); dimPhotos(0, 0); for (GlassPanel g : panels) g.dimTo(0, 0); }
             tshelf.setAlpha(0f);
             if (id.equals("live")) {
                 if (live == null) { live = new NativeLive(this); live.setVisibility(INVISIBLE); addView(live, indexOfChild(vod) + 1, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); }

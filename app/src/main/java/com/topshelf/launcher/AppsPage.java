@@ -54,7 +54,8 @@ final class AppsPage extends FrameLayout {
 
     private final TextView tag, count, recLabel, allLabel, hint;
     private final TextView[] chips = new TextView[3];
-    private final FrameLayout clip, body;
+    private final FrameLayout clip, body, fore;
+    private final View ground;
     private final View mark;
 
     private final List<NativeHome.App> all = new ArrayList<>();        // in your order, Settings last
@@ -73,13 +74,19 @@ final class AppsPage extends FrameLayout {
         R = h.R;
         heavy = Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.SANS_SERIF, 800, false) : Typeface.DEFAULT_BOLD;
         sort = h.prefs.getString("ui.appsSort", "order");
-        setBackgroundColor(0xF5090A0D);
         setClipChildren(false);
+        // the dark ground and what's on it, apart, so they can come in one after the other (show / hide)
+        ground = new View(getContext());
+        ground.setBackgroundColor(0xF5090A0D);
+        addView(ground, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        fore = new FrameLayout(getContext());
+        fore.setClipChildren(false);
+        addView(fore, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // the page: below the fixed head the rest slides up as you go down
         clip = new FrameLayout(getContext());
         clip.setClipChildren(true);
-        addView(clip, h.at(0, BODY_TOP, h.px(h.SW), h.px(h.SH - BODY_TOP)));
+        fore.addView(clip, h.at(0, BODY_TOP, h.px(h.SW), h.px(h.SH - BODY_TOP)));
         body = new FrameLayout(getContext());
         body.setClipChildren(false);
         clip.addView(body, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -104,7 +111,7 @@ final class AppsPage extends FrameLayout {
         count = h.text(h.fSemi, Ui.TEXT_L, Ui.WHITE_75);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.leftMargin = h.px(1.4f);
         left.addView(count, cl);
-        addView(left, h.at(MX, 3.2f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        fore.addView(left, h.at(MX, 3.2f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         LinearLayout right = new LinearLayout(getContext());
         right.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) {
@@ -119,7 +126,7 @@ final class AppsPage extends FrameLayout {
         }
         FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP);
         rl.rightMargin = h.px(MX); rl.topMargin = h.px(3.3f);
-        addView(right, rl);
+        fore.addView(right, rl);
     }
 
     private TextView label(String s) {
@@ -282,6 +289,38 @@ final class AppsPage extends FrameLayout {
         scroll = s;
         if (animate) body.animate().translationY(-h.px(s)).setDuration(Ui.SLIDE).setInterpolator(TileView.EASE).start();
         else { body.animate().cancel(); body.setTranslationY(-h.px(s)); }
+    }
+
+    // ================================================================== coming and going
+
+    /* Opening: the dark ground spreads over Home first (a solid colour fading: cheap on this TV), and what's on it
+       follows a moment later, settling up into place from a touch lower and a touch smaller. Both ease in and out,
+       nothing jumps at the start. (1.0.484-486: the whole page came in at once in 0.3 s, most of it in the first
+       tenth of a second; Chad found it harsh.) Closing is quicker: the apps go first, then the ground. Only `fore`
+       is drawn as a ready-made picture while it moves, as before (the ground needs none). */
+    static final android.view.animation.Interpolator SOFT = new android.view.animation.PathInterpolator(.4f, 0f, .2f, 1f);
+    void show(boolean animate, final Runnable done) {
+        ground.animate().cancel(); fore.animate().cancel();
+        if (getVisibility() != VISIBLE || !animate) {
+            setAlpha(1f); setTranslationY(0);
+            ground.setAlpha(animate ? 0f : 1f);
+            fore.setAlpha(animate ? 0f : 1f); fore.setTranslationY(animate ? h.px(1.6f) : 0); fore.setScaleX(animate ? .985f : 1f); fore.setScaleY(animate ? .985f : 1f);
+            setVisibility(VISIBLE);
+        }
+        if (!animate) { if (done != null) done.run(); return; }
+        fore.setPivotX(getWidth() / 2f); fore.setPivotY(getHeight() * .35f);
+        ground.animate().alpha(1f).setStartDelay(0).setDuration(420).setInterpolator(SOFT).start();
+        fore.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(90).setDuration(460).setInterpolator(SOFT)
+                .withLayer().withEndAction(done).start();
+    }
+    void hide(boolean animate, final Runnable done) {
+        ground.animate().cancel(); fore.animate().cancel();
+        if (!animate || getVisibility() != VISIBLE) { setVisibility(INVISIBLE); if (done != null) done.run(); return; }
+        fore.animate().alpha(0f).translationY(h.px(.8f)).setStartDelay(0).setDuration(220).setInterpolator(SOFT).withLayer().start();
+        ground.animate().alpha(0f).setStartDelay(80).setDuration(300).setInterpolator(SOFT).withEndAction(new Runnable() { @Override public void run() {
+            setVisibility(INVISIBLE);
+            if (done != null) done.run();
+        } }).start();
     }
 
     // ================================================================== the remote
