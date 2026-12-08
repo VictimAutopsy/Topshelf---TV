@@ -216,6 +216,42 @@ final class Feeds {
         for (Object[] p : matches(h, idx)) { if (b.length() > 0) b.append('|'); b.append(p[0]); }
         return b.length() > 0 ? b.toString() : SERVICES[idx][1];
     }
+    /* Each service's own wide logo (its wordmark), from TMDB's pictures of it as a network: every PNG version TMDB
+       has, widest first. TMDB's number for each (checked by name when asked: a number that turns out to be
+       another network is passed over). Kept for the session. (Chad, 1.0.500: "instead of creating a wide logo,
+       find one" — the tiles before were the square icon stretched out.) */
+    private static final int[][] NETWORKS = { { 213 }, { 3186, 49 }, { 2739 }, { 1024 }, { 2552 }, { 453 }, { 4330 }, { 3353 } };
+    private static final java.util.Map<Integer, List<String>> WIDE = new java.util.concurrent.ConcurrentHashMap<>();
+    static List<String> wideLogos(NativeHome h, int idx) {
+        List<String> got = WIDE.get(idx);
+        if (got != null) return got;
+        List<String> out = new ArrayList<>();
+        String key = tmdbKey(h);
+        if (key.isEmpty() || idx < 0 || idx >= SERVICES.length) return out;
+        final java.util.Map<String, Double> aspect = new java.util.HashMap<>();
+        for (int net : NETWORKS[idx]) {
+            try {
+                String nb = tmdbGet(key, "/network/" + net);
+                String name = nb == null ? "" : norm(new JSONObject(nb).optString("name"));
+                boolean ours = false;
+                for (int k = 2; k < SERVICES[idx].length; k++) if (name.startsWith(SERVICES[idx][k]) || SERVICES[idx][k].startsWith(name) && name.length() >= 3) ours = true;
+                if (!ours) { Diag.ev("service logos: TMDB network " + net + " is \"" + name + "\", not " + SERVICES[idx][0]); continue; }
+                String b = tmdbGet(key, "/network/" + net + "/images");
+                JSONArray ls = b == null ? null : new JSONObject(b).optJSONArray("logos");
+                if (ls != null) for (int i = 0; i < ls.length(); i++) {
+                    JSONObject x = ls.optJSONObject(i);
+                    if (x == null || !".png".equalsIgnoreCase(x.optString("file_type")) || x.optString("file_path").isEmpty()) continue;
+                    String u = "https://image.tmdb.org/t/p/w500" + x.optString("file_path");
+                    if (!out.contains(u)) { out.add(u); aspect.put(u, x.optDouble("aspect_ratio", 1)); }
+                }
+            } catch (Throwable t) { Diag.ev("service logos: " + SERVICES[idx][0] + ": " + t.getMessage()); }
+            if (!out.isEmpty()) break;
+        }
+        java.util.Collections.sort(out, new java.util.Comparator<String>() { @Override public int compare(String a, String b) { return Double.compare(aspect.get(b), aspect.get(a)); } });
+        Diag.ev("service logos: " + SERVICES[idx][0] + " · " + out.size() + " wide logo" + (out.size() == 1 ? "" : "s") + " from TMDB");
+        WIDE.put(idx, out);
+        return out;
+    }
     /** a service's logo (TMDB's own picture of it); null without a key */
     static String providerLogo(NativeHome h, String idx) {
         int i; try { i = Integer.parseInt(idx); } catch (Exception e) { return null; }

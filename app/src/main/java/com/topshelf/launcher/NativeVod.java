@@ -1801,55 +1801,41 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         String svc = m.optString("svc");
         if (!svc.isEmpty()) {
+            /* A streaming service (1.0.500, started over at Chad's word): its own colour, edge to edge, with its own
+               wide logo from TMDB in the middle — nothing stretched or blended. The colour is the one its official
+               square icon is made on (the middle of a strip near its top: Netflix and Max black, Disney+ navy, Hulu
+               green, Paramount+ blue, Prime Video white…). The logo is whichever of TMDB's versions of it stands out
+               most on that colour. No wide logo that shows up: the square icon itself, on the same colour. */
+            String name = m.optString("name").replaceAll("[^A-Za-z0-9]", "");
             String lu = Feeds.providerLogo(h, svc);
             byte[] d = lu == null ? null : HomeImages.http(lu, null);
-            Bitmap lg = d == null ? null : HomeImages.decode(d, hh, hh);
-            if (lg == null) return null;
-            String svcName = m.optString("name").replaceAll("[^A-Za-z0-9]", "");
-            h.bridge.reportPic("svc-" + svcName + "-logo", lg);          // (what TMDB sent, for checking a tile by eye)
-            /* The whole tile is the service's logo: its square picture as tall as the tile in the middle, on a ground
-               of its own background colour that runs out to the tile's ends (Chad: like Nuvio's). Worked out from the
-               real pictures TMDB sends (1.0.494's reports): Netflix and Max are black squares, Prime Video blue on
-               white, Apple TV a dark grey rounded square, shaded darker at its edges and towards its foot, with a
-               light rim and see-through corners, its apple and "tv" nearly touching its sides.
-               - An icon with see-through corners loses its rim and rounded edge: a band just inside it fades out
-                 (unrim), so it melts into the ground with no box (the logo itself is further in).
-               - The ground: the icon's background colour at the top and the foot (strips inside it, above and below
-                 the logo), blended down the tile; each side then takes, line by line, the icon's own colour a little
-                 inside that side (where that isn't part of the logo), so its shading carries on outwards.
-               (1.0.490-494 carried each side's outermost line of the icon outwards, and later cut a frame off first:
-               that dragged Apple's apple and "v" into white bars, and cut into Prime's letters.) */
-            if (lg.getConfig() != Bitmap.Config.ARGB_8888 || !lg.isMutable()) { Bitmap cp = lg.copy(Bitmap.Config.ARGB_8888, true); lg.recycle(); lg = cp; }
-            unrim(lg);
-            int[] top = bandColour(lg, .12f, .20f), bot = bandColour(lg, .80f, .88f);
-            int s = hh, x0 = (w - s) / 2;
-            Bitmap sq = Bitmap.createScaledBitmap(lg, s, s, true);
-            if (sq != lg) lg.recycle();
-            int[][] lp = sideColours(sq, true, top, bot), rp = sideColours(sq, false, top, bot);
-            /* the icon's own left and right edges fade into the ground over a tenth of its width, so a glow or a
-               gradient across it (Disney+, Hulu, Paramount+) meets the ground with no line (1.0.496 had a hard edge:
-               "I can still see the logo box") */
-            int[] sp = new int[s * s];
-            sq.getPixels(sp, 0, s, 0, 0, s, s);
-            float fw = s * .10f;
-            for (int x = 0; x < s; x++) {
-                float k = Math.min(1f, Math.min(x, s - 1 - x) / fw);
-                if (k >= 1f) continue;
-                for (int y = 0; y < s; y++) { int pc = sp[y * s + x]; sp[y * s + x] = (Math.round((pc >>> 24) * k) << 24) | (pc & 0x00FFFFFF); }
+            Bitmap icon = d == null ? null : HomeImages.decode(d, hh, hh);
+            if (icon == null) return null;
+            int[] gc = bandColour(icon, .06f, .16f);
+            int ground = Color.rgb(gc[0], gc[1], gc[2]);
+            c.drawColor(ground);
+            Bitmap best = null; float bestK = 0;
+            int idx; try { idx = Integer.parseInt(svc); } catch (Exception ex) { idx = -1; }
+            int tried = 0;
+            for (String u : Feeds.wideLogos(h, idx)) {
+                if (tried++ >= 6) break;
+                byte[] ld = HomeImages.http(u, null);
+                Bitmap lg = ld == null ? null : HomeImages.decode(ld, w, hh);
+                if (lg == null) continue;
+                float k = contrast(lg, ground);
+                if (k > bestK) { if (best != null) best.recycle(); best = lg; bestK = k; } else lg.recycle();
             }
-            if (!sq.isMutable()) { Bitmap cp = sq.copy(Bitmap.Config.ARGB_8888, true); sq.recycle(); sq = cp; }
-            sq.setPixels(sp, 0, s, 0, 0, s, s);
-            int[] ground = new int[w * hh];
-            for (int y = 0; y < hh; y++) {
-                int[] l = lp[Math.min(y, s - 1)], r = rp[Math.min(y, s - 1)];
-                for (int x = 0; x < w; x++) {
-                    float f = Math.max(0f, Math.min(1f, (x - x0) / (float) s));
-                    ground[y * w + x] = Color.rgb(Math.round(l[0] + (r[0] - l[0]) * f), Math.round(l[1] + (r[1] - l[1]) * f), Math.round(l[2] + (r[2] - l[2]) * f));
-                }
+            if (best != null && bestK >= 2.2f) {
+                h.bridge.reportPic("svc-" + name + "-wide", best);
+                float bw = w * .66f, bh = hh * .44f, sc = Math.min(bw / best.getWidth(), bh / best.getHeight());
+                float dw = best.getWidth() * sc, dh = best.getHeight() * sc;
+                c.drawBitmap(best, null, new RectF((w - dw) / 2f, (hh - dh) / 2f, (w + dw) / 2f, (hh + dh) / 2f), p);
+            } else {
+                Diag.ev("service tile: " + name + " · no wide logo stands out (best " + bestK + "): its icon instead");
+                c.drawBitmap(icon, null, new RectF((w - hh) / 2f, 0, (w + hh) / 2f, hh), p);
             }
-            c.drawBitmap(ground, 0, w, 0, 0, w, hh, false, null);
-            c.drawBitmap(sq, x0, 0, p);
-            sq.recycle();
+            if (best != null) best.recycle();
+            icon.recycle();
         } else {
             // the top title of that row (found above)
             String back = heroBack, top = "";
@@ -1908,53 +1894,21 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         } catch (Exception ignored) { }
         if (cur() == m && shown) { drawHero(); scheduleBackdrop(); }
     }
-    /* A service icon with see-through corners (Apple TV): its light rim and rounded edge fade out over a band just
-       inside them, so on its ground it shows no box. Icons without see-through corners are left as they are. */
-    private static void unrim(Bitmap b) {
-        int w = b.getWidth(), hh = b.getHeight();
-        if (Color.alpha(b.getPixel(0, 0)) >= 128) return;
-        int r = Math.max(3, Math.round(w * .07f)), W = w + 2 * r, H = hh + 2 * r;
+    /** how well a logo stands out on a colour: the contrast ratio between them (the logo's solid pixels, averaged by brightness) */
+    private static float contrast(Bitmap lg, int ground) {
+        int w = lg.getWidth(), hh = lg.getHeight();
         int[] px = new int[w * hh];
-        b.getPixels(px, 0, w, 0, 0, w, hh);
-        // opaque (1) or not, with a see-through border round it
-        float[] m = new float[W * H];
-        for (int y = 0; y < hh; y++) for (int x = 0; x < w; x++) m[(y + r) * W + x + r] = (px[y * w + x] >>> 24) >= 250 ? 1f : 0f;
-        // shrunk by r (nothing see-through within r), then softened (three box blurs, about a Gaussian of 4%)
-        m = minFilter(m, W, H, r, true); m = minFilter(m, W, H, r, false);
-        int br = Math.max(1, Math.round(w * .04f));
-        for (int k = 0; k < 3; k++) { m = boxBlur(m, W, H, br, true); m = boxBlur(m, W, H, br, false); }
-        for (int y = 0; y < hh; y++) for (int x = 0; x < w; x++) {
-            int c = px[y * w + x], a = Math.min(c >>> 24, Math.round(255 * m[(y + r) * W + x + r]));
-            px[y * w + x] = (a << 24) | (c & 0x00FFFFFF);
-        }
-        b.setPixels(px, 0, w, 0, 0, w, hh);
+        lg.getPixels(px, 0, w, 0, 0, w, hh);
+        double sum = 0; int n = 0;
+        for (int i = 0; i < px.length; i += 3) { int c = px[i]; if ((c >>> 24) < 160) continue; sum += lum(c); n++; }
+        if (n < 20) return 0;
+        double a = sum / n, g = lum(ground);
+        return (float) ((Math.max(a, g) + .05) / (Math.min(a, g) + .05));
     }
-    private static float[] minFilter(float[] m, int W, int H, int r, boolean across) {
-        float[] o = new float[m.length];
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
-            float v = 1f;
-            for (int d = -r; d <= r && v > 0; d++) {
-                int xx = across ? x + d : x, yy = across ? y : y + d;
-                v = xx < 0 || yy < 0 || xx >= W || yy >= H ? 0f : Math.min(v, m[yy * W + xx]);
-            }
-            o[y * W + x] = v;
-        }
-        return o;
-    }
-    private static float[] boxBlur(float[] m, int W, int H, int r, boolean across) {
-        float[] o = new float[m.length];
-        int n = across ? W : H, lines = across ? H : W;
-        for (int l = 0; l < lines; l++) {
-            float sum = 0;
-            for (int i = -r; i <= r; i++) sum += i < 0 || i >= n ? 0 : m[across ? l * W + i : i * W + l];
-            for (int i = 0; i < n; i++) {
-                o[across ? l * W + i : i * W + l] = sum / (2 * r + 1);
-                int out = i - r, in = i + r + 1;
-                if (out >= 0) sum -= m[across ? l * W + out : out * W + l];
-                if (in < n) sum += m[across ? l * W + in : in * W + l];
-            }
-        }
-        return o;
+    private static double lum(int c) {
+        double[] v = { Color.red(c) / 255.0, Color.green(c) / 255.0, Color.blue(c) / 255.0 };
+        for (int i = 0; i < 3; i++) v[i] = v[i] <= .03928 ? v[i] / 12.92 : Math.pow((v[i] + .055) / 1.055, 2.4);
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2];
     }
     /** the icon's background colour over a strip of rows (its opaque pixels' median), {r, g, b} */
     private static int[] bandColour(Bitmap b, float y0f, float y1f) {
@@ -1967,46 +1921,6 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
         if (rs.isEmpty()) return new int[] { 21, 22, 28 };
         return new int[] { median(rs), median(gs), median(bs) };
-    }
-    /* each line's colour just inside one side of the icon: a little in from its first solid pixel on that line,
-       where that's the background (close to the top-to-foot blend; a line where it's the logo takes the nearest line
-       that had background), then averaged over 21 lines so the ground has no steps (1.0.496's median over 11 lines
-       made Disney+'s ground blocky) */
-    private static int[][] sideColours(Bitmap b, boolean left, int[] top, int[] bot) {
-        int w = b.getWidth(), hh = b.getHeight(), in = Math.max(1, Math.round(w * .02f));
-        int[][] col = new int[hh][];
-        int[] row = new int[w];
-        for (int y = 0; y < hh; y++) {
-            b.getPixels(row, 0, w, 0, y, w, 1);
-            int first = -1;
-            for (int i = 0; i < w; i++) { int x = left ? i : w - 1 - i; if ((row[x] >>> 24) >= 250) { first = x; break; } }
-            if (first < 0) continue;
-            float t = hh > 1 ? y / (float) (hh - 1) : 0;
-            int[] est = { Math.round(top[0] + (bot[0] - top[0]) * t), Math.round(top[1] + (bot[1] - top[1]) * t), Math.round(top[2] + (bot[2] - top[2]) * t) };
-            int x = first + (left ? in : -in);
-            List<Integer> rs = new ArrayList<>(), gs = new ArrayList<>(), bs = new ArrayList<>();
-            for (int xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
-                int c = row[xx];
-                if ((c >>> 24) < 250) continue;
-                if (Math.abs(Color.red(c) - est[0]) + Math.abs(Color.green(c) - est[1]) + Math.abs(Color.blue(c) - est[2]) >= 40) continue;
-                rs.add(Color.red(c)); gs.add(Color.green(c)); bs.add(Color.blue(c));
-            }
-            if (!rs.isEmpty()) col[y] = new int[] { median(rs), median(gs), median(bs) };
-        }
-        int[][] filled = new int[hh][];
-        for (int y = 0; y < hh; y++) {
-            int[] v = col[y];
-            for (int d = 1; v == null && d < hh; d++) { if (y - d >= 0 && col[y - d] != null) v = col[y - d]; else if (y + d < hh && col[y + d] != null) v = col[y + d]; }
-            if (v == null) { float t = hh > 1 ? y / (float) (hh - 1) : 0; v = new int[] { Math.round(top[0] + (bot[0] - top[0]) * t), Math.round(top[1] + (bot[1] - top[1]) * t), Math.round(top[2] + (bot[2] - top[2]) * t) }; }
-            filled[y] = v;
-        }
-        int[][] out = new int[hh][];
-        for (int y = 0; y < hh; y++) {
-            int a = Math.max(0, y - 10), z = Math.min(hh - 1, y + 10), n = z - a + 1, r = 0, g = 0, bl = 0;
-            for (int k = a; k <= z; k++) { r += filled[k][0]; g += filled[k][1]; bl += filled[k][2]; }
-            out[y] = new int[] { r / n, g / n, bl / n };
-        }
-        return out;
     }
     private static int median(List<Integer> l) { java.util.Collections.sort(l); return l.get(l.size() / 2); }
     /** the colour round a logo's edge (its corners and sides), for the rest of its tile */
