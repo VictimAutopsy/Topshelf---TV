@@ -1308,8 +1308,14 @@ final class NativeHome extends FrameLayout {
            it on every frame of the slide); once covered it isn't drawn at all */
         if (!(deep && !shelf)) content.setVisibility(VISIBLE);
         content.animate().alpha(shelf ? 0f : 1f).translationY(shelf ? px(10) : 0).setDuration(d).setInterpolator(TileView.EASE).start();
-        /* All apps (AppsPage) fades in over Home, rising a little, as one ready-made picture */
+        /* All apps (AppsPage) fades in over Home, rising a little, as one ready-made picture. Only the page moves:
+           Home under it (the photo's shade, Featured's dimming, the glass panels' shade, the widgets) changes at
+           once while the page covers it — when closing before the page starts to fade, when opening once it's
+           fully in. (1.0.484 faded all of those too, at the same time as the page: Featured alone, a full-screen
+           picture with words on it, was blended again on every frame, and closing stuttered: glitch report, 8 Dec.) */
         final boolean open = deep && !shelf && apps != null;
+        final boolean pageMove = apps != null && animate && open != pageOpen;
+        pageOpen = open;
         setPhotoHole(false);
         if (apps != null) {
             if (open && apps.getVisibility() != VISIBLE) { apps.setAlpha(0f); apps.setTranslationY(px(1.5f)); apps.setVisibility(VISIBLE); }
@@ -1321,26 +1327,11 @@ final class NativeHome extends FrameLayout {
                     boolean still = deep && !mode.equals("shelf");
                     if (!still) apps.setVisibility(INVISIBLE);
                     content.setVisibility(still ? INVISIBLE : VISIBLE);
-                    if (still) dock.dimTo(.4f, 0);
+                    if (pageMove && still) homeUnder(false);
                 }
             }).start();
         }
-        dimPhotos(deep ? .4f : 0f, animate ? 600 : 0);
-        /* The drawer slides as one ready-made picture; changing its shade on every frame meant
-           redrawing the whole pane and all its tiles into that picture each frame (the slide ran at
-           about 50 frames a second). So the drawer takes its shade before it slides in, and keeps it
-           until it has slid away; the dock it covers is shaded once it's hidden. */
-        float dz = deep ? .4f : 0f; long dms = animate ? 600 : 0;
-        for (GlassPanel g : panels) {
-            if (g == drawer) { if (open || !animate) g.dimTo(dz, 0); }
-            else if (g == dock && open && animate) { /* covered by the drawer: shaded when the slide ends */ }
-            else if (g.getVisibility() != VISIBLE || g.getAlpha() <= 0f) g.dimTo(dz, 0);
-            else g.dimTo(dz, dms);
-        }
-        // behind the open drawer the photo is already darkened, so the top/bottom shade isn't drawn
-        scrim.animate().alpha(shelf ? .55f : deep ? 0f : 1f).setDuration(animate ? Ui.SLOWER : 0).start();
-        if (widgets != null) widgets.animate().alpha(!deep && !shelf && !saver && tab.equals("home") ? 1f : 0f).setDuration(animate ? Ui.SLIDE : 0).start();
-        syncHomeStyle(animate);
+        if (!(pageMove && open)) homeUnder(animate && !pageMove);
         if (!side) {
             tabs.animate().alpha(shelf || barsHidden ? 0f : 1f).setDuration(animate ? Ui.SLIDE : 0).start();
             topbar.animate().alpha(shelf || barsHidden ? 0f : 1f).setDuration(animate ? Ui.SLIDE : 0).start();
@@ -1353,6 +1344,22 @@ final class NativeHome extends FrameLayout {
         hint.animate().alpha(!phone && !deep && !shelf && items.size() > (noDock() ? 0 : COLS) ? 1f : 0f).setDuration(Ui.SLIDE).start();
         if (!deep) { drawerScroll = 0; drawerGrid.setTranslationY(0); }
         updateBars();          // (All apps: the bars step aside)
+    }
+
+    private boolean pageOpen;
+    /** Home's own layers for the mode: the photo's shade, the glass panels' shade, the top/bottom shade, the widgets, Featured */
+    private void homeUnder(boolean animate) {
+        boolean shelf = mode.equals("shelf");
+        dimPhotos(deep ? .4f : 0f, animate ? 600 : 0);
+        float dz = deep ? .4f : 0f; long dms = animate ? 600 : 0;
+        for (GlassPanel g : panels) {
+            if (g.getVisibility() != VISIBLE || g.getAlpha() <= 0f) g.dimTo(dz, 0);
+            else g.dimTo(dz, dms);
+        }
+        // behind All apps the photo is already darkened, so the top/bottom shade isn't drawn
+        scrim.animate().alpha(shelf ? .55f : deep ? 0f : 1f).setDuration(animate ? Ui.SLOWER : 0).start();
+        if (widgets != null) widgets.animate().alpha(!deep && !shelf && !saver && tab.equals("home") ? 1f : 0f).setDuration(animate ? Ui.SLIDE : 0).start();
+        syncHomeStyle(animate);
     }
 
     /* The photo is darkened behind the drawer as it's drawn (a colour formula on the picture) rather
