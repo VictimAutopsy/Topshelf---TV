@@ -1339,7 +1339,7 @@ const SET = { sec: null, from: 0 };
    System › Other, so nothing goes missing. */
 /* Settings › Home › Look: TopShelf's own looks for its panels (and glass, as before) */
 const LOOKS = [['glass', 'Glass', 'the blurred photo'], ['shelf', 'Backlit Shelf', 'lit edges, warm at night'], ['ink', 'Photo Ink', 'colours from the photo'],
-               ['air', 'On Air', 'broadcast graphics'], ['spot', 'Spotlight', 'no panels, just shade']];
+               ['air', 'On Air', 'broadcast graphics'], ['spot', 'Spotlight', 'no panels, just shade'], ['neon', 'Neon Grid', 'cyberpunk neon']];
 const SET_SECTIONS = [
   { name: 'Home', about: 'Photos, look, apps, clock and weather', groups: [
     ['Photos', ['Photos from', 'Reddit account', 'Show', 'Change photo every', 'Photos', 'Slow zoom']],
@@ -1939,6 +1939,7 @@ function lookPanel(el) {
   el.dataset.looked = '1';
   el.style.backdropFilter = el.style.webkitBackdropFilter = 'none';
   if (lk === 'air') { el.style.background = 'rgba(11,11,13,.94)'; el.style.borderRadius = '0'; el.style.boxShadow = 'inset .42rem 0 0 #E8412F'; }
+  else if (lk === 'neon') { el.style.background = 'rgba(18,10,38,.93)'; el.style.borderRadius = '0'; el.style.boxShadow = 'inset .32rem 0 0 #FF2E97, inset 0 0 0 .1rem rgba(25,230,255,.5)'; }
   else if (lk === 'shelf') {
     el.style.background = 'rgba(21,18,23,.97)'; el.style.borderRadius = '.55rem';
     el.style.boxShadow = 'inset 0 .24rem 0 var(--look-light, #FFC983), inset 0 4.6rem 3.4rem -3.2rem color-mix(in srgb, var(--look-light, #FFC983) 55%, transparent), inset 0 -.12rem 0 color-mix(in srgb, var(--look-light, #FFC983) 45%, transparent)';
@@ -1950,7 +1951,7 @@ function lookPanel(el) {
 /* the look's colours: the shelf's light by the time of day, the ink and paper from the photo on screen */
 function applyLook() {
   const lk = S.look || 'glass';
-  ['glass', 'shelf', 'ink', 'air', 'spot'].forEach(x => body.classList.toggle('look-' + x, x === lk));
+  ['glass', 'shelf', 'ink', 'air', 'spot', 'neon'].forEach(x => body.classList.toggle('look-' + x, x === lk));
   const hr = new Date().getHours();
   body.style.setProperty('--look-light', hr >= 7 && hr < 17 ? '#D3E4FF' : '#FFC983');
   if (lk === 'ink') lookInk();

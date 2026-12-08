@@ -97,7 +97,7 @@ final class NativeHome extends FrameLayout {
        air (On Air), spot (Spotlight). See GlassPanel. */
     static String lookPref(JSONObject S) {
         String v = S.optString("look", "glass");
-        return v.equals("shelf") || v.equals("ink") || v.equals("air") || v.equals("spot") ? v : "glass";
+        return v.equals("shelf") || v.equals("ink") || v.equals("air") || v.equals("spot") || v.equals("neon") ? v : "glass";
     }
     /** Photo Ink: the photo's own deep colour — the hue its colourful pixels lean to, made dark enough for white words */
     static int inkOf(Bitmap b) {
@@ -150,6 +150,9 @@ final class NativeHome extends FrameLayout {
     final Handler main = new Handler(Looper.getMainLooper());
     private final Random rnd = new Random();
     final Typeface fReg, fMed, fSemi;
+    /* titles and readouts: Neon Grid's Orbitron and JetBrains Mono; in the other looks the usual semibold and the
+       system's monospace (so a screen can use them in any look) */
+    final Typeface fDisp, fMono;
 
     // geometry
     float R, SW, SH; private float TW, TH, PITCH, M, DOCK_PANEL_Y, DOCK_Y, DOCK_PANEL_H;
@@ -254,15 +257,25 @@ final class NativeHome extends FrameLayout {
         String lk = "glass";
         try { lk = lookPref(new JSONObject(prefs.getString("ui.settings", "{}"))); } catch (Exception ignored) { }
         GlassPanel.look = lk;
-        if (lk.equals("air")) {
+        GlassPanel.airColor = lk.equals("neon") ? GlassPanel.NEON_MAGENTA : 0xFFE8412F;
+        if (lk.equals("neon")) {
+            // Neon Grid: Chakra Petch for everything, Orbitron titles, JetBrains Mono readouts (all OFL, in assets/fonts)
+            fReg = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-Regular.ttf");
+            fMed = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-Medium.ttf");
+            fSemi = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-SemiBold.ttf");
+            fDisp = Typeface.createFromAsset(act.getAssets(), "fonts/Orbitron-Bold.ttf");
+            fMono = Typeface.createFromAsset(act.getAssets(), "fonts/JetBrainsMono-Regular.ttf");
+        } else if (lk.equals("air")) {
             // On Air: the condensed type of a broadcast's on-screen graphics
             fReg = Typeface.create("sans-serif-condensed", Typeface.NORMAL);
             fMed = Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL);
             fSemi = Typeface.create("sans-serif-condensed", Typeface.BOLD);
+            fDisp = fSemi; fMono = Typeface.MONOSPACE;
         } else {
             fReg = Typeface.createFromAsset(act.getAssets(), "fonts/Inter-Regular.otf");
             fMed = Typeface.createFromAsset(act.getAssets(), "fonts/Inter-Medium.otf");
             fSemi = Typeface.createFromAsset(act.getAssets(), "fonts/Inter-SemiBold.otf");
+            fDisp = fSemi; fMono = Typeface.MONOSPACE;
         }
         setClipChildren(false);
         setFocusable(true);
@@ -873,7 +886,7 @@ final class NativeHome extends FrameLayout {
     private void buildTopRow() {
         buildTopRowInner();
         // On Air: the menu's names in broadcast capitals
-        if (GlassPanel.look.equals("air")) for (View v : topItems) if (v instanceof TextView && ((TextView) v).getText().length() > 0) { ((TextView) v).setAllCaps(true); ((TextView) v).setLetterSpacing(.05f); }
+        if (GlassPanel.airLike()) for (View v : topItems) if (v instanceof TextView && ((TextView) v).getText().length() > 0) { ((TextView) v).setAllCaps(true); ((TextView) v).setLetterSpacing(.05f); }
     }
     private void buildTopRowInner() {
         if (!side) { buildTopRowTop(); return; }
@@ -1482,7 +1495,7 @@ final class NativeHome extends FrameLayout {
             boolean sel = top && i == topSel, active = i < TAB_IDS.length && TAB_IDS[i].equals(tab);
             boolean btn = rowStart >= 0 && i >= rowStart && t.getText().length() == 0, now = topActs.get(i).startsWith("now:");
             int fillC = sel ? GlassPanel.selFill() : active ? Ui.WHITE_20 : btn || now ? Ui.WHITE_7 : Color.TRANSPARENT;
-            if (GlassPanel.look.equals("air")) t.setBackground(new GlassPanel.Cut(fillC));       // (On Air: bars with a cut end)
+            if (GlassPanel.airLike()) t.setBackground(new GlassPanel.Cut(fillC));       // (On Air: bars with a cut end)
             else ((GradientDrawable) t.getBackground()).setColor(fillC);
             t.setTextColor(sel ? GlassPanel.selText() : Color.WHITE);
             t.setTypeface(sel || active ? fSemi : fMed);
@@ -3207,7 +3220,7 @@ final class NativeHome extends FrameLayout {
             t.setVisibility(n <= MENU_MAX || (i >= menuTop && i < menuTop + MENU_MAX) ? VISIBLE : GONE);
             if (n > MENU_MAX) { t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); }
             boolean sel = i == menuSel;
-            if (GlassPanel.look.equals("air")) t.setBackground(new GlassPanel.Cut(sel ? GlassPanel.selFill() : Color.TRANSPARENT));
+            if (GlassPanel.airLike()) t.setBackground(new GlassPanel.Cut(sel ? GlassPanel.selFill() : Color.TRANSPARENT));
             else { GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(GlassPanel.selRadius(1.4f * R)); bg.setColor(sel ? GlassPanel.selFill() : Color.TRANSPARENT); t.setBackground(bg); }
             t.setTextColor(sel ? GlassPanel.selText() : Color.WHITE);
         }
@@ -3420,8 +3433,8 @@ final class NativeHome extends FrameLayout {
     }
     private android.graphics.drawable.Drawable ring() {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(GlassPanel.look.equals("air") ? 0 : 1.2f * R);
-        g.setStroke(Math.max(2, px(GlassPanel.look.equals("air") ? .24f : .16f)), GlassPanel.look.equals("glass") || GlassPanel.look.equals("spot") ? Ui.WHITE_95 : GlassPanel.selFill());
+        g.setCornerRadius(GlassPanel.airLike() ? 0 : 1.2f * R);
+        g.setStroke(Math.max(2, px(GlassPanel.airLike() ? .24f : .16f)), GlassPanel.look.equals("glass") || GlassPanel.look.equals("spot") ? Ui.WHITE_95 : GlassPanel.selFill());
         return g;
     }
 
@@ -4221,7 +4234,7 @@ final class NativeHome extends FrameLayout {
         }
         // its shape follows the look (set each time: the look can change in Settings): On Air's square bar with the red edge
         GradientDrawable tbg = new GradientDrawable(); tbg.setCornerRadius(GlassPanel.corner(3 * R)); tbg.setColor(0xE6202024);
-        if (GlassPanel.look.equals("air")) {
+        if (GlassPanel.airLike()) {
             GradientDrawable edge = new GradientDrawable(); edge.setColor(GlassPanel.airColor);
             android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { tbg, edge });
             ld.setLayerWidth(1, px(.4f)); ld.setLayerGravity(1, Gravity.LEFT | Gravity.FILL_VERTICAL);

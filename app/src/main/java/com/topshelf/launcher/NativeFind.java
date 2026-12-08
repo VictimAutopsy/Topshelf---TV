@@ -668,7 +668,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             GradientDrawable rg = new GradientDrawable();
             Float rad = ringRad.get(v);
             boolean plain = GlassPanel.look.equals("glass") || GlassPanel.look.equals("spot");
-            rg.setCornerRadius(GlassPanel.corner(rad == null ? R : rad)); rg.setStroke(Math.max(2, h.px(GlassPanel.look.equals("air") ? .24f : .18f)), plain ? Color.WHITE : GlassPanel.selFill());
+            rg.setCornerRadius(GlassPanel.corner(rad == null ? R : rad)); rg.setStroke(Math.max(2, h.px(GlassPanel.airLike() ? .24f : .18f)), plain ? Color.WHITE : GlassPanel.selFill());
             card.setForeground(rg);
         } else card.setForeground(null);
         float s = on ? 1.07f : 1f;

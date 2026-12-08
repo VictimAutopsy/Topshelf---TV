@@ -133,6 +133,21 @@ Quick compile check without building:
   Paramount+ (white) from the tv-logos collection on GitHub (raw files); Peacock TMDB's wide logo; Apple TV from the
   simple-icons package (white); Hulu and Prime Video lifted off their official TMDB icons (background taken away, nothing
   redrawn). A new service needs its own file there, checked by eye on its colour before shipping.
+- Neon Grid, the cyberpunk look (Settings › Home › Look, `look` = "neon"; Chad picked "C" from the proposal canvas
+  "Cyberpunk theme": Neon Grid with Netrunner's touches, Full motion by default, every tab including Sports). Built on
+  On Air's structure: `GlassPanel.airLike()` is On Air or Neon Grid, so every On Air branch draws it; `neon()` for its
+  own bits. Palette `GlassPanel.NEON_*` (magenta #FF2E97 highlights = `airColor` while chosen, cyan #19E6FF wires and
+  focus, violet-black ground), `Chamfer` buttons (two corners cut), `Wire` panels (cyan hairline, magenta tab), fonts
+  Chakra Petch (fReg/fMed/fSemi), Orbitron (`fDisp`) and JetBrains Mono (`fMono`), all OFL in assets/fonts. Focus is
+  `GlassPanel.LockOn` (cyan outline, brackets snapping in, one scan band; only that card redraws). Netrunner touches:
+  terminal prompt lines (`chad@topshelf:~/movies $ …`), `//` separators, [bracketed] tags, segmented meters, a lit
+  label under what you're on, type-on titles with a cursor, a rolling scan bar. 12-hour times (his). Built in stages:
+  1 foundation (1.0.504: look, fonts, palette, shapes everywhere, lock-on on Movies/TV posters); 2 Home (grid floor,
+  HUD corners, prompt + readouts, type-on title, rotation as a log with a meter); 3 Movies & TV Shows (row headings with
+  paths, lit label, Top 10 mono numbers); 4 Live TV (layout unchanged: cut cells, magenta raised cell with lock-on, cyan
+  GAME tag, now-line with a time chip); 5 Sports (prompt, hex badges, segmented win meter, lock-on cards); 6 the rest
+  (Settings, Search, All apps, alerts, player pop-ups, dialogs) plus glitch cut on tab change and Motion Full / Calm.
+  Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).

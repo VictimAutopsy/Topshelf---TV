@@ -85,7 +85,7 @@ final class SportsAlert extends FrameLayout {
      * (kickerColor, the badge words and accent belonged to the old card and aren't drawn.)
      */
     void show(String kickerText, int kickerColor, String headlineText, String detail, End a, End b, String wordA, String wordB, int accent, String hintText, Runnable ok, long ms) {
-        boolean air = GlassPanel.look.equals("air");
+        boolean air = GlassPanel.airLike();
         // the bar and its tag follow the look (set each time: the look can change in Settings)
         final float rad = GlassPanel.corner(1.95f * h.R);
         GradientDrawable bg = new GradientDrawable(); bg.setColor(air ? 0xFF0B0B0D : 0xFA0B0D12); bg.setCornerRadius(rad);

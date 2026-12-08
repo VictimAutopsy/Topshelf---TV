@@ -533,7 +533,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (in[2] == 2 && next != null && from != null && h.S.optBoolean("autoNext", true)) { segNow = null; return; }   // (the Up next card has the credits)
         skipBtn.setText(in[2] == 2 ? (next != null ? "Next episode  ›" : "Skip credits  ›") : in[2] == 1 ? "Skip recap  ›" : "Skip intro  ›");
         btnOn = null; syncButtons();
-        skipBtn.setElevation(GlassPanel.look.equals("air") ? 0 : h.px(.6f));     // (no square shadow behind the slanted end)
+        skipBtn.setElevation(GlassPanel.airLike() ? 0 : h.px(.6f));     // (no square shadow behind the slanted end)
         skipBtn.setVisibility(VISIBLE); skipBtn.bringToFront();
         skipBtn.animate().alpha(1f).setDuration(Ui.BASE).start();
     }

@@ -238,7 +238,7 @@ final class AppsPage extends FrameLayout {
     }
 
     private void styleHead() {
-        boolean air = GlassPanel.look.equals("air");
+        boolean air = GlassPanel.airLike();
         tag.setBackground(GlassPanel.buttonBg(true, .5f * R, Color.WHITE));
         tag.setTextColor(GlassPanel.buttonText(true));
         tag.setPadding(h.px(1.2f), h.px(.5f), h.px(1.2f + (air ? 1.4f : 0)), h.px(.5f));

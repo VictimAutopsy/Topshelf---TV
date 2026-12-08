@@ -89,7 +89,7 @@ final class AddonsView extends FrameLayout {
             addBtn = h.text(h.fSemi, 1.5f, Color.WHITE); addBtn.setText("Add addons"); addBtn.setGravity(Gravity.CENTER);
             GlassPanel.onButton(addBtn, 2.6f * R, 0, 0);
             doneBtn = h.text(h.fSemi, 1.5f, Color.WHITE); doneBtn.setText("Done"); doneBtn.setGravity(Gravity.CENTER);
-            boolean air = GlassPanel.look.equals("air");
+            boolean air = GlassPanel.airLike();
             doneBtn.setBackground(GlassPanel.buttonBg(false, 2.6f * R, Ui.WHITE_20)); doneBtn.setTextColor(GlassPanel.buttonText(false));
             doneBtn.setAllCaps(air); doneBtn.setLetterSpacing(air ? .06f : 0f);
             float bw = (h.SW - 8 - 1.2f) / 2f, by = h.SH - 9.4f;

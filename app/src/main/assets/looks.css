@@ -15,6 +15,20 @@ body.look-air .tb.sel { clip-path: none; }
 body.look-air .srow.sel .val { color: rgba(255,255,255,.78); }
 body.look-air .tab.active { border-radius: 0; }
 
+/* ---- Neon Grid (1.0.504): Chakra Petch, magenta highlights with two corners cut, cyan edges */
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Orbitron"; src: url("fonts/Orbitron-Bold.ttf"); font-weight: 700; }
+body.look-neon { font-family: "Chakra Petch", Inter, sans-serif; }
+body.look-neon .tab span, body.look-neon .mi span, body.look-neon .tablabel { text-transform: uppercase; letter-spacing: .08em; }
+body.look-neon .mi.sel, body.look-neon .srow.sel, body.look-neon .tab.sel, body.look-neon .tb.sel {
+  background: #FF2E97 !important; color: #fff !important; border-radius: 0 !important;
+  clip-path: polygon(.6rem 0, 100% 0, 100% calc(100% - .6rem), calc(100% - .6rem) 100%, 0 100%, 0 .6rem);
+  box-shadow: 0 0 1.4rem rgba(255,46,151,.55);
+}
+body.look-neon .srow.sel .val { color: rgba(255,255,255,.8); }
+body.look-neon .tab.active { border-radius: 0; }
+
 /* ---- Backlit Shelf: the shelf's light as the highlight, dark words on it */
 body.look-shelf .mi.sel, body.look-shelf .srow.sel, body.look-shelf .tab.sel, body.look-shelf .tb.sel {
   background: var(--look-light, #FFC983) !important; color: #1A1410 !important;

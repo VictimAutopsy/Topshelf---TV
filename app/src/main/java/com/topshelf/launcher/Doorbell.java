@@ -40,7 +40,7 @@ final class Doorbell extends FrameLayout {
     Doorbell(NativeHome home) {
         super(home.getContext());
         h = home;
-        boolean air = GlassPanel.look.equals("air");
+        boolean air = GlassPanel.airLike();
         float rad = air ? 0 : 1.1f * h.R;
         setClickable(false);
         // ---- the card: the picture first, one quiet line under it

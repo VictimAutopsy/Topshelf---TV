@@ -155,7 +155,7 @@ final class NativeDialog extends FrameLayout {
             boolean on = i == sel;
             b.setBackground(GlassPanel.buttonBg(on, 2 * R, Ui.WHITE_12));
             b.setTextColor(GlassPanel.buttonText(on));
-            float s = on && !GlassPanel.look.equals("air") ? 1.05f : 1f;
+            float s = on && !GlassPanel.airLike() ? 1.05f : 1f;
             b.animate().scaleX(s).scaleY(s).setDuration(Ui.FAST).setInterpolator(TileView.EASE).start();
         }
     }

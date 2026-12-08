@@ -106,7 +106,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         panel.setElevation(2.4f * R);
         pane = h.SW >= 100;
         phn = h.phone && !pane;
-        air = GlassPanel.look.equals("air");
+        air = GlassPanel.airLike();
         final boolean full = (pane && air) || phn;             // On Air: edge to edge, and solid (the screen behind showed through); a phone: its own page
         int inset = full ? 0 : h.px(2);
         pw = pane || phn ? h.W - 2 * inset : h.px(Math.min(SHEET_W, h.SW - 4)); ph = h.H - 2 * inset;
@@ -759,7 +759,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             if (data.optJSONObject(i) != null && data.optJSONObject(i).optBoolean("head")) { fill(i); return; }
             boolean on = i == sel && !(pane && focusLeft);
             int st = GlassPanel.selText(), dim = (st & 0x00FFFFFF) | Ui.BLACK_60;
-            if (on && GlassPanel.look.equals("air")) r.v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
+            if (on && GlassPanel.airLike()) r.v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
             else if (on) { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); r.v.setBackground(g); }
             else if (pane) r.v.setBackground(new RowBg(air ? 0xFF141418 : Ui.WHITE_7, firstInCard(i) ? 0 : air ? 0xFF1F1F25 : Ui.WHITE_7, Math.max(1, h.px(.1f))));
             else r.v.setBackground(null);

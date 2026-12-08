@@ -3917,9 +3917,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         private final RectF rf = new RectF();
         private final float padX = 1.5f * R, gap = .7f * R, chipH = 3.4f * R, left = 1.6f * R;
         ChipsView(android.content.Context c) { super(c); tp.setTypeface(h.fSemi); tp.setTextSize(1.15f * R); }
-        private String name(Cat c) { return GlassPanel.look.equals("air") ? c.name.toUpperCase(Locale.US) : c.name; }
+        private String name(Cat c) { return GlassPanel.airLike() ? c.name.toUpperCase(Locale.US) : c.name; }
         private void measure() {
-            tp.setLetterSpacing(GlassPanel.look.equals("air") ? .06f : 0f);
+            tp.setLetterSpacing(GlassPanel.airLike() ? .06f : 0f);
             if (xs.length != cats.size() + 1) xs = new float[cats.size() + 1];
             float x = left;
             for (int i = 0; i < cats.size(); i++) { xs[i] = x; x += tp.measureText(name(cats.get(i))) + 2 * padX + gap; }

@@ -159,7 +159,7 @@ final class Billboard extends FrameLayout {
         eyebrow.setGravity(Gravity.CENTER_VERTICAL);
         chip = h.text(h.fSemi, Ui.TEXT_S, Color.WHITE);
         chip.setText("LIVE"); chip.setLetterSpacing(.08f);
-        GradientDrawable cb = new GradientDrawable(); cb.setColor(0xFFE5484D); cb.setCornerRadius(GlassPanel.look.equals("air") ? 0 : .5f * h.R);
+        GradientDrawable cb = new GradientDrawable(); cb.setColor(0xFFE5484D); cb.setCornerRadius(GlassPanel.airLike() ? 0 : .5f * h.R);
         chip.setBackground(cb); chip.setPadding(h.px(.75f), h.px(.25f), h.px(.75f), h.px(.25f));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.rightMargin = h.px(1f);
         eyebrow.addView(chip, cl);
@@ -235,7 +235,7 @@ final class Billboard extends FrameLayout {
         TextView b = h.text(h.fSemi, Ui.TEXT_XL, Color.WHITE);
         b.setPadding(h.px(2.2f), h.px(1f), h.px(2.2f), h.px(1f));
         b.setBackground(GlassPanel.buttonBg(false, 1.3f * h.R, Ui.WHITE_20));
-        if (GlassPanel.look.equals("air")) { b.setAllCaps(true); b.setLetterSpacing(.06f); b.setPadding(h.px(2.2f), h.px(1f), h.px(3.2f), h.px(1f)); }
+        if (GlassPanel.airLike()) { b.setAllCaps(true); b.setLetterSpacing(.06f); b.setPadding(h.px(2.2f), h.px(1f), h.px(3.2f), h.px(1f)); }
         return b;
     }
 
@@ -251,7 +251,7 @@ final class Billboard extends FrameLayout {
         @Override protected void onDraw(Canvas c) {
             float hgt = getHeight(), w = getWidth(), rr = hgt / 2f, f = Math.min(1f, fill);
             String lk = GlassPanel.look;
-            if (lk.equals("air")) {
+            if (GlassPanel.airLike()) {
                 p.setColor(on ? Ui.WHITE_40 : Ui.WHITE_25); c.drawRect(0, 0, w, hgt, p);
                 if (f > 0) {
                     p.setColor(on || f < 1 ? GlassPanel.airColor : Color.WHITE);
@@ -548,7 +548,7 @@ final class Billboard extends FrameLayout {
             l.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
             cell.addView(l, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             Bar b = new Bar();
-            float bh = GlassPanel.look.equals("air") ? .5f : GlassPanel.look.equals("ink") ? .6f : .3f;     // (On Air's and Photo Ink's are bolder)
+            float bh = GlassPanel.airLike() ? .5f : GlassPanel.look.equals("ink") ? .6f : .3f;     // (On Air's and Photo Ink's are bolder)
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, Math.max(3, h.px(bh))); bl.topMargin = h.px(.7f);
             cell.addView(b, bl);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(h.px(3.2f), LayoutParams.WRAP_CONTENT);
@@ -589,7 +589,7 @@ final class Billboard extends FrameLayout {
     private void style(TextView b, boolean f) {
         b.setBackground(GlassPanel.buttonBg(f, 1.3f * h.R, Ui.WHITE_20));
         b.setTextColor(GlassPanel.buttonText(f));
-        float sc = GlassPanel.look.equals("air") ? 1f : f ? 1.06f : 1f;      // (On Air's bars don't grow: like a broadcast's graphics)
+        float sc = GlassPanel.airLike() ? 1f : f ? 1.06f : 1f;      // (On Air's bars don't grow: like a broadcast's graphics)
         b.animate().scaleX(sc).scaleY(sc).setDuration(Ui.QUICK).start();
     }
 

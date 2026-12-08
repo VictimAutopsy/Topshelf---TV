@@ -131,7 +131,7 @@ final class Matchup {
         plate.moveTo(vx - pw + sk, vy - ph); plate.lineTo(vx + pw + sk, vy - ph); plate.lineTo(vx + pw - sk, vy + ph); plate.lineTo(vx - pw - sk, vy + ph); plate.close();
         Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG); glow.setColor(Ui.WHITE_40); glow.setMaskFilter(new BlurMaskFilter(H * .03f, BlurMaskFilter.Blur.NORMAL));
         c.drawPath(plate, glow);
-        Paint pl = new Paint(Paint.ANTI_ALIAS_FLAG); pl.setColor(GlassPanel.look.equals("air") ? (GlassPanel.airColor | 0xFF000000) : 0xFF07080B); c.drawPath(plate, pl);
+        Paint pl = new Paint(Paint.ANTI_ALIAS_FLAG); pl.setColor(GlassPanel.airLike() ? (GlassPanel.airColor | 0xFF000000) : 0xFF07080B); c.drawPath(plate, pl);
         pl.setStyle(Paint.Style.STROKE); pl.setStrokeWidth(3); pl.setColor(Ui.WHITE_95); c.drawPath(plate, pl);
         vp.setColor(0xFFFFFFFF); vp.setShadowLayer(H * .012f, 0, 0, Ui.WHITE_75);
         c.drawText(mid, vx, vy + vp.getTextSize() * .36f, vp);

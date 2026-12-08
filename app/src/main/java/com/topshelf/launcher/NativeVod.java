@@ -356,7 +356,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             btnPlay = h.text(h.fSemi, 1.5f, Color.WHITE); btnPlay.setText("Watch now"); btnPlay.setGravity(Gravity.CENTER);
             btnMore = h.text(h.fSemi, 1.5f, Color.WHITE); btnMore.setText("More details"); btnMore.setGravity(Gravity.CENTER);
             GlassPanel.onButton(btnPlay, 2.6f * R, 0, 0);
-            boolean air = GlassPanel.look.equals("air");
+            boolean air = GlassPanel.airLike();
             btnMore.setBackground(GlassPanel.buttonBg(false, 2.6f * R, Ui.WHITE_20)); btnMore.setTextColor(GlassPanel.buttonText(false));
             btnMore.setAllCaps(air); btnMore.setLetterSpacing(air ? .06f : 0f);
             LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, h.px(5.2f), 1), b2 = new LinearLayout.LayoutParams(0, h.px(5.2f), 1);
@@ -483,15 +483,16 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         // the card you're on, in each look: On Air's square cards with the red outline, the shelf's light,
         // Photo Ink's pale paper, Spotlight's bright white glow
         String lk = GlassPanel.look;
-        if (lk.equals("air")) { rad = 0; ring = GlassPanel.airColor; glowCol = 0x59E8412F; }
+        if (lk.equals("neon")) { rad = 0; ring = GlassPanel.NEON_CYAN; glowCol = 0x66FF2E97; }      // (Neon Grid: a cyan wire, a magenta glow)
+        else if (lk.equals("air")) { rad = 0; ring = GlassPanel.airColor; glowCol = 0x59E8412F; }
         else if (lk.equals("shelf")) { rad = Math.min(rad, .5f * R); ring = GlassPanel.shelfLight(); glowCol = (GlassPanel.shelfLight() & 0x00FFFFFF) | Ui.BLACK_45; }
         else if (lk.equals("ink")) { rad = Math.min(rad, .6f * R); ring = GlassPanel.inkPaper(); glowCol = (GlassPanel.inkColor & 0x00FFFFFF) | Ui.BLACK_55; }
         else if (lk.equals("spot")) { ring = 0xFFFFFFFF; glowCol = 0x73FFFFFF; }
         label.setText(home ? "TopShelf" : mv ? "Movies" : "TV Shows");
-        if (lk.equals("air")) { label.setAllCaps(true); label.setLetterSpacing(.04f); }
-        label.setTypeface(lk.equals("air") ? h.fSemi : mv && !shelves() ? Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC) : h.fSemi);
+        if (GlassPanel.airLike()) { label.setAllCaps(true); label.setLetterSpacing(GlassPanel.neon() ? .14f : .04f); }
+        label.setTypeface(GlassPanel.neon() ? h.fDisp : lk.equals("air") ? h.fSemi : mv && !shelves() ? Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC) : h.fSemi);
         shadeLabel();
-        heroTitle.setTypeface(mv ? Typeface.create(Typeface.SERIF, Typeface.BOLD) : h.fSemi);
+        heroTitle.setTypeface(GlassPanel.neon() ? h.fDisp : mv ? Typeface.create(Typeface.SERIF, Typeface.BOLD) : h.fSemi);
         heroMeta.setTextColor(metaCol);
         heroHint.setTextColor(hintCol);
         GradientDrawable cb = new GradientDrawable(); cb.setCornerRadius(R); cb.setColor(chipBg);
@@ -649,7 +650,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             x.titleV.setTypeface(h.fSemi);
             x.titleV.setTextColor(Ui.WHITE_95);
         }
-        if (GlassPanel.look.equals("air")) {
+        if (GlassPanel.airLike()) {
             // On Air: the row's name as a lower-third label: capitals beside a red tab
             android.graphics.drawable.ColorDrawable tabD = new android.graphics.drawable.ColorDrawable(GlassPanel.airColor);
             tabD.setBounds(0, 0, h.px(.42f), h.px(1.7f));
@@ -1777,7 +1778,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 capTitle.setTextColor(f ? Color.WHITE : Ui.WHITE_85);
             }
             if (row.kind.equals("top") && extra != null) ((TextView) extra).setTextColor(f ? Ui.WHITE_50 : Ui.WHITE_25);
-            if (f) { GradientDrawable rg = new GradientDrawable(); rg.setCornerRadius(rad); rg.setStroke(Math.max(2, h.px(.16f)), ring); setForeground(rg); }
+            if (f && GlassPanel.neon()) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); setForeground(lo); if (animate) lo.start(); }      // (Neon Grid: the lock-on and a scan)
+            else if (f) { GradientDrawable rg = new GradientDrawable(); rg.setCornerRadius(rad); rg.setStroke(Math.max(2, h.px(.16f)), ring); setForeground(rg); }
             else setForeground(GlassPanel.look.equals("spot") ? dimmed() : null);     // (Spotlight: the cards you're not on sit back in the dark)
             setZ(f ? 2 : 0);
         }

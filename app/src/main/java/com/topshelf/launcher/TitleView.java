@@ -1875,7 +1875,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         private float button(Canvas c, String label, float x, float y, boolean focused, boolean primary) {
             th.setTextSize(1.8f * R);
             float bw = th.measureText(label) + 5f * R, bh = 5.2f * R;
-            boolean air = GlassPanel.look.equals("air");
+            boolean air = GlassPanel.airLike();
             if (air) { label = label.toUpperCase(Locale.US); bw = th.measureText(label) + 6.2f * R; }
             rf.set(x, y, x + bw, y + bh);
             if (GlassPanel.look.equals("glass") || GlassPanel.look.equals("spot")) {

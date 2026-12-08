@@ -1101,7 +1101,7 @@ final class StandingsView extends View {
         fill gliding to it, and the ring and glow round the one the remote is on */
     private void drawTop(Canvas c, int w) {
         float pad = pad(), ch = SportsLook.CTRL_H * R, by = 2.3f * R, top = by - ch / 2, bot = by + ch / 2, cp = 1.2f * R, gap = .7f * R, rad = SportsLook.ctrlRadius(ch);
-        boolean here = team == null && remote && !phone, air = GlassPanel.look.equals("air");
+        boolean here = team == null && remote && !phone, air = GlassPanel.airLike();
         if (phone) { drawTopPhone(c, w, pad, ch, cp, gap, air); return; }
         List<String> vs = views();
         viewHits.clear();
@@ -1825,7 +1825,7 @@ final class StandingsView extends View {
             text(c, sc, left, mid + .45f * R, fSemi, 1.2f, INK, Paint.Align.RIGHT);
             t.setTypeface(fSemi); t.setTextSize(1.2f * R); left -= t.measureText(sc) + R;
         } else if (next) {
-            boolean air = GlassPanel.look.equals("air");
+            boolean air = GlassPanel.airLike();
             String bt = air ? "WATCH" : "Watch";
             t.setTypeface(fSemi); t.setTextSize(SportsLook.T_CTRL * .85f * R); t.setLetterSpacing(air ? .05f : 0);
             float bw = t.measureText(bt) + 2.2f * R + (air ? .6f * R : 0), bh = 2.5f * R;

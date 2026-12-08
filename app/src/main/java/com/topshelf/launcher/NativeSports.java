@@ -1006,7 +1006,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
     }
     private void drawTabs() {
         tabRow.removeAllViews();
-        boolean air = GlassPanel.look.equals("air");
+        boolean air = GlassPanel.airLike();
         int hh = h.px(SportsLook.CTRL_H);
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
@@ -2224,8 +2224,8 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
             invalidate();
         }
         private float[] ws = new float[0], nws = new float[0];
-        private String label(int i) { String n = names.get(i); return GlassPanel.look.equals("air") ? n.toUpperCase(java.util.Locale.US) : n; }
-        private float sp() { return GlassPanel.look.equals("air") ? .05f : 0; }
+        private String label(int i) { String n = names.get(i); return GlassPanel.airLike() ? n.toUpperCase(java.util.Locale.US) : n; }
+        private float sp() { return GlassPanel.airLike() ? .05f : 0; }
         /** where each league is (slid along so the one you're on is on screen) */
         private void lay() {
             float hh = SportsLook.CTRL_H * R, top = (4.4f - SportsLook.CTRL_H) / 2 * R, x = PAD * R, d = (SportsLook.CTRL_H - 1f) * R;

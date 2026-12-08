@@ -195,6 +195,16 @@ final class GlassPanel extends FrameLayout {
     static String look = "glass";
     static float rem = 10;
     static int inkColor = 0xFF1F2E45, airColor = 0xFFE8412F;
+    /* neon — "Neon Grid" (1.0.504, Chad picked "C" from the cyberpunk proposal: Neon Grid with Netrunner's touches).
+       Built on On Air's structure (square bars, the cut end, a highlight bar), so every screen that draws On Air
+       draws it too (airLike); its own: magenta highlights (airColor is magenta while it's chosen), cyan wire edges,
+       buttons with two corners cut off (Chamfer), panels deep violet with a cyan hairline (Wire), Chakra Petch,
+       Orbitron titles and JetBrains Mono readouts (NativeHome.fDisp / fMono). Its effects (lock-on, scan sweep,
+       grid floor, type-on titles, glitch cuts…) come screen by screen. */
+    static final int NEON_MAGENTA = 0xFFFF2E97, NEON_CYAN = 0xFF19E6FF, NEON_VIOLET = 0xFF8A5CFF, NEON_VOID = 0xFF07050F, NEON_PANEL = 0xEE120A26;
+    static boolean neon() { return look.equals("neon"); }
+    /** On Air or Neon Grid: the looks made of square bars with a cut end */
+    static boolean airLike() { return look.equals("air") || look.equals("neon"); }
     static int shelfLight() { int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); return hr >= 7 && hr < 17 ? 0xFFD3E4FF : 0xFFFFC983; }
     private float baseRadius = -1;
     /* the highlight on what you're on, in each look: white (glass, Spotlight), the shelf's light (Backlit
@@ -202,17 +212,18 @@ final class GlassPanel extends FrameLayout {
     static int selFill() {
         if (look.equals("shelf")) return shelfLight();
         if (look.equals("ink")) return inkPaper();
-        if (look.equals("air")) return airColor;
+        if (airLike()) return airColor;
         return 0xFFFFFFFF;
     }
-    static int selText() { return look.equals("air") ? 0xFFFFFFFF : look.equals("ink") ? (inkColor | 0xFF000000) : 0xFF111111; }
-    static float selRadius(float r) { return look.equals("air") ? 0 : look.equals("ink") ? Math.min(r, .5f * rem) : r; }
+    static int selText() { return airLike() ? 0xFFFFFFFF : look.equals("ink") ? (inkColor | 0xFF000000) : 0xFF111111; }
+    static float selRadius(float r) { return airLike() ? 0 : look.equals("ink") ? Math.min(r, .5f * rem) : r; }
     /* a button in each look (Featured's Watch now / More details, messages' buttons): glass and Spotlight keep
        the white pill; On Air is a square bar with a cut end — red with white words when you're on it, black
        otherwise; Backlit Shelf is a dark plate with its lit top edge, glowing in the shelf's light when you're on
        it; Photo Ink is printed in the photo's colour with a hard shadow, pale paper when you're on it */
     static Drawable buttonBg(boolean on, float radius, int restGlass) {
-        if (look.equals("air")) return new Cut(on ? airColor : 0xEB0B0B0D);
+        if (neon()) return on ? new Chamfer(airColor, 0, 0) : new Chamfer(0xE6140A2A, 0x8C19E6FF, Math.max(1.5f, .1f * rem));
+        if (airLike()) return new Cut(on ? airColor : 0xEB0B0B0D);
         if (look.equals("shelf")) {
             if (on) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(shelfLight()); g.setCornerRadius(Math.min(radius, .45f * rem)); return g; }
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(0xF2151217); g.setCornerRadius(Math.min(radius, .45f * rem));
@@ -225,14 +236,14 @@ final class GlassPanel extends FrameLayout {
     /* the guide's raised cell (the show / category you're on): its fill, outline and corners in each look —
        On Air's is red and square, the shelf's warm dark with an outline of its light, Photo Ink's the photo's
        colour with a pale outline, glass and Spotlight as before */
-    static int raiseFill() { return look.equals("air") ? airColor : look.equals("shelf") ? 0xFF241D20 : look.equals("ink") ? (inkColor | 0xFF000000) : 0xFF34333D; }
-    static int raiseRing() { return look.equals("air") ? Ui.WHITE_95 : look.equals("shelf") ? shelfLight() : look.equals("ink") ? inkPaper() : Ui.WHITE_85; }
-    static float corner(float r) { return look.equals("air") ? 0 : look.equals("shelf") || look.equals("ink") ? Math.min(r, .5f * rem) : r; }
+    static int raiseFill() { return airLike() ? airColor : look.equals("shelf") ? 0xFF241D20 : look.equals("ink") ? (inkColor | 0xFF000000) : 0xFF34333D; }
+    static int raiseRing() { return neon() ? NEON_CYAN : airLike() ? Ui.WHITE_95 : look.equals("shelf") ? shelfLight() : look.equals("ink") ? inkPaper() : Ui.WHITE_85; }
+    static float corner(float r) { return airLike() ? 0 : look.equals("shelf") || look.equals("ink") ? Math.min(r, .5f * rem) : r; }
     /** a button that is always the one you're on (Skip intro, Play now, an alert's OK): the look's highlight and
         words and, On Air, its capitals and the room for its slanted end. Called each time it shows, so a change
         of look in Settings is picked up. */
     static void onButton(android.widget.TextView b, float radius, float padX, float padY) {
-        boolean air = look.equals("air");
+        boolean air = airLike();
         b.setBackground(buttonBg(true, radius, 0xFFFFFFFF));
         b.setTextColor(buttonText(true));
         b.setAllCaps(air); b.setLetterSpacing(air ? .06f : 0f);
@@ -243,10 +254,11 @@ final class GlassPanel extends FrameLayout {
         red bar alone looked like a tag); off (the toolbar is up and has OK) it is the look's plain button, a little
         smaller and dimmer. Called whenever that changes. */
     static void playerButton(android.widget.TextView b, boolean on, float radius, float padX, float padY) {
-        boolean air = look.equals("air");
+        boolean air = airLike();
         float ring = Math.max(2f, .2f * rem);
         Drawable bg = buttonBg(on, radius, 0xB31A1A1F);
-        if (on && air) bg = new Cut(airColor, 0xFFFFFFFF, ring);     // (the other looks' lit button already stands out)
+        if (on && neon()) bg = new Chamfer(airColor, NEON_CYAN, ring);
+        else if (on && air) bg = new Cut(airColor, 0xFFFFFFFF, ring);     // (the other looks' lit button already stands out)
         b.setBackground(bg);
         b.setTextColor(buttonText(on));
         b.setAllCaps(air); b.setLetterSpacing(air ? .06f : 0f);
@@ -255,7 +267,7 @@ final class GlassPanel extends FrameLayout {
         b.animate().scaleX(on ? 1f : .92f).scaleY(on ? 1f : .92f).setDuration(Ui.FAST).start();
     }
     static int buttonText(boolean on) {
-        if (look.equals("air")) return 0xFFFFFFFF;
+        if (airLike()) return 0xFFFFFFFF;
         if (look.equals("shelf")) return on ? 0xFF1A1410 : 0xFFFFFFFF;
         if (look.equals("ink")) return on ? (inkColor | 0xFF000000) : 0xFFFFFFFF;
         return on ? 0xFF111111 : 0xFFFFFFFF;
@@ -293,7 +305,7 @@ final class GlassPanel extends FrameLayout {
         if (bare) return;
         if (baseRadius < 0) baseRadius = radius;
         boolean m = material();
-        float r = !m ? baseRadius : look.equals("air") ? 0 : look.equals("shelf") ? Math.min(baseRadius, .55f * rem) : look.equals("ink") ? Math.min(baseRadius, .9f * rem) : baseRadius;
+        float r = !m ? baseRadius : airLike() ? 0 : look.equals("shelf") ? Math.min(baseRadius, .55f * rem) : look.equals("ink") ? Math.min(baseRadius, .9f * rem) : baseRadius;
         if (r != radius) { radius = r; rrW = -1; invalidateOutline(); rim.setRadius(r); }
         if (!m) {
             setBackground(null);
@@ -307,12 +319,12 @@ final class GlassPanel extends FrameLayout {
            not a layer clipped to the rounded shape */
         host.setVisibility(GONE);
         if (!clear) { setBackground(lookBg()); tint.setVisibility(GONE); }
-        setForeground(look.equals("shelf") ? new Edge(shelfLight(), radius) : look.equals("air") ? new Tab(airColor) : look.equals("spot") ? new Beam() : null);
+        setForeground(look.equals("shelf") ? new Edge(shelfLight(), radius) : neon() ? new Wire() : airLike() ? new Tab(airColor) : look.equals("spot") ? new Beam() : null);
     }
     private Drawable lookBg() {
         if (look.equals("spot")) return new Pool();
         if (look.equals("ink")) return new Print(radius);
-        int c = look.equals("shelf") ? 0xF7151217 : look.equals("air") ? 0xF00B0B0D : (inkColor & 0x00FFFFFF) | 0xF5000000;
+        int c = look.equals("shelf") ? 0xF7151217 : neon() ? NEON_PANEL : airLike() ? 0xF00B0B0D : (inkColor & 0x00FFFFFF) | 0xF5000000;
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(c); g.setCornerRadius(radius);
         return g;
@@ -381,6 +393,94 @@ final class GlassPanel extends FrameLayout {
         }
         @Override public void draw(Canvas c) { c.drawRect(getBounds(), p); }
         @Override public void setAlpha(int al) { p.setAlpha(al); }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+    /** Neon Grid: a button or plate with its top-left and bottom-right corners cut off, filled, with an optional
+        outline just inside its edge */
+    static final class Chamfer extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), rp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path(), rpath = new android.graphics.Path();
+        private final float ring;
+        Chamfer(int color, int ringColor, float ring) {
+            p.setColor(color); this.ring = ring;
+            rp.setStyle(Paint.Style.STROKE); rp.setStrokeWidth(ring); rp.setColor(ringColor); rp.setStrokeJoin(Paint.Join.MITER);
+        }
+        static void shape(android.graphics.Path path, float l, float t, float r, float b, float k) {
+            path.reset(); path.moveTo(l + k, t); path.lineTo(r, t); path.lineTo(r, b - k); path.lineTo(r - k, b); path.lineTo(l, b); path.lineTo(l, t + k); path.close();
+        }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            float k = Math.min(b.height() * .3f, .8f * rem);
+            shape(path, b.left, b.top, b.right, b.bottom, k);
+            if (ring > 0) { float i = ring / 2; shape(rpath, b.left + i, b.top + i, b.right - i, b.bottom - i, Math.max(0, k - i * .6f)); }
+        }
+        @Override public void draw(Canvas c) { c.drawPath(path, p); if (ring > 0) c.drawPath(rpath, rp); }
+        @Override public void setAlpha(int a) { p.setAlpha(a); rp.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+    /** Neon Grid: a pane's thin cyan wire round its edge (the top-left and bottom-right corners cut) and a magenta
+        tab down its left side */
+    static final class Wire extends Drawable {
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), tab = new Paint();
+        private final android.graphics.Path path = new android.graphics.Path();
+        Wire() { line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(Math.max(1.5f, .1f * rem)); line.setColor(0x8019E6FF); tab.setColor(NEON_MAGENTA); }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            float i = line.getStrokeWidth() / 2;
+            Chamfer.shape(path, b.left + i, b.top + i, b.right - i, b.bottom - i, Math.min(b.height() * .2f, 1.2f * rem));
+        }
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            c.drawPath(path, line);
+            float k = Math.min(b.height() * .2f, 1.2f * rem);
+            c.drawRect(b.left, b.top + k, b.left + Math.max(3f, .32f * rem), b.bottom - k * .2f, tab);
+        }
+        @Override public void setAlpha(int a) { line.setAlpha(a * 0x80 / 255); tab.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+    /* Neon Grid: the thing you're on, locked on — a thin cyan outline, four cyan corner brackets that snap in from a
+       little bigger, and one band of cyan light sweeping down it once (0.7 s). Drawn as the card's own foreground,
+       so only that card is drawn again while it moves (start()). */
+    static final class LockOn extends Drawable {
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), br = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint();
+        private float t = 1f;
+        private android.animation.ValueAnimator anim;
+        LockOn() {
+            line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(Math.max(1.5f, .1f * rem)); line.setColor(0xB319E6FF);
+            br.setStyle(Paint.Style.STROKE); br.setStrokeWidth(Math.max(2.5f, .22f * rem)); br.setColor(NEON_CYAN); br.setStrokeCap(Paint.Cap.SQUARE);
+        }
+        void start() {
+            if (anim != null) anim.cancel();
+            anim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(700);
+            anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(android.animation.ValueAnimator va) { t = (Float) va.getAnimatedValue(); invalidateSelf(); }
+            });
+            t = 0f; anim.start();
+        }
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float w = b.width(), hh = b.height();
+            c.drawRect(b.left + .5f, b.top + .5f, b.right - .5f, b.bottom - .5f, line);
+            // the brackets: in over the first third, from 12% bigger
+            float k = Math.min(1f, t / .33f), ease = 1f - (1f - k) * (1f - k) * (1f - k), grow = (1f - ease) * .12f;
+            float l = b.left - w * grow / 2, tp = b.top - hh * grow / 2, r = b.right + w * grow / 2, bt = b.bottom + hh * grow / 2;
+            float arm = Math.min(w, hh) * .16f, in = br.getStrokeWidth() / 2;
+            br.setAlpha(Math.round(255 * ease));
+            l += in; tp += in; r -= in; bt -= in;
+            c.drawLine(l, tp, l + arm, tp, br); c.drawLine(l, tp, l, tp + arm, br);
+            c.drawLine(r, tp, r - arm, tp, br); c.drawLine(r, tp, r, tp + arm, br);
+            c.drawLine(l, bt, l + arm, bt, br); c.drawLine(l, bt, l, bt - arm, br);
+            c.drawLine(r, bt, r - arm, bt, br); c.drawLine(r, bt, r, bt - arm, br);
+            // the scan: one band down the card, from a fifth of the way in to the end
+            if (t > .2f && t < 1f) {
+                float s = (t - .2f) / .8f, bh = hh * .4f, y = b.top - bh + (hh + bh) * s;
+                band.setShader(new android.graphics.LinearGradient(0, y, 0, y + bh, new int[] { 0x0019E6FF, 0x5519E6FF, 0x0019E6FF }, null, android.graphics.Shader.TileMode.CLAMP));
+                c.save(); c.clipRect(b); c.drawRect(b.left, y, b.right, y + bh, band); c.restore();
+            }
+        }
+        @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(ColorFilter cf) { }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }

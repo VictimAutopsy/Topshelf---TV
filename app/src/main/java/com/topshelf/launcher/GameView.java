@@ -397,7 +397,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
         }
         /** a phone: the game's buttons, sharing the width of the screen (the first is the big one: Watch on…) */
         private float buttonsPhone(Canvas c, float x, float y, float cw) {
-            boolean air = GlassPanel.look.equals("air");
+            boolean air = GlassPanel.airLike();
             float bh = 4.2f * R, top = y + 1.2f * R, gap = .8f * R;
             int n = actL.size() + 1;
             List<String> labs = new ArrayList<>();
@@ -428,7 +428,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
 
         /** the game's buttons, under the scoreboard: Sports' own controls, the one the remote is on lit and ringed */
         private float buttons(Canvas c, float x, float y, float cw) {
-            boolean air = GlassPanel.look.equals("air");
+            boolean air = GlassPanel.airLike();
             float ch = SportsLook.CTRL_H * R, top = y + 1.5f * R, pad = SportsLook.CTRL_PAD * R, bx = x;
             RectF on = null;
             for (int i = 0; i <= actL.size(); i++) {
