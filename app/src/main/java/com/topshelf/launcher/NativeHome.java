@@ -1138,6 +1138,7 @@ final class NativeHome extends FrameLayout {
 
     private void readSettings() {
         try { String s = prefs.getString("ui.settings", null); S = s != null ? new JSONObject(s) : new JSONObject(); } catch (Exception e) { S = new JSONObject(); }
+        GlassPanel.calm = "calm".equals(S.optString("neonMotion"));      // (Neon Grid's Motion: Full or Calm)
         try { String s = prefs.getString("ui.icons", null); icons = s != null ? new JSONObject(s) : new JSONObject(); } catch (Exception e) { icons = new JSONObject(); }
     }
     private String sub() { return S.optString("sub", "@landscapes"); }
@@ -2092,6 +2093,7 @@ final class NativeHome extends FrameLayout {
         }
         drawTop();
         updateBars();
+        if (!was.equals(id)) NeonHome.glitch(this, R);      // (Neon Grid: the glitch cut between tabs)
     }
 
     /* On Movies & TV Shows the glass of the bars shows a blurred copy of the title's backdrop (the

@@ -26,6 +26,8 @@ const SET_INFO = {
   // ---------------------------------------------------------------- Home › Look
   'Look': { about: 'How TopShelf\'s panels, buttons and highlights are drawn on every screen. Home redraws a moment after you choose.',
     opts: () => LOOKS.map(x => [x[1], x[2]]), cur: () => LOOKS.findIndex(x => x[0] === (S.look || 'glass')), pv: 'look', how: 'OK to choose a look' },
+  'Neon motion': { about: 'How much moves in the Neon Grid look. Full: the glitch cut when you change tab, the scan bar rolling down Sports and All apps, titles typing themselves in and the brackets snapping onto what you\'re on. Calm: none of that moves; everything else looks the same.',
+    opts: ['Full', 'Calm'], cur: () => S.neonMotion === 'calm' ? 1 : 0 },
   'Home style': { about: 'What Home shows: your apps with the clock and weather, nothing but the photo, or a featured movie, show or game to continue.',
     opts: () => HOME_STYLES.map(x => x[1]) },
   'Menu': { about: 'Where Home, Movies, TV Shows, Sports and Live TV are listed: in a bar across the top, or in a menu down the side.',

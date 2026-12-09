@@ -64,6 +64,7 @@ final class NeonHome {
         void start(String t) {
             stop();
             text = t == null ? "" : t;
+            if (GlassPanel.calm) { finish(); return; }      // (Motion: Calm — the whole title at once)
             shown = 0; blinks = 0;
             paint();
             v.postDelayed(this, 160);
@@ -128,5 +129,56 @@ final class NeonHome {
         b.append(" ");
         if (on) b.setSpan(new BackgroundColorSpan(GlassPanel.NEON_CYAN), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return b;
+    }
+
+    /* The glitch cut on changing tab: for a fifth of a second a few thin bands of the screen flash cyan and magenta,
+       offset sideways, in three jumps. Only those few bands are drawn (the rest of the overlay is empty); it is taken
+       away when it's done. Not with Motion: Calm. */
+    static void glitch(final android.widget.FrameLayout host, float rem) {
+        if (!GlassPanel.neonFull() || host.getWidth() <= 0) return;
+        final Glitch v = new Glitch(host.getContext(), rem);
+        host.addView(v, new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        v.postDelayed(new Runnable() { @Override public void run() {
+            if (++v.step > 3) { host.removeView(v); return; }
+            v.invalidate();
+            v.postDelayed(this, 60);
+        } }, 60);
+    }
+    static final class Glitch extends View {
+        private final Paint p = new Paint();
+        private final java.util.Random rnd = new java.util.Random();
+        private final float rem;
+        int step;
+        Glitch(Context ctx, float rem) { super(ctx); this.rem = rem; }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), hh = getHeight();
+            rnd.setSeed(step * 7919L + 17);
+            for (int i = 0; i < 5; i++) {
+                float y = rnd.nextFloat() * hh, bh = (.25f + rnd.nextFloat() * 1.1f) * rem, dx = (rnd.nextFloat() - .5f) * 6f * rem;
+                p.setColor(i % 2 == 0 ? 0x7319E6FF : 0x73FF2E97);
+                c.drawRect(Math.max(0, dx), y, Math.min(w, w + dx), y + bh, p);
+            }
+        }
+        @Override public boolean hasOverlappingRendering() { return false; }
+    }
+
+    /** the rolling scan bar: a faint cyan band drifting down the screen every seven seconds (one picture, moved) */
+    static final class ScanBar extends View {
+        private android.animation.ObjectAnimator roll;
+        ScanBar(Context ctx) {
+            super(ctx);
+            setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[] { 0x0019E6FF, 0x1219E6FF, 0x0019E6FF }));
+            setVisibility(INVISIBLE);
+        }
+        void run(boolean on, int screenH) {
+            if (roll != null) { roll.cancel(); roll = null; }
+            if (!on || !GlassPanel.neonFull()) { setVisibility(INVISIBLE); return; }
+            setVisibility(VISIBLE);
+            roll = android.animation.ObjectAnimator.ofFloat(this, View.TRANSLATION_Y, -getLayoutParams().height, screenH);
+            roll.setDuration(7000); roll.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            roll.setInterpolator(new android.view.animation.LinearInterpolator());
+            roll.start();
+        }
     }
 }

@@ -111,6 +111,14 @@ final class AppsPage extends FrameLayout {
         count = h.text(h.fSemi, Ui.TEXT_L, Ui.WHITE_75);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.leftMargin = h.px(1.4f);
         left.addView(count, cl);
+        if (GlassPanel.neon()) {      // (Neon Grid: the terminal line beside the count, and the scan bar over the page)
+            tag.setTypeface(h.fDisp);
+            TextView pr = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
+            pr.setText(NeonHome.prompt("~/apps", "ls --all"));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.leftMargin = h.px(2.4f);
+            left.addView(pr, pl);
+            scan = new NeonHome.ScanBar(getContext());
+        }
         fore.addView(left, h.at(MX, 3.2f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         LinearLayout right = new LinearLayout(getContext());
         right.setOrientation(LinearLayout.HORIZONTAL);
@@ -299,7 +307,9 @@ final class AppsPage extends FrameLayout {
        tenth of a second; Chad found it harsh.) Closing is quicker: the apps go first, then the ground. Only `fore`
        is drawn as a ready-made picture while it moves, as before (the ground needs none). */
     static final android.view.animation.Interpolator SOFT = new android.view.animation.PathInterpolator(.4f, 0f, .2f, 1f);
+    private NeonHome.ScanBar scan;
     void show(boolean animate, final Runnable done) {
+        if (scan != null) { if (scan.getParent() == null) addView(scan, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(9))); scan.run(true, h.H); }
         ground.animate().cancel(); fore.animate().cancel();
         if (getVisibility() != VISIBLE || !animate) {
             setAlpha(1f); setTranslationY(0);
@@ -314,6 +324,7 @@ final class AppsPage extends FrameLayout {
                 .withLayer().withEndAction(done).start();
     }
     void hide(boolean animate, final Runnable done) {
+        if (scan != null) scan.run(false, 0);
         ground.animate().cancel(); fore.animate().cancel();
         if (!animate || getVisibility() != VISIBLE) { setVisibility(INVISIBLE); if (done != null) done.run(); return; }
         fore.animate().alpha(0f).translationY(h.px(.8f)).setStartDelay(0).setDuration(220).setInterpolator(SOFT).withLayer().start();

@@ -203,6 +203,9 @@ final class GlassPanel extends FrameLayout {
        grid floor, type-on titles, glitch cuts…) come screen by screen. */
     static final int NEON_MAGENTA = 0xFFFF2E97, NEON_CYAN = 0xFF19E6FF, NEON_VIOLET = 0xFF8A5CFF, NEON_VOID = 0xFF07050F, NEON_PANEL = 0xEE120A26;
     static boolean neon() { return look.equals("neon"); }
+    /** Neon Grid's Motion setting set to Calm: no glitch cut, no scan bar, titles and brackets appear without moving */
+    static boolean calm;
+    static boolean neonFull() { return neon() && !calm; }
     /** On Air or Neon Grid: the looks made of square bars with a cut end */
     static boolean airLike() { return look.equals("air") || look.equals("neon"); }
     static int shelfLight() { int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); return hr >= 7 && hr < 17 ? 0xFFD3E4FF : 0xFFFFC983; }
@@ -457,6 +460,7 @@ final class GlassPanel extends FrameLayout {
             anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
                 @Override public void onAnimationUpdate(android.animation.ValueAnimator va) { t = (Float) va.getAnimatedValue(); invalidateSelf(); }
             });
+            if (calm) { t = 1f; invalidateSelf(); return; }      // (Motion: Calm — the brackets are simply there)
             t = 0f; anim.start();
         }
         @Override public void draw(Canvas c) {

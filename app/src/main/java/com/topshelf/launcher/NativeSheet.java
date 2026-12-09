@@ -127,6 +127,14 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             if (air) { setTitle.setAllCaps(true); setTitle.setLetterSpacing(.04f); } else setTitle.setLetterSpacing(-.02f);
             LayoutParams stl = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); stl.leftMargin = h.px(3.75f); stl.topMargin = h.px(4f);
             panel.addView(setTitle, stl);
+            if (GlassPanel.neon()) {      // (Neon Grid: the display face, the violet-black side, and the terminal line under the name)
+                setTitle.setTypeface(h.fDisp); setTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.6f * R);
+                leftBg.setBackgroundColor(0xFF0C0718); div.setBackgroundColor(0xFF2C2154);
+                TextView pr = h.text(h.fMono, Ui.TEXT_S, Color.WHITE);
+                pr.setText(NeonHome.prompt("~/settings", "edit"));
+                LayoutParams npl = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); npl.leftMargin = h.px(3.75f); npl.topMargin = h.px(7.6f);
+                panel.addView(pr, npl);
+            }
             left = new LinearLayout(c); left.setOrientation(LinearLayout.VERTICAL);
             LayoutParams ll = new LayoutParams(lw, LayoutParams.WRAP_CONTENT); ll.topMargin = h.px(10.4f);
             panel.addView(left, ll);

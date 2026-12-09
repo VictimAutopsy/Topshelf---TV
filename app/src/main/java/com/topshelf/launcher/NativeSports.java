@@ -711,7 +711,9 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
                 if (shown) h.setTabGlass(glassL, glassF);
             }
         });
+        if (GlassPanel.neon() && !thumb) { scan = new NeonHome.ScanBar(c); addView(scan, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(9))); }
     }
+    private NeonHome.ScanBar scan;      // (Neon Grid on the TV: the rolling scan bar)
 
     // ================================================================== showing
 
@@ -730,6 +732,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         h.sportsData().setOn(true);
         removeCallbacks(fyTick); postDelayed(fyTick, 2000);
         ribStart();
+        if (scan != null) scan.run(true, h.H);
         if (GlassPanel.neon() && !thumb) postDelayed(new Runnable() { @Override public void run() {      // (one half-size picture per version, to check the look off the TV)
             if (!shown || getWidth() <= 0) return;
             try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(SportsLook.GROUND); c.scale(.5f, .5f); draw(c); h.bridge.reportPic("neon-sports", b); } catch (Throwable ignored) { }
@@ -742,6 +745,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         shown = false;
         removeCallbacks(fyTick);
         ribStop();
+        if (scan != null) scan.run(false, 0);
         h.sportsData().setOn(false);
         animate().alpha(0f).setDuration(Ui.BASE).withLayer().withEndAction(new Runnable() { @Override public void run() { if (!shown) setVisibility(INVISIBLE); } }).start();
     }

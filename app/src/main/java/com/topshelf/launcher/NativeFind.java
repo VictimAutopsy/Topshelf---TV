@@ -98,7 +98,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         head.addView(mag, ml);
         input = new EditText(c);
         input.setBackground(null);
-        input.setTypeface(h.fMed);
+        input.setTypeface(GlassPanel.neon() ? h.fMono : h.fMed);      // (Neon Grid: you type in the terminal's face)
         input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (phn ? 1.9f : 1.6f) * R);
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(0x73FFFFFF);

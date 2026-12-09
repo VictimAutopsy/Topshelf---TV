@@ -153,7 +153,11 @@ Quick compile check without building:
   the ground/cards/edges, GOLD→cyan and LIVE→magenta for Neon Grid (those colours are no longer final: classes copy them
   per instance), `ring` draws cyan brackets, `ctrl` and the scoreboard are cut, `badge` is a white hexagon with a cyan
   edge behind logos, the win chance is ten segments, `~/sports $` before the tabs); 6 the rest
-  (Settings, Search, All apps, alerts, player pop-ups, dialogs) plus glitch cut on tab change and Motion Full / Calm.
+  (1.0.516: Settings › Home › Neon motion, Full / Calm, `S.neonMotion` → `GlassPanel.calm`; Full has the glitch cut on
+  changing tab (`NeonHome.glitch`: five thin bands, three jumps, then removed), the rolling scan bar on Sports and All
+  apps (`NeonHome.ScanBar`, one gradient moved; not over Home, Movies or video), type-on titles and snapping brackets;
+  prompts on Settings, All apps and Sports, Search typed in mono. Alerts, dialogs and the player's pop-ups take the
+  look through the On Air branches, `Chamfer` and `Wire` from stage 1).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
