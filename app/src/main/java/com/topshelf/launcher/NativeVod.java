@@ -391,6 +391,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     String type() { return type; }
 
     void show(String t) {
+        if (GlassPanel.neon()) GlassPanel.accent = myAccent;
         String nt = home ? "movie" : t.equals("series") ? "series" : "movie";
         boolean changed = !nt.equals(type) || rows.isEmpty();
         type = nt;
@@ -964,6 +965,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     }
 
     private PosterView focused;
+    private char moveDir;
+    private int myAccent;      // (this page's backdrop neon)
     private void mark(boolean smooth) {
         Row x = rows.get(r);
         PosterView p = x.posters.get(x.col);
@@ -971,6 +974,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (focused != null) focused.setFocus(false, smooth);
         focused = p;
         if (p != null) p.setFocus(true, smooth);
+        // Neon Grid (1.0.566): the light trail back the way you came and the holo tilt
+        if (p != null && smooth && moveDir != 0 && GlassPanel.neon() && !h.phone) {
+            if (p.getForeground() instanceof GlassPanel.LockOn) ((GlassPanel.LockOn) p.getForeground()).came(moveDir, moveDir == 'l' || moveDir == 'r' ? h.px(pitch(x)) : h.px(8));
+            GlassPanel.holo(p, moveDir);
+        }
+        moveDir = 0;
         placeGlow();
         placeLit();
     }
@@ -1097,6 +1106,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         int n = x.items == null ? 0 : x.items.size();
         if (x.kind.equals("top")) n = Math.min(n, 10);
         lastMove = SystemClock.uptimeMillis();
+        moveDir = d;
         if (d == 'u') { if (r == 0) { collapse(true); h.enterTopFromVod(); return true; } r--; }
         else if (d == 'd') { if (r >= rows.size() - 1) r = 0; else r++; }      // (round to the top from the bottom — Chad, 1.0.562)
         else if (d == 'l') { if (x.col <= 0) { collapse(true); h.leftEdge(); return true; } x.col--; }      // (off the left edge: the menu)
@@ -1433,6 +1443,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         final ImageView nv = bg[next];
         nv.animate().cancel();
         nv.setImageBitmap(b[0]);
+        if (GlassPanel.neon()) { myAccent = GlassPanel.neonFor(b[0]); if (shown) GlassPanel.accent = myAccent; if (heroTyper != null) heroTyper.tint((GlassPanel.glowCol() & 0x00FFFFFF) | 0x8C000000); }      // (the colour-reactive glow)
         bringChildToFront2(nv);
         nv.setAlpha(0f);
         final int under = bgTop;

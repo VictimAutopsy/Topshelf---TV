@@ -988,6 +988,16 @@ public class MainActivity extends Activity {
         // the assistant's card goes at the next press (which does nothing else)
         if (Assistant.cardShown()) { if (e.getAction() == KeyEvent.ACTION_DOWN) Assistant.hideCard(); return true; }
         if (redditLogin != null) { if (redditLogin.key(e)) return true; return super.dispatchKeyEvent(e); }
+        // Neon Grid's UI sounds (1.0.566): a blip as you move, OK and Back their own; never over video
+        if (NeonSound.on && homeHasKeys() && e.getAction() == KeyEvent.ACTION_DOWN && !SelfCheck.injecting()) {
+            try {
+                if (!home.videoUp()) {
+                    if (code >= KeyEvent.KEYCODE_DPAD_UP && code <= KeyEvent.KEYCODE_DPAD_RIGHT) NeonSound.play(NeonSound.MOVE);
+                    else if ((code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) && e.getRepeatCount() == 0) NeonSound.play(NeonSound.OK);
+                    else if (code == KeyEvent.KEYCODE_BACK && e.getRepeatCount() == 0) NeonSound.play(NeonSound.BACK);
+                }
+            } catch (Throwable ignored) { }
+        }
         if (homeHasKeys()) {
             try { if (home.key(e)) return true; } catch (Throwable t) { nativeHomeBroken(t); }
             if (code == KeyEvent.KEYCODE_BACK) return true;
@@ -1186,8 +1196,22 @@ public class MainActivity extends Activity {
     /** TopShelf's process itself just started (not the screen made again, as a change of look does) */
     private static boolean freshProcess() { return Build.VERSION.SDK_INT < 24 || android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis() < 8000; }
     private static boolean startNoted;
+    private NeonBoot boot;
     private void showCover() {
         if (!isTv() || !nativeHomeWanted() || !freshProcess()) return;
+        // Neon Grid: the boot screen in place of the last picture (1.0.566)
+        if (NeonBoot.wanted(this)) {
+            try {
+                android.content.SharedPreferences sp = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE);
+                NeonSound.on = sp.getBoolean("neonSfx", false);
+                if (NeonSound.on) NeonSound.init(this);
+                boot = new NeonBoot(this, verName());
+                root.addView(boot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                coverAt = android.os.SystemClock.uptimeMillis();
+                main.postDelayed(new Runnable() { @Override public void run() { coverOff("Home took too long"); } }, 15000);
+                return;
+            } catch (Throwable t) { boot = null; }
+        }
         java.io.File f = coverFile();
         if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 7 * 86400000L) return;
         try {
@@ -1214,6 +1238,10 @@ public class MainActivity extends Activity {
             Diag.ev("start-up: Home on screen " + String.format(java.util.Locale.US, "%.1f", startMs / 1000f) + " s after TopShelf started" + (cover != null ? " (its last picture showed meanwhile)" : "") + (why.isEmpty() ? "" : " · " + why));
             noteStartReady(startMs);
             Flight.time("fresh start", startMs);
+        }
+        if (boot != null) {
+            final NeonBoot b = boot; boot = null;
+            b.finish(new Runnable() { @Override public void run() { root.removeView(b); } });
         }
         final android.widget.ImageView c = cover;
         if (c == null) return;

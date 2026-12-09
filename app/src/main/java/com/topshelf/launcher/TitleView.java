@@ -1588,6 +1588,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             return moving;
         }
         private String neonHeroKey; private android.text.StaticLayout neonHeroPl, neonHeroSl;
+        private TextPaint neonHeroPaint, neonHeroPlain; private long neonHeroAt; private final java.util.Random neonRnd = new java.util.Random();
         private void drawHero(Canvas c, int w) {
             float x = 5 * R;
             JSONObject f = full != null ? full : item;
@@ -1605,9 +1606,21 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                     TextPaint bg2 = new TextPaint(big); bg2.setTypeface(h.fDisp); bg2.setTextSize(4.4f * R); bg2.setColor(Color.WHITE); bg2.setShadowLayer(1.6f * R, 0, 0, 0x8CFF2E97); bg2.setLetterSpacing(.03f);
                     String t = item.optString("name").toUpperCase(Locale.US);
                     neonHeroSl = android.text.StaticLayout.Builder.obtain(t, 0, t.length(), bg2, Math.round(cw(76))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0, 1f).build();
+                    neonHeroPaint = bg2; neonHeroPlain = new TextPaint(bg2); neonHeroPlain.clearShadowLayer();
+                    neonHeroAt = GlassPanel.calm ? 0 : android.os.SystemClock.uptimeMillis();
+                }
+                // (the name decodes as it opens, as on Home — Chad, 1.0.566: a scrambled layout for half a second, no glow)
+                android.text.StaticLayout hsl = neonHeroSl;
+                long since = android.os.SystemClock.uptimeMillis() - neonHeroAt;
+                if (since < NeonHome.DECODE_MS) {
+                    String t = item.optString("name").toUpperCase(Locale.US);
+                    android.text.SpannableString ss = new android.text.SpannableString(t);
+                    NeonHome.scramble(ss, t, since / (float) NeonHome.DECODE_MS, neonRnd);
+                    hsl = android.text.StaticLayout.Builder.obtain(ss, 0, ss.length(), neonHeroPlain, Math.round(cw(76))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0, 1f).build();
+                    postInvalidateDelayed(NeonHome.DECODE_STEP);
                 }
                 c.save(); c.translate(x, 17.5f * R - neonHeroSl.getHeight() - neonHeroPl.getHeight() - .8f * R); neonHeroPl.draw(c); c.restore();
-                c.save(); c.translate(x, 17.5f * R - neonHeroSl.getHeight()); neonHeroSl.draw(c); c.restore();
+                c.save(); c.translate(x, 17.5f * R - hsl.getHeight()); hsl.draw(c); c.restore();
             } else if (lb != null) {
                 float sc = Math.min(cw(48) / lb.getWidth(), 12.5f * R / lb.getHeight());
                 c.drawBitmap(lb, null, new RectF(x, 17.5f * R - lb.getHeight() * sc, x + lb.getWidth() * sc, 17.5f * R), bp);

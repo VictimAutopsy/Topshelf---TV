@@ -66,51 +66,85 @@ final class NeonHome {
     static String slashes(String meta) { return meta == null ? "" : meta.replace("   ·   ", "  //  ").replace(" · ", " // "); }
 
     /** a title typing itself in, then its cursor blinking a few times and going */
+    /* A title decoding itself (Chad picked it, 1.0.566; it used to type on): every letter shows as a random cyan
+       glyph and locks into the real one, left to right with a little jitter, in about half a second; then the cursor
+       blinks a few times at the end. Each scrambled glyph keeps its real letter's width, so nothing moves or wraps. */
     static final class Typer implements Runnable {
         private final TextView v;
         private String text = "";
-        private int shown, blinks;
+        private int blinks;
+        private long t0;
         private float glowR = -1, glowDx, glowDy; private int glowC;
+        private final java.util.Random rnd = new java.util.Random();
         Typer(TextView v) { this.v = v; }
         void start(String t) {
             stop();
             text = t == null ? "" : t;
             if (glowR < 0) { glowR = v.getShadowRadius(); glowDx = v.getShadowDx(); glowDy = v.getShadowDy(); glowC = v.getShadowColor(); }
             if (GlassPanel.calm) { finish(); return; }      // (Motion: Calm — the whole title at once)
-            shown = 0; blinks = 0;
+            blinks = 0; t0 = android.os.SystemClock.uptimeMillis();
             glow(false);
-            paint();
-            v.postDelayed(this, 120);
+            paint(0);
+            v.postDelayed(this, DECODE_STEP);
         }
         /* The title's glow is a blur the graphics chip redoes each time the text changes: it is off while the
-           letters come in (a dozen quick changes) and back on once the title is whole. */
+           letters decode (a dozen quick changes) and back on once the title is whole. */
         private void glow(boolean on) { if (on) v.setShadowLayer(glowR, glowDx, glowDy, glowC); else v.setShadowLayer(0, 0, 0, 0); }
         void stop() { v.removeCallbacks(this); }
+        /** the glow's colour (the backdrop's neon), kept for when the title is whole */
+        void tint(int c) { if (glowR < 0) { glowR = v.getShadowRadius(); glowDx = v.getShadowDx(); glowDy = v.getShadowDy(); } glowC = c; if (v.getShadowRadius() > 0) v.setShadowLayer(glowR, glowDx, glowDy, glowC); }
         /** straight to the whole title, no cursor */
-        void finish() { stop(); shown = text.length(); blinks = 99; glow(true); paint(); }
+        void finish() { stop(); blinks = 99; glow(true); paint(1); }
         @Override public void run() {
-            if (shown < text.length()) {
-                // (about a third of a second for any title: quick enough to keep up with the remote)
-                shown = Math.min(text.length(), shown + Math.max(1, (text.length() + 11) / 12));
-                if (shown >= text.length()) glow(true);
-                paint();
-                v.postDelayed(this, 30);
-            } else if (blinks < 5) {
-                blinks++;
-                paint();
-                v.postDelayed(this, 480);
-            } else { blinks = 99; paint(); }
+            float f = (android.os.SystemClock.uptimeMillis() - t0) / (float) DECODE_MS;
+            if (f < 1) { paint(f); v.postDelayed(this, DECODE_STEP); return; }
+            if (blinks == 0) glow(true);
+            if (blinks < 5) { blinks++; paint(1); v.postDelayed(this, 480); }
+            else { blinks = 99; paint(1); }
         }
-        private void paint() {
+        private void paint(float f) {
             // the whole title plus one space for the cursor at the end, always: the layout never changes
             SpannableString sp = new SpannableString(text + " ");
-            if (shown < text.length()) sp.setSpan(new Hide(), shown, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            boolean cursor = blinks < 99 && (shown < text.length() || blinks % 2 == 0);
-            if (cursor) {
-                int at = Math.min(shown, text.length());
-                sp.setSpan(new Cursor(), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
+            if (f < 1) scramble(sp, text, f, rnd);
+            boolean cursor = blinks < 99 && (f < 1 || blinks % 2 == 0);
+            if (cursor) sp.setSpan(new Cursor(), text.length(), text.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             v.setText(sp);
+        }
+    }
+    static final long DECODE_MS = 460, DECODE_STEP = 40;
+    private static final String GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#$%&@*+=<>/\\";
+    /** when letter i of n locks in (0–1 of the decode): left to right, each a little early or late */
+    static float lockAt(int i, int n, int seed) {
+        int hsh = (i * 73856093) ^ (seed * 19349663);
+        float jitter = ((hsh >>> 8) & 0xFF) / 255f;
+        return Math.min(.97f, (n <= 1 ? 0 : i / (float) (n - 1)) * .72f + jitter * .25f);
+    }
+    /** the letters not locked in yet (at f, 0–1) as scrambled glyphs, each as wide as its letter */
+    static void scramble(android.text.Spannable sp, String text, float f, java.util.Random rnd) {
+        int n = text.length(), seed = text.hashCode();
+        for (int i = 0; i < n; i++) {
+            char ch = text.charAt(i);
+            if (Character.isWhitespace(ch) || f >= lockAt(i, n, seed)) continue;
+            sp.setSpan(new Scramble(GLYPHS.charAt(rnd.nextInt(GLYPHS.length()))), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+    }
+    /** a decoding letter: a random glyph in cyan, squeezed into the real letter's width */
+    static final class Scramble extends android.text.style.ReplacementSpan {
+        private final char g;
+        Scramble(char g) { this.g = g; }
+        @Override public int getSize(Paint p, CharSequence t, int s, int e, Paint.FontMetricsInt fm) {
+            if (fm != null) p.getFontMetricsInt(fm);
+            return Math.round(p.measureText(t, s, e));
+        }
+        @Override public void draw(Canvas c, CharSequence t, int s, int e, float x, int top, int y, int bottom, Paint p) {
+            float w = p.measureText(t, s, e), gw = p.measureText(String.valueOf(g));
+            int col = p.getColor();
+            p.setColor(0xE619E6FF);
+            c.save();
+            if (gw > w && gw > 0) { c.translate(x, 0); c.scale(w / gw, 1); c.drawText(String.valueOf(g), 0, y, p); }
+            else c.drawText(String.valueOf(g), x + (w - gw) / 2, y, p);
+            c.restore();
+            p.setColor(col);
         }
     }
 

@@ -527,6 +527,11 @@ final class GlassPanel extends FrameLayout {
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), br = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint();
         private float t = 1f;
         private android.animation.ValueAnimator anim;
+        // (1.0.566, Chad picked them) where the highlight came from, for the light trail; the hue the glow takes
+        private char from; private float trailLen;
+        private final Paint trail = new Paint(Paint.ANTI_ALIAS_FLAG), split = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** the highlight arrived moving d ('l' 'r' 'u' 'd') from about len px away: a streak trails back that way */
+        LockOn came(char d, float len) { from = d; trailLen = len; return this; }
         LockOn() {
             line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(Math.max(1.5f, .1f * rem)); line.setColor(0xB319E6FF);
             br.setStyle(Paint.Style.STROKE); br.setStrokeWidth(Math.max(2.5f, .22f * rem)); br.setColor(NEON_CYAN); br.setStrokeCap(Paint.Cap.SQUARE);
@@ -545,6 +550,7 @@ final class GlassPanel extends FrameLayout {
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
             float w = b.width(), hh = b.height(), cut = Math.min(hh * .3f, .8f * rem);
+            int ac = lockCol(); line.setColor((ac & 0x00FFFFFF) | 0xB3000000); br.setColor(ac);      // (the backdrop's neon)
             // the outline follows the card's shape: two corners cut, like the card itself
             float o = line.getStrokeWidth() / 2;
             Chamfer.shape(edge, b.left + o, b.top + o, b.right - o, b.bottom - o, cut);
@@ -556,6 +562,37 @@ final class GlassPanel extends FrameLayout {
             br.setAlpha(Math.round(255 * ease));
             l += in; tp += in; r -= in; bt -= in;
             brackets(c, l, tp, r, bt, cut * (1f + grow), arm, br, bpath);
+            // the light trail: a few cyan streaks from where the highlight came from, drawn into the card (outside its
+            // bounds: the rows don't clip), gone in half a second
+            if (from != 0 && t < .5f && trailLen > 0) {
+                float kt = t / .5f, a = (1f - kt) * (1f - kt), reach = trailLen * (1f - kt * .85f);
+                float[] at = { .3f, .5f, .72f }; float[] th = { .1f, .22f, .08f };
+                for (int i = 0; i < 3; i++) {
+                    float thick = Math.max(1.5f, th[i] * rem);
+                    float x0, y0, x1, y1;
+                    if (from == 'r' || from == 'l') {
+                        float y = b.top + hh * at[i], edgeX = from == 'r' ? b.left : b.right, farX = from == 'r' ? b.left - reach : b.right + reach;
+                        x0 = farX; x1 = edgeX; y0 = y - thick / 2; y1 = y + thick / 2;
+                        trail.setShader(new android.graphics.LinearGradient(farX, 0, edgeX, 0, 0x0019E6FF, colA(NEON_CYAN, a * (i == 1 ? .85f : .55f)), android.graphics.Shader.TileMode.CLAMP));
+                        c.drawRect(Math.min(x0, x1), y0, Math.max(x0, x1), y1, trail);
+                    } else {
+                        float x = b.left + w * at[i], edgeY = from == 'd' ? b.top : b.bottom, farY = from == 'd' ? b.top - reach : b.bottom + reach;
+                        x0 = x - thick / 2; x1 = x + thick / 2; y0 = farY; y1 = edgeY;
+                        trail.setShader(new android.graphics.LinearGradient(0, farY, 0, edgeY, 0x0019E6FF, colA(NEON_CYAN, a * (i == 1 ? .85f : .55f)), android.graphics.Shader.TileMode.CLAMP));
+                        c.drawRect(x0, Math.min(y0, y1), x1, Math.max(y0, y1), trail);
+                    }
+                }
+                trail.setShader(null);
+            }
+            // the hologram's split: a pink and a cyan copy of the outline either side, flickering apart for a moment
+            if (t < .35f && !calm) {
+                float a2 = 1f - t / .35f, d = .32f * rem * a2;
+                if (((int) (t * 60)) % 3 != 1) {
+                    split.setStyle(Paint.Style.STROKE); split.setStrokeWidth(line.getStrokeWidth());
+                    split.setColor(colA(NEON_MAGENTA, .85f * a2)); c.save(); c.translate(-d, 0); c.drawPath(edge, split); c.restore();
+                    split.setColor(colA(NEON_CYAN, .85f * a2)); c.save(); c.translate(d, 0); c.drawPath(edge, split); c.restore();
+                }
+            }
             // the scan: one band down the card, from a fifth of the way in to the end (inside the card's shape)
             if (t > .2f && t < 1f) {
                 float s = (t - .2f) / .8f, bh = hh * .4f, y = b.top - bh + (hh + bh) * s;
@@ -566,6 +603,44 @@ final class GlassPanel extends FrameLayout {
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(ColorFilter cf) { }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+    /* Colour-reactive glow (Chad picked it, 1.0.566): the backdrop on screen tints the lock-on and the titles' glow,
+       always one of Neon Grid's own neons — hot pink-red, pink, violet, electric blue or cyan — never the picture's
+       own colour. 0: no backdrop to go by (cyan lock-on, pink glow). */
+    static int accent;
+    static int lockCol() { return accent != 0 ? accent : NEON_CYAN; }
+    static int glowCol() { return accent != 0 ? accent : NEON_MAGENTA; }
+    /** the neon nearest a picture's main colour (a grid of 144 pixels, by how strong each colour is), or 0 for a grey one */
+    static int neonFor(android.graphics.Bitmap b) {
+        if (b == null || b.isRecycled() || b.getWidth() < 12 || b.getHeight() < 12) return 0;
+        double sx = 0, sy = 0, wsum = 0; float[] hsv = new float[3]; int n = 0;
+        try {
+            for (int j = 0; j < 12; j++) for (int i = 0; i < 12; i++) {
+                int px = b.getPixel((int) ((i + .5f) * b.getWidth() / 12), (int) ((j + .5f) * b.getHeight() / 12));
+                android.graphics.Color.colorToHSV(px, hsv); n++;
+                double w = hsv[1] * hsv[2] * hsv[2];
+                if (w < .04) continue;
+                sx += Math.cos(Math.toRadians(hsv[0])) * w; sy += Math.sin(Math.toRadians(hsv[0])) * w; wsum += w;
+            }
+        } catch (Throwable t) { return 0; }
+        if (n == 0 || wsum / n < .05) return 0;
+        double hue = (Math.toDegrees(Math.atan2(sy, sx)) + 360) % 360;
+        if (hue >= 335 || hue < 70) return 0xFFFF3D6E;       // red, orange, yellow → hot pink-red
+        if (hue < 175) return NEON_CYAN;                       // green, teal
+        if (hue < 215) return NEON_CYAN;                       // cyan, sky
+        if (hue < 255) return 0xFF4D7CFF;                      // blue → electric blue
+        if (hue < 290) return 0xFFA45CFF;                      // violet
+        return NEON_MAGENTA;                                   // magenta, pink
+    }
+    private static int colA(int c, float a) { return (c & 0x00FFFFFF) | (Math.round(Math.max(0, Math.min(1, a)) * 255) << 24); }
+    /** Neon Grid's holo tilt (Chad picked it, 1.0.566): the card you land on leans in from the way you came and
+        settles with a little spring — a view's own rotation, nothing redrawn but it */
+    static void holo(android.view.View v, char d) {
+        if (!neon() || calm || v == null || d == 0) return;
+        float ry = d == 'r' ? -9f : d == 'l' ? 9f : 0, rx = d == 'd' ? 8f : d == 'u' ? -8f : 0;
+        v.setCameraDistance(v.getResources().getDisplayMetrics().density * 6000);
+        v.setRotationY(ry); v.setRotationX(rx);
+        v.animate().rotationX(0).rotationY(0).setDuration(560).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
     }
     /** On Air: the colour tab down the left edge */
     static final class Tab extends Drawable {

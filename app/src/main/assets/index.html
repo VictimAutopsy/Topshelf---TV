@@ -1058,7 +1058,9 @@ function buildAllSettings() {
     { label: 'Look', value: () => (LOOKS.find(x => x[0] === (S.look || 'glass')) || LOOKS[0])[1], chevron: true,
       ok: () => showMenu(LOOKS.map(x => ['check', (x[0] === (S.look || 'glass') ? '✓ ' : '') + x[1] + ' · ' + x[2], () => { if ((S.look || 'glass') === x[0]) return; S.look = x[0]; save(); applyGlassMode(); toast(`Look: ${x[1]} · Home redraws in a moment`); }]), null, 'Look') },
     ...(S.look === 'neon' ? [{ label: 'Neon motion', value: () => S.neonMotion === 'calm' ? 'Calm' : 'Full',
-      cycle: () => { S.neonMotion = S.neonMotion === 'calm' ? 'full' : 'calm'; save(); toast('Neon motion: ' + (S.neonMotion === 'calm' ? 'Calm' : 'Full')); } }] : []),
+      cycle: () => { S.neonMotion = S.neonMotion === 'calm' ? 'full' : 'calm'; save(); toast('Neon motion: ' + (S.neonMotion === 'calm' ? 'Calm' : 'Full')); } },
+      { label: 'Neon sounds', value: () => S.neonSounds === 'off' ? 'Off' : 'On',
+      cycle: () => { S.neonSounds = S.neonSounds === 'off' ? 'on' : 'off'; save(); toast('Neon sounds: ' + (S.neonSounds === 'off' ? 'Off' : 'On')); } }] : []),
     { label: 'Glass', value: () => (S.look && S.look !== 'glass' ? 'Not used with this look · ' : '') + (({ liquid: 'Liquid', frosted: 'Frosted', solid: 'Solid' })[S.glass] || 'Liquid'),
       cycle: d => { S.glass = step([['liquid'], ['frosted'], ['solid']], S.glass, d); save(); applyGlassMode(); } },
     { label: 'Slow zoom', value: () => S.motion ? 'On' : 'Off', cycle: () => { S.motion = !S.motion; save(); applyMotion(); } },
@@ -1345,7 +1347,7 @@ const LOOKS = [['glass', 'Glass', 'the blurred photo'], ['shelf', 'Backlit Shelf
 const SET_SECTIONS = [
   { name: 'Home', about: 'Photos, look, apps, clock and weather', groups: [
     ['Photos', ['Photos from', 'Reddit account', 'Show', 'Change photo every', 'Photos', 'Slow zoom']],
-    ['Look', ['Look', 'Neon motion', 'Home style', 'Menu', 'Side menu style', 'Bar style', 'Glass', 'App bar', 'Top Shelf', 'Home screen', 'Sideways layout', 'Upright layout']],
+    ['Look', ['Look', 'Neon motion', 'Neon sounds', 'Home style', 'Menu', 'Side menu style', 'Bar style', 'Glass', 'App bar', 'Top Shelf', 'Home screen', 'Sideways layout', 'Upright layout']],
     ['Apps', ['Icon pack', 'TV app icons', 'Reset custom icons', /hidden app/, 'Reset app order']],
     ['Clock & weather', ['Clock', 'Home widgets', 'Weather', 'Temperature']] ] },
   { name: 'Movies & TV', about: 'Look, where titles come from, trailers and playback', groups: [

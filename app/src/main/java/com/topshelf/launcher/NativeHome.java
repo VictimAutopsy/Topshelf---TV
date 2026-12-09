@@ -1174,6 +1174,14 @@ final class NativeHome extends FrameLayout {
     private void readSettings() {
         try { String s = prefs.getString("ui.settings", null); S = s != null ? new JSONObject(s) : new JSONObject(); } catch (Exception e) { S = new JSONObject(); }
         GlassPanel.calm = "calm".equals(S.optString("neonMotion"));      // (Neon Grid's Motion: Full or Calm)
+        NeonSound.on = GlassPanel.neon() && !phone && !"off".equals(S.optString("neonSounds"));      // (Neon Grid's UI sounds, 1.0.566)
+        if (NeonSound.on) NeonSound.init(getContext());
+        // (remembered for the next start: the boot screen and its sounds come before the settings are read)
+        try {
+            android.content.SharedPreferences bp = getContext().getSharedPreferences(Bridge.PREFS, android.content.Context.MODE_PRIVATE);
+            boolean bw = GlassPanel.neon() && !GlassPanel.calm && !phone;
+            if (bp.getBoolean(NeonBoot.PREF, false) != bw || bp.getBoolean("neonSfx", false) != NeonSound.on) bp.edit().putBoolean(NeonBoot.PREF, bw).putBoolean("neonSfx", NeonSound.on).apply();
+        } catch (Throwable ignored) { }
         try { String s = prefs.getString("ui.icons", null); icons = s != null ? new JSONObject(s) : new JSONObject(); } catch (Exception e) { icons = new JSONObject(); }
     }
     private String sub() { return S.optString("sub", "@landscapes"); }
@@ -2149,7 +2157,7 @@ final class NativeHome extends FrameLayout {
         }
         drawTop();
         updateBars();
-        if (!was.equals(id)) NeonHome.glitch(this, R);      // (Neon Grid: the glitch cut between tabs)
+        if (!was.equals(id)) { NeonHome.glitch(this, R); NeonSound.play(NeonSound.TAB); }      // (Neon Grid: the glitch cut between tabs, and its sweep)
         if (GlassPanel.neon()) shotLater("full-" + id, id);
     }
     /* Neon Grid: one half-size picture of the whole screen (bars and all) per version and screen, sent with the
@@ -2262,6 +2270,8 @@ final class NativeHome extends FrameLayout {
         boolean busy = (find != null && find.shownNow()) || (isLive() && live.shownNow() && live.fullNow()) || titleOpenNow() || vodPlayingNow();
         menuIn(mode.equals("top") && !busy && !saver);
     }
+    /** a video fills the screen (no UI sounds over it) */
+    boolean videoUp() { return vodPlayingNow() || (isLive() && live != null && live.fullNow()); }
     boolean barsHiddenNow() { return side || barsHidden; }
     void setBarsHidden(boolean hide) { if (!side) setBarsHiddenTop(hide); }
     /** the TV's video player reporting on a stream Live TV started here */

@@ -232,7 +232,22 @@ Quick compile check without building:
   while the top bar is down (it ran under the tabs: `NativeVod.barsHidden`); dialog buttons "> INSTALL NOW" /
   "[ LATER ]"; Settings' foot names keys in brackets (`NeonHome.keyWords`); snapshots skip a screen already gone
   (`NativeHome.Still`) and put video holes on the dark ground (they came out white).
-  Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
+  1.0.566, "blow my mind" (Chad picked six of eight from a list): decode titles — every title (Home, Movies & TV's
+  header, the title page) scrambles through cyan glyphs and locks in letter by letter in ~0.46 s (`NeonHome.Typer`,
+  `scramble`, `Scramble` keeps each letter's width; `TitleView` builds a scrambled layout while it runs); holo tilt —
+  the card you land on leans in from the way you came and springs flat (`GlassPanel.holo`, view rotation only) with a
+  pink/cyan split of its outline for a moment; focus trail — cyan streaks back toward where you came from, drawn by the
+  lock-on itself outside the card (`LockOn.came`; Movies & TV, All apps); colour-reactive glow — the backdrop's main
+  colour picks one of the look's neons (hot pink-red, pink, violet, electric blue, cyan: `GlassPanel.neonFor`, 144
+  pixels) for the lock-on and the titles' glow (`accent`, each page keeps its own: `myAccent`); UI sounds — synth
+  blips made in code, written as tiny WAVs to the cache, played by a SoundPool (`NeonSound`: move/OK/Back on keys in
+  `MainActivity.dispatchKeyEvent`, a sweep on changing tab; never over video; Settings › Home › Neon sounds); boot
+  screen — a start from nothing shows `NeonBoot` (TOPSHELF//OS, lines resolving [ OK ], the last waiting for Home, then
+  [ ONLINE ] with a chord and a glitch away) in place of the last picture, when the look was Neon Grid with Full
+  motion last time (prefs `neonBoot`, `neonSfx`, written by NativeHome). Not picked: a status line, signal-acquire on
+  channel change.
+  Every effect moves small things or one ready-made picture: never a full-screen redraw every frame (the boot screen
+  is the one exception: a few lines of text at ~8 frames a second for the seconds a start takes).
 - Going round (Chad asked, 1.0.562): lists and menus go from the bottom to the top and back (Settings' sections, rows
   and choices, pop-up menus, Live TV's groups and channel list, Addons, a team's page). The top bar goes round sideways
   (◀ on Home → the last button, Settings; ▶ on it → Home); the side menu up and down. On tab pages (Movies & TV rows,

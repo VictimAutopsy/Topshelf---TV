@@ -98,6 +98,7 @@ final class Billboard extends FrameLayout {
     private Bar logMeter;
     private android.animation.ObjectAnimator livePulse;
     private boolean shotSent;
+    private int myAccent;      // (this page's backdrop neon, put back when Home shows again)
     // while a trailer plays and the remote rests: only the title and the loading bar, moved down (Chad, 1.0.556)
     private View shadeL, shadeB;
     private boolean quiet;
@@ -375,6 +376,7 @@ final class Billboard extends FrameLayout {
     private boolean shown;
     /** Home is showing it (or not) */
     void setShown(boolean on) {
+        if (on && neon) GlassPanel.accent = myAccent;
         if (on == shown) return;
         shown = on;
         removeCallbacks(ticker);
@@ -641,6 +643,7 @@ final class Billboard extends FrameLayout {
             teamArt.animate().alpha(0f).setDuration(Ui.SLOWER).start();
             fightArt.animate().alpha(0f).setDuration(Ui.SLOWER).start();
             next.setImageBitmap(b);
+            if (neon) { myAccent = GlassPanel.neonFor(b); if (shown) GlassPanel.accent = myAccent; if (typer != null) typer.tint((GlassPanel.glowCol() & 0x00FFFFFF) | 0x8C000000); }      // (the colour-reactive glow)
             next.animate().cancel(); next.setScaleX(1f); next.setScaleY(1f);
             next.setPivotX(h.W * .7f); next.setPivotY(h.H * .4f);
             next.setAlpha(0f);

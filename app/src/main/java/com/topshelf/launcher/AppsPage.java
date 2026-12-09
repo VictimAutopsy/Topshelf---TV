@@ -285,6 +285,11 @@ final class AppsPage extends FrameLayout {
         // the bar under the one you're on, in the look's highlight
         mark.setBackgroundColor(GlassPanel.selFill());
         TileView t = currentTile();
+        // Neon Grid (1.0.566): the light trail back the way you came and the holo tilt on the app you land on
+        if (t != null && animate && !moving && "lrud".indexOf(dir) >= 0 && GlassPanel.neon() && t.card.getForeground() instanceof GlassPanel.LockOn) {
+            ((GlassPanel.LockOn) t.card.getForeground()).came(dir, dir == 'l' || dir == 'r' ? t.card.getWidth() * 1.1f : t.card.getHeight() * 1.2f);
+            GlassPanel.holo(t, dir);
+        }
         if (t == null || moving) { mark.animate().alpha(0f).setDuration(Ui.FAST).start(); reveal(moving && zone == 2 ? gy(sel) : -1, animate); return; }
         float k = zone == 1 ? RK : GK, tw = 19.4f * k, th = tw * 9f / 16f;
         float x = zone == 1 ? rx(sel) : gx(sel), y = zone == 1 ? RY : gy(sel);
