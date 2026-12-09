@@ -1016,7 +1016,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 ll = new FrameLayout.LayoutParams(w, LayoutParams.WRAP_CONTENT);
                 ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + h.px(1.1f) + lift);      // (where the caption is, lifted with the card)
             } else {
-                w = Math.round(h.px(p.cw) * 1.6f);
+                w = Math.round(h.px(p.cw + pitch(p.row)));      // (a poster's name may run on under the next poster: nothing else is there)
                 float size = Ui.TEXT_S * R;
                 Paint mp = new Paint(neonLit.getPaint()); mp.setTextSize(size);
                 float tw = mp.measureText(name);
