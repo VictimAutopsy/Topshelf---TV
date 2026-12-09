@@ -246,6 +246,13 @@ Quick compile check without building:
   [ ONLINE ] with a chord and a glitch away) in place of the last picture, when the look was Neon Grid with Full
   motion last time (prefs `neonBoot`, `neonSfx`, written by NativeHome). Not picked: a status line, signal-acquire on
   channel change.
+  1.0.568, a design review (Chad picked three of four): row and section headings are just their name (no
+  "~/movies/up-next" folder after them: `NeonHome.heading` keeps its signature, returns the name); terminal prompt lines
+  stay on Home, Sports and Settings only (gone from Movies & TV's header, the title page, streams panel, All apps, Live
+  TV); the small text people read (the lit name under a card, Home's rotation log, Sports' lit name, Settings' values)
+  is Chakra Petch in normal case a size up, not small mono capitals (prompts and key hints stay mono); on Home the
+  prompt line and the [ MOVIE ] tag are smaller and dimmer so the title carries the screen. Not picked: keeping cyan
+  for focus only (hints, wires, weather stay cyan).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame (the boot screen
   is the one exception: a few lines of text at ~8 frames a second for the seconds a start takes).
 - Going round (Chad asked, 1.0.562): lists and menus go from the bottom to the top and back (Settings' sections, rows

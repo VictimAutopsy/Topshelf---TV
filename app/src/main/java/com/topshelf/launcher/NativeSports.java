@@ -1282,7 +1282,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
     private void litChip(RectF under) {
         if (!GlassPanel.neon() || thumb) return;
         if (lit == null) {
-            lit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA); lit.setSingleLine(true); lit.setEllipsize(TextUtils.TruncateAt.END);
+            lit = h.text(h.fSemi, Ui.TEXT_M, GlassPanel.NEON_MAGENTA);      // (readable: the look's own face, normal case, a size up — Chad picked it from the design review, 1.0.568) lit.setSingleLine(true); lit.setEllipsize(TextUtils.TruncateAt.END);
             lit.setLetterSpacing(.04f); lit.setIncludeFontPadding(false); lit.setShadowLayer(h.px(.5f), 0, 0, 0xB307050F);
             lit.setMaxWidth(h.px(CW * 1.6f));
             addView(lit, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
@@ -1292,7 +1292,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         if (it == null) { lit.setVisibility(INVISIBLE); return; }
         String what = ts != null && ts.length() == 2 ? (ts.optJSONObject(0).optString("name") + " v " + ts.optJSONObject(1).optString("name")) : it.optString("name", it.optString("title"));
         if (what.trim().isEmpty()) { lit.setVisibility(INVISIBLE); return; }
-        lit.setText("> " + what.toUpperCase(java.util.Locale.US) + (ts != null && !"post".equals(it.optString("state")) ? "  //  [OK] watch" : ""));
+        lit.setText("\u203A " + what + (ts != null && !"post".equals(it.optString("state")) ? "  //  [OK] watch" : ""));
         lit.setTranslationX(under.left); lit.setTranslationY(under.bottom + .5f * R);
         lit.setVisibility(VISIBLE);
     }

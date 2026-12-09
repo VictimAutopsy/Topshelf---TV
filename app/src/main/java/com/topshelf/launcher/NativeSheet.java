@@ -626,7 +626,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             l.setSingleLine(true); l.setEllipsize(TextUtils.TruncateAt.END);
             v.addView(l, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
             TextView val = h.text(h.fMed, sec ? 1.05f : pane ? 1.5f : 1.35f, Ui.WHITE_60);
-            if (GlassPanel.neon() && pane && !sec) { val.setTypeface(h.fMono); val.setAllCaps(true); val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.3f * R); }      // (Neon Grid: values in the terminal's face, capitals)
+            if (GlassPanel.neon() && pane && !sec) { val.setTypeface(h.fMed); val.setAllCaps(false); val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.35f * R); }      // (readable: the look's own face, normal case, a size up — Chad picked it from the design review, 1.0.568)
             val.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             /* a value may take up to 62% of its row (it was held to a narrow column made for the small sheet: on the
                full-screen Settings long values were cut off with half the row empty beside them) */
@@ -720,7 +720,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 l = h.text(h.fReg, 1.8f, Color.WHITE); l.setMaxLines(2); l.setEllipsize(TextUtils.TruncateAt.END);
                 v.addView(l, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
                 val = h.text(h.fReg, 1.65f, Ui.WHITE_60);
-                if (GlassPanel.neon()) { val.setTypeface(h.fMono); val.setAllCaps(true); val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.35f * R); }      // (Neon Grid: values in the terminal's face, capitals)
+                if (GlassPanel.neon()) { val.setTypeface(h.fMed); val.setAllCaps(false); val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.4f * R); }      // (readable: the look's own face, normal case, a size up — Chad picked it from the design review, 1.0.568)
                 val.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
                 val.setMaxLines(2); val.setEllipsize(TextUtils.TruncateAt.END); val.setMaxWidth(Math.round(pw * .46f));
                 LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); vl.leftMargin = h.px(1.5f);

@@ -113,10 +113,7 @@ final class AppsPage extends FrameLayout {
         left.addView(count, cl);
         if (GlassPanel.neon()) {      // (Neon Grid: the terminal line beside the count, and the scan bar over the page)
             tag.setTypeface(h.fDisp);
-            TextView pr = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
-            pr.setText(NeonHome.prompt("~/apps", "ls --all"));
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.leftMargin = h.px(2.4f);
-            left.addView(pr, pl);
+            // (no terminal line beside the count since 1.0.568: prompts stay on Home, Sports and Settings)
             scan = new NeonHome.ScanBar(getContext());
         }
         fore.addView(left, h.at(MX, 3.2f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));

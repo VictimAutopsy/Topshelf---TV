@@ -164,12 +164,9 @@ final class NeonHome {
 
     /** a row's heading: its name in capitals, then its folder small, in mono and cyan */
     static CharSequence heading(String title, String folder, android.graphics.Typeface mono) {
-        String a = title.toUpperCase(java.util.Locale.US), b = "   " + folder + "/" + slug(title);
-        SpannableString sp = new SpannableString(a + b);
-        sp.setSpan(new FaceSpan(mono), a.length(), a.length() + b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sp.setSpan(new android.text.style.RelativeSizeSpan(.62f), a.length(), a.length() + b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sp.setSpan(new ForegroundColorSpan(0xB319E6FF), a.length(), a.length() + b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return sp;
+        // (the folder path after the name is gone: it said what the heading already says — Chad picked it from the
+        // design review, 1.0.568)
+        return title.toUpperCase(java.util.Locale.US);
     }
 
     /** the terminal line with a block cursor after it (on or off, for the blink) */

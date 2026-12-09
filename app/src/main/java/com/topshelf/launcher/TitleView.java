@@ -1601,7 +1601,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 if (!key.equals(neonHeroKey)) {
                     neonHeroKey = key;
                     TextPaint sp = new TextPaint(small); sp.setTypeface(h.fMono); sp.setTextSize(1.4f * R);
-                    CharSequence pr = NeonHome.shortPrompt(series ? "~/shows" : "~/movies", "open " + NeonHome.slug(item.optString("name")), false);
+                    CharSequence pr = "";      // (the terminal line above the name went in 1.0.568: prompts stay on Home, Sports and Settings)
                     neonHeroPl = android.text.StaticLayout.Builder.obtain(pr, 0, pr.length(), sp, Math.round(cw(80))).setMaxLines(1).build();
                     TextPaint bg2 = new TextPaint(big); bg2.setTypeface(h.fDisp); bg2.setTextSize(4.4f * R); bg2.setColor(Color.WHITE); bg2.setShadowLayer(1.6f * R, 0, 0, 0x8CFF2E97); bg2.setLetterSpacing(.03f);
                     String t = item.optString("name").toUpperCase(Locale.US);
@@ -1834,7 +1834,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 float tx = 7.3f * R + big.measureText(u) + 1.4f * R;
                 big.setLetterSpacing(0);
                 tc.setTextSize(1.15f * R); tc.setColor(0xB319E6FF); tc.setTextAlign(Paint.Align.LEFT);
-                c.drawText((series ? "~/shows/" : "~/movies/") + NeonHome.slug(t), tx, y + 1.9f * R, tc);
+                // (no folder path after the heading since 1.0.568)
                 tc.setTextAlign(Paint.Align.CENTER);
                 return;
             }
@@ -2469,9 +2469,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .06f * R)); p.setColor(nn() ? 0x8019E6FF : Ui.WHITE_12); box(c, rf, 1.3f * R, p); p.setStyle(Paint.Style.FILL);
             if (nn()) {      // Neon Grid: the panel's magenta tab and its terminal line
                 p.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(px0, py0 + 1.2f * R, px0 + .32f * R, py1 - .4f * R, p);
-                ts.setTextSize(1.15f * R); ts.setColor(0xB319E6FF); ts.setLetterSpacing(0);
-                c.drawText("~/streams $ ls --best-first", px0 + .4f * R, py0 - .9f * R, ts);
-                ts.setLetterSpacing(.1f);
+                // (no terminal line over the panel since 1.0.568: the prompts stay on Home, Sports and Settings only)
             }
             float ix0 = px0 + 1.4f * R, ix1 = px1 - 1.4f * R;
             // addon chips

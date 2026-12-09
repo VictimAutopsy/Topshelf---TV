@@ -273,10 +273,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         if (GlassPanel.neon()) {      // Neon Grid: the name in the display face, a magenta dot, the terminal line beside it
             label.setTypeface(h.fDisp); label.setText("LIVE TV"); label.setLetterSpacing(.1f); label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.4f * R);
             dd.setColor(GlassPanel.NEON_MAGENTA);
-            TextView pr = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
-            pr.setText(NeonHome.shortPrompt("~/live", "tune --guide", false));
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.leftMargin = h.px(2f);
-            lab.addView(pr, pl);
+            // (no terminal line since 1.0.568: prompts stay on Home, Sports and Settings)
         }
         // the tab's name shaded in its colour, like Movies and TV Shows
         label.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {

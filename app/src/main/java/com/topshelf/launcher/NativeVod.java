@@ -313,7 +313,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         label.setLetterSpacing(-.02f);
         label.setShadowLayer(.8f * R, 0, .1f * R, Ui.BLACK_45);
         (free ? head : this).addView(label, h.at(PAD, 2.5f + h.TOP, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        if (GlassPanel.neon() && !free) {      // (Neon Grid on the TV: the terminal line under the page's name)
+        if (false) {      // (Neon Grid's terminal line beside the page's name: gone since 1.0.568, prompts stay on Home, Sports and Settings)
             neonPrompt = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
             neonPrompt.setSingleLine(true);
             neonPrompt.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
@@ -1000,8 +1000,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             // underneath), so it never runs into the next card's name. Under a poster: one line tight under the
             // poster (it used to run into the next row's heading or off the screen), a size smaller before it's cut.
             neonLitBox = new LinearLayout(getContext()); neonLitBox.setOrientation(LinearLayout.VERTICAL);
-            neonLit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA);
-            neonLitSub = h.text(h.fMono, Ui.TEXT_S, 0xCCFF2E97);
+            neonLit = h.text(h.fSemi, Ui.TEXT_M, GlassPanel.NEON_MAGENTA);      // (readable: the look's own face, normal case, a size up — Chad picked it from the design review, 1.0.568)
+            neonLitSub = h.text(h.fMed, Ui.TEXT_S, 0xCCFF2E97);
             for (TextView t : new TextView[] { neonLit, neonLitSub }) {
                 t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setLetterSpacing(.04f);
                 t.setIncludeFontPadding(false); t.setShadowLayer(h.px(.5f), 0, 0, 0xB307050F);
@@ -1015,18 +1015,18 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p.getLayoutParams();
             float s = focusScale(p.row), lift = h.px(p.ch) * (s - 1) / 2f;
             boolean wideCap = p.capTitle != null;
-            String name = "> " + p.name.getText().toString().toUpperCase(Locale.US);
-            String sub = wideCap && p.capSub != null ? p.capSub.getText().toString().toUpperCase(Locale.US) : "";
+            String name = "\u203A " + p.name.getText().toString();
+            String sub = wideCap && p.capSub != null ? p.capSub.getText().toString() : "";
             int w;
             FrameLayout.LayoutParams ll;
             if (wideCap) {
                 w = h.px(p.cw);
-                neonLit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.TEXT_M * R);
+                neonLit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.TEXT_L * R);
                 ll = new FrameLayout.LayoutParams(w, LayoutParams.WRAP_CONTENT);
                 ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + h.px(1.1f) + lift);      // (where the caption is, lifted with the card)
             } else {
                 w = Math.round(h.px(p.cw + pitch(p.row)));      // (a poster's name may run on under the next poster: nothing else is there)
-                float size = Ui.TEXT_S * R;
+                float size = Ui.TEXT_M * R;
                 Paint mp = new Paint(neonLit.getPaint()); mp.setTextSize(size);
                 float tw = mp.measureText(name);
                 if (tw > w) size = Math.max(Ui.TEXT_XS * R, size * w / tw);

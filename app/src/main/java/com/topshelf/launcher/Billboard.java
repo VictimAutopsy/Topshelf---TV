@@ -102,6 +102,7 @@ final class Billboard extends FrameLayout {
     // while a trailer plays and the remote rests: only the title and the loading bar, moved down (Chad, 1.0.556)
     private View shadeL, shadeB;
     private boolean quiet;
+    private static final float PROMPT_A = .55f;
     private android.animation.ObjectAnimator infoDown;
     private long keyAt;
 
@@ -175,8 +176,9 @@ final class Billboard extends FrameLayout {
         info = new LinearLayout(getContext());
         info.setOrientation(LinearLayout.VERTICAL);
         if (neon) {
-            prompt = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
+            prompt = h.text(h.fMono, Ui.TEXT_S, Color.WHITE);
             prompt.setSingleLine(true);
+            prompt.setAlpha(PROMPT_A);      // (quieter: the title carries Home — Chad picked it from the design review, 1.0.568)
             prompt.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.bottomMargin = h.px(1.2f);
             info.addView(prompt, pl);
@@ -199,7 +201,7 @@ final class Billboard extends FrameLayout {
         }
         eyebrow.addView(tag);
         if (neon) {
-            kindTag = h.text(h.fMono, Ui.TEXT_M, GlassPanel.NEON_CYAN);
+            kindTag = h.text(h.fMono, Ui.TEXT_S, Ui.WHITE_50);      // (quieter, 1.0.568)
             kindTag.setSingleLine(true);
             LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); kl.leftMargin = h.px(1.1f);
             eyebrow.addView(kindTag, kl);
@@ -264,14 +266,14 @@ final class Billboard extends FrameLayout {
         if (neon) {      // the rotation as a log (see drawLog)
             logBox = new LinearLayout(getContext()); logBox.setOrientation(LinearLayout.VERTICAL);
             LinearLayout l1 = new LinearLayout(getContext()); l1.setGravity(Gravity.CENTER_VERTICAL);
-            logLine1 = h.text(h.fMono, Ui.TEXT_M, Color.WHITE); logLine1.setSingleLine(true);
+            logLine1 = h.text(h.fSemi, Ui.TEXT_L, Color.WHITE); logLine1.setSingleLine(true);
             logLine1.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
             l1.addView(logLine1);
             logMeter = new Bar(); logMeter.segs = 10;
             LinearLayout.LayoutParams ml2 = new LinearLayout.LayoutParams(h.px(9.5f), Math.max(4, h.px(.62f))); ml2.leftMargin = h.px(2.4f);
             l1.addView(logMeter, ml2);
             logBox.addView(l1);
-            logLine2 = h.text(h.fMono, Ui.TEXT_S, Ui.WHITE_60); logLine2.setSingleLine(true); logLine2.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            logLine2 = h.text(h.fMed, Ui.TEXT_M, Ui.WHITE_60); logLine2.setSingleLine(true); logLine2.setEllipsize(android.text.TextUtils.TruncateAt.END);
             logLine2.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
             LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(h.px(80), LayoutParams.WRAP_CONTENT); l2.topMargin = h.px(.5f); l2.leftMargin = h.px(1.3f);
             logBox.addView(logLine2, l2);
@@ -584,7 +586,7 @@ final class Billboard extends FrameLayout {
     private void drawLog() {
         if (logBox == null || deck.isEmpty() || cur < 0) return;
         Slide s = deck.get(cur);
-        logLine1.setText(String.format(Locale.US, "> %02d  ", cur + 1) + s.title.toUpperCase(Locale.US));
+        logLine1.setText(String.format(Locale.US, "\u203A %02d  ", cur + 1) + s.title);      // (readable: the look's own face, normal case, a size up — Chad picked it from the design review, 1.0.568)
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
         for (int k = 1; k < Math.min(deck.size(), 6); k++) {
             int i = (cur + k) % deck.size();
@@ -593,7 +595,7 @@ final class Billboard extends FrameLayout {
             // (each one by its name, short — the kind alone, "MOVIE // TV SHOW", said little)
             String nm = o.title.isEmpty() ? o.strip : o.title;
             if (nm.length() > 22) nm = nm.substring(0, 21).trim() + "…";
-            b.append(String.format(Locale.US, "%02d ", i + 1)).append(nm.toUpperCase(Locale.US));
+            b.append(String.format(Locale.US, "%02d ", i + 1)).append(nm);
             if (o.live) {
                 int st = b.length();
                 b.append("  ● LIVE").append(o.score.isEmpty() ? "" : " " + o.score);
@@ -774,7 +776,7 @@ final class Billboard extends FrameLayout {
         quiet = on;
         float a = on ? 0f : 1f; long d = on ? 900 : Ui.MOVE;
         for (View v : new View[] { prompt, eyebrow, scoreRow, meta, desc, buttons, hint, logLine1, logLine2 })
-            if (v != null) { v.animate().cancel(); v.animate().alpha(a).setDuration(d).start(); }
+            if (v != null) { v.animate().cancel(); v.animate().alpha(v == prompt && !on ? PROMPT_A : a).setDuration(d).start(); }
         for (TextView t : barLabels) { t.animate().cancel(); t.animate().alpha(a).setDuration(d).start(); }
         if (shadeL != null) { shadeL.animate().cancel(); shadeL.animate().alpha(on ? .3f : 1f).setDuration(d).start(); }
         if (shadeB != null) { shadeB.animate().cancel(); shadeB.animate().alpha(on ? .7f : 1f).setDuration(d).start(); }
