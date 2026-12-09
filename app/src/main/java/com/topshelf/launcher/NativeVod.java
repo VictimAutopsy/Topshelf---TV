@@ -680,6 +680,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             // On Air: the row's name as a lower-third label: capitals beside a red tab
             android.graphics.drawable.ColorDrawable tabD = new android.graphics.drawable.ColorDrawable(GlassPanel.airColor);
             tabD.setBounds(0, 0, h.px(.42f), h.px(1.7f));
+            if (GlassPanel.neon()) tabD.setBounds(0, 0, h.px(1.4f), h.px(.3f));      // (Neon Grid: a short magenta dash, as on the sketch)
             x.titleV.setCompoundDrawables(tabD, null, null, null);
             x.titleV.setCompoundDrawablePadding(h.px(.7f));
             x.titleV.setGravity(Gravity.CENTER_VERTICAL);
@@ -1482,9 +1483,11 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         private String madeFor;
         @Override public void draw(Canvas c) {
             boolean mv = type.equals("movie");
-            if (!type.equals(madeFor)) {
-                madeFor = type;
+            String key = type + (GlassPanel.neon() ? ":neon" : "");
+            if (!key.equals(madeFor)) {
+                madeFor = key;
                 int base = mv ? 0x0A0502 : 0x040814, end = mv ? 0x080402 : 0x03060E;
+                if (GlassPanel.neon()) { base = 0x0C0620; end = 0x07050F; }      // (Neon Grid: the shade is violet-black)
                 g1.setShader(new LinearGradient(0, 0, W, 0, new int[] { a(base, .88f), a(base, .55f), a(base, .05f), a(base, .05f) }, new float[] { 0, .38f, .7f, 1 }, Shader.TileMode.CLAMP));
                 g2.setShader(new LinearGradient(0, 0, 0, H, new int[] { a(base, .4f), a(base, 0), a(base, .3f), a(end, .94f), a(end, .94f) }, new float[] { 0, .2f, .46f, .72f, 1 }, Shader.TileMode.CLAMP));
             }

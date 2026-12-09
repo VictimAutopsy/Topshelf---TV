@@ -515,6 +515,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
     boolean editingNow() { return editing >= 0; }
 
     void show() {
+        if (GlassPanel.neon() && !phn) h.shotLater("full-settings", null);
         if (shown) return;
         shown = true;
         setVisibility(VISIBLE);

@@ -374,7 +374,7 @@ final class Billboard extends FrameLayout {
         removeCallbacks(ticker);
         if (!on && typer != null) typer.finish();
         if (livePulse != null) { if (on) livePulse.start(); else { livePulse.cancel(); chip.setAlpha(1f); } }
-        if (on && neon && !shotSent) { shotSent = true; postDelayed(neonShot, 6000); }
+        if (on && neon && !shotSent) { shotSent = true; postDelayed(neonShot, 6000); h.shotLater("full-home", "home"); }
         if (!on) removeCallbacks(neonShot);
         if (!on && push != null) push.cancel();          // (the slow push-in doesn't run behind other screens)
         if (!on) { stopTrailer(); if (trailer != null) { trailer.release(); trailer = null; } }     // (frees its video decoder for the screen you went to)

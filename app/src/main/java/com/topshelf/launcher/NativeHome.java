@@ -699,6 +699,8 @@ final class NativeHome extends FrameLayout {
         GradientDrawable d = new GradientDrawable() {
             // always fully round at the ends, whatever the height
             @Override protected void onBoundsChange(android.graphics.Rect b) { super.onBoundsChange(b); setCornerRadius(b.height() / 2f); }
+            // (Neon Grid: two corners cut instead)
+            @Override public void draw(Canvas c) { if (GlassPanel.neon()) neonCut(c, getBounds(), getColor() == null ? 0 : getColor().getDefaultColor(), 0); else super.draw(c); }
         };
         d.setCornerRadius(2.4f * R);
         d.setColor(color);
@@ -800,6 +802,14 @@ final class NativeHome extends FrameLayout {
     }
 
     /** a tab's (or a round button's) look in the newer bar styles: a fill, a focus ring, an underline */
+    private static final Paint neonP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Path neonPath = new android.graphics.Path();
+    /** Neon Grid: a tab or a button with two corners cut, filled, and (ring > 0) a cyan outline */
+    static void neonCut(Canvas c, android.graphics.Rect b, int fill, float ring) {
+        float k = Math.min(b.height() * .3f, .8f * GlassPanel.rem);
+        if ((fill >>> 24) != 0) { neonP.setStyle(Paint.Style.FILL); neonP.setColor(fill); GlassPanel.Chamfer.shape(neonPath, b.left, b.top, b.right, b.bottom, k); c.drawPath(neonPath, neonP); }
+        if (ring > 0) { neonP.setStyle(Paint.Style.STROKE); neonP.setStrokeWidth(ring); neonP.setColor(GlassPanel.NEON_CYAN); float o = ring / 2; GlassPanel.Chamfer.shape(neonPath, b.left + o, b.top + o, b.right - o, b.bottom - o, k); c.drawPath(neonPath, neonP); }
+    }
     static final class TabBg extends android.graphics.drawable.Drawable {
         int fill, ring, line;
         float rad = -1, ringW, lineW, lineH, lineGap;
@@ -808,6 +818,11 @@ final class NativeHome extends FrameLayout {
         void set(int f, int rg, int l) { if (f != fill || rg != ring || l != line) { fill = f; ring = rg; line = l; invalidateSelf(); } }
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
+            if (GlassPanel.neon()) {      // (Neon Grid: cut, the ring cyan, the line under the tab you're in magenta)
+                neonCut(c, b, fill, (ring >>> 24) != 0 ? ringW : 0);
+                if ((line >>> 24) != 0) { p.setStyle(Paint.Style.FILL); p.setColor(GlassPanel.NEON_MAGENTA); float cx = b.exactCenterX(), y = b.bottom - lineGap; c.drawRect(cx - lineW / 2f, y - lineH, cx + lineW / 2f, y, p); }
+                return;
+            }
             float rr = rad < 0 ? b.height() / 2f : Math.min(rad, b.height() / 2f);
             if ((fill >>> 24) != 0) { p.setStyle(Paint.Style.FILL); p.setColor(fill); r.set(b); c.drawRoundRect(r, rr, rr, p); }
             if ((ring >>> 24) != 0) {
@@ -842,7 +857,7 @@ final class NativeHome extends FrameLayout {
             b.setImageDrawable(ic);
             b.setPadding(px(.95f), px(.95f), px(.95f), px(.95f));
             if (styled) { TabBg tb = new TabBg(); tb.ringW = Math.max(2f, .2f * R); b.setBackground(tb); }
-            else { GradientDrawable bg = new GradientDrawable(); bg.setShape(GradientDrawable.OVAL); bg.setColor(Color.TRANSPARENT); b.setBackground(bg); }
+            else { GradientDrawable bg = new GradientDrawable() { @Override public void draw(Canvas c) { if (GlassPanel.neon()) neonCut(c, getBounds(), getColor() == null ? 0 : getColor().getDefaultColor(), 0); else super.draw(c); } }; bg.setShape(GradientDrawable.OVAL); bg.setColor(Color.TRANSPARENT); b.setBackground(bg); }      // (Neon Grid: cut, not round)
             if (fl) ic.setColor(Color.WHITE);
             b.setTag(ic);
             boolean thumb = phone && portrait;
@@ -1426,7 +1441,9 @@ final class NativeHome extends FrameLayout {
             if (i < TAB_IDS.length) {
                 TextView t = (TextView) v;
                 boolean active = TAB_IDS[i].equals(tab);
-                if (fl) { bg.set(sel ? Ui.WHITE_25 : 0, 0, active ? Color.WHITE : 0); t.setTextColor(sel || active ? Color.WHITE : Ui.WHITE_75); }
+                if (GlassPanel.neon()) { t.setAllCaps(true); t.setLetterSpacing(.12f); }
+                if (GlassPanel.neon() && !fl) { bg.set(sel ? GlassPanel.selFill() : active ? 0x4019E6FF : 0, 0, 0); t.setTextColor(sel ? Color.WHITE : active ? GlassPanel.NEON_CYAN : Ui.WHITE_75); }
+                else if (fl) { bg.set(sel ? Ui.WHITE_25 : 0, 0, active ? Color.WHITE : 0); t.setTextColor(sel || active ? Color.WHITE : Ui.WHITE_75); }
                 else if (st) { bg.set(sel ? GlassPanel.selFill() : active ? Ui.WHITE_20 : 0, 0, 0); t.setTextColor(sel ? GlassPanel.selText() : active ? Color.WHITE : Ui.WHITE_75); }
                 else { bg.set(active ? Ui.WHITE_20 : 0, sel ? GlassPanel.selFill() : 0, 0); t.setTextColor(sel || active ? Color.WHITE : Ui.WHITE_75); }
             } else {
@@ -1467,6 +1484,7 @@ final class NativeHome extends FrameLayout {
                     t.setTextColor(active || sel ? Color.WHITE : Ui.WHITE_60);
                     continue;
                 }
+                if (GlassPanel.neon()) { on = 0x4019E6FF; onText = GlassPanel.NEON_CYAN; t.setAllCaps(true); t.setLetterSpacing(.12f); }      // (Neon Grid: the tab you're in cyan, capitals)
                 t.setBackground(pill(sel ? GlassPanel.selFill() : active ? on : Color.TRANSPARENT));
                 t.setTextColor(sel ? GlassPanel.selText() : active ? onText : Ui.WHITE_75);
                 t.setScaleX(1f); t.setScaleY(1f);
@@ -2095,6 +2113,17 @@ final class NativeHome extends FrameLayout {
         drawTop();
         updateBars();
         if (!was.equals(id)) NeonHome.glitch(this, R);      // (Neon Grid: the glitch cut between tabs)
+        if (GlassPanel.neon()) shotLater("full-" + id, id);
+    }
+    /* Neon Grid: one half-size picture of the whole screen (bars and all) per version and screen, sent with the
+       reports, so the look can be checked against the sketches off the TV (video isn't in it) */
+    void shotLater(final String name, final String onTab) {
+        postDelayed(new Runnable() { @Override public void run() {
+            if (onTab != null && !onTab.equals(tab)) return;
+            View root = act.getWindow().getDecorView();
+            if (root.getWidth() <= 0) return;
+            try { Bitmap b = Bitmap.createBitmap(root.getWidth() / 2, root.getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(0xFF07050F); c.scale(.5f, .5f); root.draw(c); bridge.reportPic("neon-" + name, b); } catch (Throwable ignored) { }
+        } }, 7000);
     }
 
     /* On Movies & TV Shows the glass of the bars shows a blurred copy of the title's backdrop (the

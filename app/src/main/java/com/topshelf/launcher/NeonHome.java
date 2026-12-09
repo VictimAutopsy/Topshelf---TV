@@ -90,8 +90,7 @@ final class NeonHome {
             boolean cursor = blinks < 99 && (shown < text.length() || blinks % 2 == 0);
             if (cursor) {
                 int at = Math.min(shown, text.length());
-                sp.setSpan(new BackgroundColorSpan(GlassPanel.NEON_CYAN), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sp.setSpan(new ForegroundColorSpan(Color.TRANSPARENT), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new Cursor(), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             v.setText(sp);
         }
@@ -127,7 +126,7 @@ final class NeonHome {
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(base);
         int at = b.length();
         b.append(" ");
-        if (on) b.setSpan(new BackgroundColorSpan(GlassPanel.NEON_CYAN), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (on) b.setSpan(new Cursor(), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return b;
     }
 
@@ -201,7 +200,7 @@ final class NeonHome {
         b.setSpan(new ForegroundColorSpan(0xCCEAF6FF), path.length(), path.length() + 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         b.setSpan(new ForegroundColorSpan(GlassPanel.NEON_CYAN), path.length() + 3, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int at = b.length(); b.append(" ");
-        if (cursor) b.setSpan(new BackgroundColorSpan(GlassPanel.NEON_CYAN), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (cursor) b.setSpan(new Cursor(), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return b;
     }
 
@@ -230,5 +229,21 @@ final class NeonHome {
             b.append('[').append(part.substring(0, d).toUpperCase(java.util.Locale.US)).append("] ").append(part.substring(d + 3).toLowerCase(java.util.Locale.US));
         }
         return b.toString();
+    }
+
+    /* The block cursor: as wide as the letter it stands on (so nothing moves), but only a letter's height and a
+       little narrower than a wide letter, cyan with a soft glow (a full-height block looked like a slab on titles). */
+    static final class Cursor extends android.text.style.ReplacementSpan {
+        @Override public int getSize(Paint p, CharSequence t, int s, int e, Paint.FontMetricsInt fm) {
+            if (fm != null) p.getFontMetricsInt(fm);
+            return Math.round(p.measureText(t, s, e));
+        }
+        @Override public void draw(Canvas c, CharSequence t, int s, int e, float x, int top, int y, int bottom, Paint p) {
+            float w = p.measureText(t, s, e), ts = p.getTextSize(), bw = Math.min(Math.max(w, ts * .3f), ts * .55f);
+            int col = p.getColor(); Paint.Style st = p.getStyle();
+            p.setStyle(Paint.Style.FILL); p.setColor(GlassPanel.NEON_CYAN);
+            c.drawRect(x + ts * .04f, y - ts * .74f, x + ts * .04f + bw, y + ts * .04f, p);
+            p.setColor(col); p.setStyle(st);
+        }
     }
 }

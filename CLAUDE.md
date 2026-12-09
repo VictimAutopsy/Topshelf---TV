@@ -170,6 +170,11 @@ Quick compile check without building:
   hairlines, a bar down your teams' cards, the side ahead in cyan, `[● LIVE]`, the lit plate under the card; alerts,
   Settings' surfaces and section names, app tiles (lock-on / hairline) and loading shapes too. Not done on purpose:
   scanlines and the clock readouts over Home (trailers; the bar has the clock).
+  1.0.520: the top bar's tabs and buttons cut, not round (`NativeHome.neonCut` in `pill`/`TabBg`/the round buttons;
+  the tab you're in cyan, capitals), panes' grounds cut to their wire (`GlassPanel.PanelFill`), a letter-sized cursor
+  (`NeonHome.Cursor`), dash row headings, a violet shade over Movies & TV backdrops; `NativeHome.shotLater` sends a
+  half-size picture of the whole screen per screen and version (`shots/…-neon-full-<tab>.png`) — check those
+  against the sketches.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

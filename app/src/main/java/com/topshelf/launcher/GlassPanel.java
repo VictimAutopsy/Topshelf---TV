@@ -328,6 +328,7 @@ final class GlassPanel extends FrameLayout {
         if (look.equals("spot")) return new Pool();
         if (look.equals("ink")) return new Print(radius);
         int c = look.equals("shelf") ? 0xF7151217 : neon() ? NEON_PANEL : airLike() ? 0xF00B0B0D : (inkColor & 0x00FFFFFF) | 0xF5000000;
+        if (neon()) return new PanelFill(c);      // (Neon Grid: the pane cut to the same shape as its wire)
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(c); g.setCornerRadius(radius);
         return g;
@@ -424,6 +425,17 @@ final class GlassPanel extends FrameLayout {
     }
     /** Neon Grid: a pane's thin cyan wire round its edge (the top-left and bottom-right corners cut) and a magenta
         tab down its left side */
+    /** Neon Grid: a pane's ground, cut to the same two corners as its Wire */
+    static final class PanelFill extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        PanelFill(int color) { p.setColor(color); }
+        @Override protected void onBoundsChange(android.graphics.Rect b) { Chamfer.shape(path, b.left, b.top, b.right, b.bottom, Math.min(b.height() * .2f, 1.2f * rem)); }
+        @Override public void draw(Canvas c) { c.drawPath(path, p); }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
     static final class Wire extends Drawable {
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), tab = new Paint();
         private final android.graphics.Path path = new android.graphics.Path();
