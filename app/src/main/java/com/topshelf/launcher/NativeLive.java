@@ -3527,6 +3527,46 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             ringP.setStyle(Paint.Style.STROKE); ringP.setStrokeWidth(Math.max(2, .14f * R)); ringP.setColor(Ui.WHITE_85);
             raiseP.setColor(0xFF34333D);
             setLayerType(LAYER_TYPE_NONE, null);
+            if (neon) {      // Neon Grid: times in mono, the show you're on magenta, the live marks magenta
+                tSmall.setTypeface(h.fMono); tSlot.setTypeface(h.fMono); tNum.setTypeface(h.fMono);
+                raiseP.setColor(GlassPanel.NEON_MAGENTA);
+                nowP.setColor(GlassPanel.NEON_MAGENTA); barP.setColor(GlassPanel.NEON_MAGENTA);
+                ringP.setColor(GlassPanel.NEON_CYAN); ringP.setStrokeWidth(Math.max(2f, .2f * R)); ringP.setStrokeCap(Paint.Cap.SQUARE);
+                wireP.setStyle(Paint.Style.STROKE); wireP.setStrokeWidth(Math.max(1f, .07f * R));
+                nowLine.setColor(GlassPanel.NEON_CYAN); nowLine.setStrokeWidth(Math.max(2f, .12f * R));
+            }
+        }
+        /* Neon Grid (the cyberpunk look): tiles with two corners cut and a cyan hairline, the show you're on lit
+           magenta with cyan brackets, a cyan line down the guide at the time now. The layout is the same. */
+        private final boolean neon = GlassPanel.neon();
+        private final Paint wireP = new Paint(Paint.ANTI_ALIAS_FLAG), nowLine = new Paint();
+        private final Path cutP = new Path();
+        private long nowMin = -1; private String nowLabel = "";
+        /** the time now for the chip, worked out once a minute (not every frame) */
+        private String nowTime(long now) { long m = now / 60000L; if (m != nowMin) { nowMin = m; nowLabel = fmt(now); } return nowLabel; }
+        /** a tile: rounded, or in Neon Grid with two corners cut */
+        private void tile(Canvas c, RectF r, float rad, Paint p) {
+            if (!neon) { c.drawRoundRect(r, rad, rad, p); return; }
+            GlassPanel.Chamfer.shape(cutP, r.left, r.top, r.right, r.bottom, Math.min(r.height() * .3f, .8f * R));
+            c.drawPath(cutP, p);
+        }
+        /** Neon Grid: the tile's cyan hairline (brighter for a show that's on) */
+        private void wire(Canvas c, RectF r, int alpha) {
+            wireP.setColor(GlassPanel.NEON_CYAN); wireP.setAlpha(alpha);
+            float o = wireP.getStrokeWidth() / 2;
+            GlassPanel.Chamfer.shape(cutP, r.left + o, r.top + o, r.right - o, r.bottom - o, Math.min(r.height() * .3f, .8f * R));
+            c.drawPath(cutP, wireP);
+        }
+        /** Neon Grid: the lock-on brackets at a tile's corners */
+        private void brackets(Canvas c, RectF r, float a) {
+            float arm = Math.min(r.width(), r.height()) * .28f, in = ringP.getStrokeWidth() / 2;
+            float l = r.left + in, t = r.top + in, rr = r.right - in, b = r.bottom - in;
+            ringP.setAlpha(Math.round(255 * a));
+            c.drawLine(l, t, l + arm, t, ringP); c.drawLine(l, t, l, t + arm, ringP);
+            c.drawLine(rr, t, rr - arm, t, ringP); c.drawLine(rr, t, rr, t + arm, ringP);
+            c.drawLine(l, b, l + arm, b, ringP); c.drawLine(l, b, l, b - arm, ringP);
+            c.drawLine(rr, b, rr - arm, b, ringP); c.drawLine(rr, b, rr, b - arm, ringP);
+            ringP.setAlpha(255);
         }
 
         float totalW() { return HOURS * PER_HOUR * R; }
@@ -3535,7 +3575,15 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         @Override public void invalidate() { super.invalidate(); if (nowView != null) { nowView.invalidate(); if (chips != null) chips.invalidate(); } }
         @Override public void setVisibility(int v) { if (nowList) { if (nowView != null) nowView.setVisibility(v); super.setVisibility(INVISIBLE); } else super.setVisibility(v); }
 
+        private boolean shotAsked;
         void build() {
+            if (neon && !shotAsked && !h.phone) {      // (one half-size picture of the guide per version, to check the look off the TV)
+                shotAsked = true;
+                postDelayed(new Runnable() { @Override public void run() {
+                    if (!isShown() || getWidth() <= 0) { shotAsked = false; return; }
+                    try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c); h.bridge.reportPic("neon-guide", b); } catch (Throwable ignored) { }
+                } }, 6000);
+            }
             if (nowView != null) nowView.build();
             if (getWidth() == 0) { post(new Runnable() { @Override public void run() { if (getWidth() > 0) build(); } }); return; }
             names.clear();
@@ -3662,6 +3710,10 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 }
                 if (endT - gapFrom > 60000L) gap(c, y, gapFrom, endT, leftT, now);
             }
+            if (neon) {      // the time now, a cyan line down the guide
+                float lx = chw + (now - base) * perMs - sx;
+                if (lx >= chw && lx <= w) c.drawLine(lx, head, lx, hh, nowLine);
+            }
             drawPendingFocus(c);
             c.restore();
             // channel names (pinned)
@@ -3671,8 +3723,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 Ch ch = list.get(i);
                 float y = head + i * rowPx - sy;
                 boolean cur = i == row, on = playing != null && playing.u.equals(ch.u);
-                if (cur) { fill.setColor(Ui.WHITE_12); rf.set(-2 * R, y, chw - .6f * R, y + cellH); c.drawRoundRect(rf, 1.2f * R, 1.2f * R, fill); }
-                tNum.setColor(on ? 0xFFFF8A80 : Ui.WHITE_60); tName.setColor(on ? 0xFFFF8A80 : Color.WHITE);
+                if (cur) { fill.setColor(neon ? 0x2E19E6FF : Ui.WHITE_12); rf.set(-2 * R, y, chw - .6f * R, y + cellH); tile(c, rf, 1.2f * R, fill); if (neon) { fill.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(0, y, .42f * R, y + cellH, fill); } }
+                int onC = neon ? NeonHome.PINK_USER : 0xFFFF8A80;
+                tNum.setColor(on ? onC : Ui.WHITE_60); tName.setColor(on ? onC : Color.WHITE);
                 float cx = padL + .9f * R, cy = y + cellH / 2f;
                 String num = chNum(ch);
                 // the whole number (long ones shrink a little to fit rather than losing digits)
@@ -3718,8 +3771,8 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             c.save(); c.clipRect(chw, 0, w, head);
             tmpDate.setTime(now); String today = fDay.format(tmpDate);
             // where the NOW chip goes (times it would cover aren't drawn; no half-cut times at the left edge)
-            tNow.setTypeface(h.fSemi); tNow.setTextSize(.9f * R);
-            float chipW = tNow.measureText("NOW") + 1.6f * R, chipX = chw + (now - base) * perMs - sx;
+            tNow.setTypeface(neon ? h.fMono : h.fSemi); tNow.setTextSize(.9f * R);
+            float chipW = tNow.measureText(neon ? nowTime(now) : "NOW") + 1.6f * R, chipX = chw + (now - base) * perMs - sx;
             boolean chip = chipX >= chw - 4 * R && chipX <= w;
             chipX = Math.max(chipX, chw + chipW / 2 + .6f * R);
             for (long s = base; s < endT; s += SLOT) {
@@ -3732,20 +3785,22 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             }
             float nx = chw + (now - base) * perMs - sx;
             if (nx >= chw - 4 * R && nx <= w) {
-                tNow.setTypeface(h.fSemi); tNow.setTextSize(.9f * R); tNow.setColor(Color.WHITE); tNow.setTextAlign(Paint.Align.CENTER);
-                float tw = tNow.measureText("NOW"), pw = tw + 1.6f * R, ph = 1.6f * R, py = .45f * R;
+                tNow.setTypeface(neon ? h.fMono : h.fSemi); tNow.setTextSize(.9f * R); tNow.setColor(Color.WHITE); tNow.setTextAlign(Paint.Align.CENTER);
+                String nowLab = neon ? nowTime(now) : "NOW";      // (Neon Grid: the time itself on the chip)
+                float tw = tNow.measureText(nowLab), pw = tw + 1.6f * R, ph = 1.6f * R, py = .45f * R;
                 nx = Math.max(nx, chw + pw / 2 + .6f * R);     // near the left edge it stays whole, pinned at the edge
                 rf.set(nx - pw / 2, py, nx + pw / 2, py + ph);
-                nowGlow.draw(c, rf, 0, 1f); c.drawRoundRect(rf, ph / 2, ph / 2, nowP);
-                c.drawText("NOW", nx, py + ph / 2 + tNow.getTextSize() * .36f, tNow);
+                nowGlow.draw(c, rf, 0, 1f);
+                if (neon) c.drawRect(rf, nowP); else c.drawRoundRect(rf, ph / 2, ph / 2, nowP);
+                c.drawText(nowLab, nx, py + ph / 2 + tNow.getTextSize() * .36f, tNow);
             }
             c.restore();
             // the category button in the corner
             String cn = cat < cats.size() ? cats.get(cat).name : "";
             float bw = Math.min(20.8f * R, tCat.measureText(cn) + 3.6f * R), by = (head - 2.3f * R) / 2;
-            fill.setColor(0x38FF453A);
+            fill.setColor(neon ? 0x40FF2E97 : 0x38FF453A);
             c.save(); c.translate(padL, 0);
-            rf.set(0, by, bw, by + 2.3f * R); c.drawRoundRect(rf, 1.2f * R, 1.2f * R, fill);
+            rf.set(0, by, bw, by + 2.3f * R); tile(c, rf, 1.2f * R, fill);
             tCat.setColor(Color.WHITE);
             ln.setColor(tCat.getColor()); ln.setStrokeWidth(.2f * R); ln.setStrokeCap(Paint.Cap.ROUND);
             float ix = .75f * R, iy = by + 2.3f * R / 2;
@@ -3768,10 +3823,12 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             tTag.setTypeface(h.fSemi); tTag.setTextSize(.78f * R); tTag.setLetterSpacing(.05f);
             float tw = tTag.measureText("GAME"), pw = tw + 1.1f * R, ph = 1.35f * R;
             rf.set(x, cy - ph / 2, x + pw, cy + ph / 2);
-            if (on) { tagP.setStyle(Paint.Style.FILL); tagP.setColor(0xFF1A5FD0); tTag.setColor(Color.WHITE); }
-            else { float sw = Math.max(1.5f, .1f * R); tagP.setStyle(Paint.Style.STROKE); tagP.setStrokeWidth(sw); tagP.setColor(0xFF8CC2FF); tTag.setColor(0xFF8CC2FF); rf.inset(sw / 2, sw / 2); }
+            if (neon) { tTag.setTypeface(h.fDisp); tTag.setTextSize(.66f * R); tTag.setLetterSpacing(.14f); tw = tTag.measureText("GAME"); pw = tw + 1.1f * R; rf.set(x, cy - ph / 2, x + pw, cy + ph / 2); }
+            int tagOn = neon ? GlassPanel.NEON_CYAN : 0xFF1A5FD0, tagOff = neon ? GlassPanel.NEON_CYAN : 0xFF8CC2FF;
+            if (on) { tagP.setStyle(Paint.Style.FILL); tagP.setColor(tagOn); tTag.setColor(neon ? 0xFF05060C : Color.WHITE); }
+            else { float sw = Math.max(1.5f, .1f * R); tagP.setStyle(Paint.Style.STROKE); tagP.setStrokeWidth(sw); tagP.setColor(tagOff); tTag.setColor(tagOff); rf.inset(sw / 2, sw / 2); }
             tagP.setAlpha(alpha); tTag.setAlpha(alpha);
-            c.drawRoundRect(rf, .5f * R, .5f * R, tagP);
+            if (neon) c.drawRect(rf, tagP); else c.drawRoundRect(rf, .5f * R, .5f * R, tagP);
             c.drawText("GAME", x + (pw - tw) / 2, cy + tTag.getTextSize() * .36f, tTag);
             return pw + .55f * R;
         }
@@ -3862,18 +3919,25 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 rf.set(x0 - grow, y - swell, x1 + grow, y + cellH + swell);
                 raiseSh.draw(c, rf, (.2f + .7f * lift) * R, .3f + .7f * lift);
                 float cr = r;
-                c.drawRoundRect(rf, cr, cr, raiseP);
-                if (state == 2) liveBar(c, x0, x1, y, s, e, now);
-                float o = ringP.getStrokeWidth() / 2;
-                rf.inset(o, o); c.drawRoundRect(rf, Math.max(0, cr - o), Math.max(0, cr - o), ringP); rf.inset(-o, -o);
+                tile(c, rf, cr, raiseP);
+                if (neon) {
+                    if (state == 2) { barP.setColor(Color.WHITE); liveBar(c, x0, x1, y, s, e, now); barP.setColor(GlassPanel.NEON_MAGENTA); }
+                    brackets(c, rf, lift);
+                } else {
+                    if (state == 2) liveBar(c, x0, x1, y, s, e, now);
+                    float o = ringP.getStrokeWidth() / 2;
+                    rf.inset(o, o); c.drawRoundRect(rf, Math.max(0, cr - o), Math.max(0, cr - o), ringP); rf.inset(-o, -o);
+                }
                 x0 -= grow; x1 += grow;
             } else if (state == 2) {
-                fill.setColor(Ui.WHITE_12);
-                c.drawRoundRect(rf, r, r, fill);
+                fill.setColor(neon ? 0xF0261246 : Ui.WHITE_12);
+                tile(c, rf, r, fill);
+                if (neon) wire(c, rf, 120);
                 liveBar(c, x0, x1, y, s, e, now);
             } else {
-                fill.setColor(state == 3 ? 0x09FFFFFF : 0x0FFFFFFF);
-                c.drawRoundRect(rf, r, r, fill);
+                fill.setColor(neon ? (state == 3 ? 0x80170C30 : 0xD9170C30) : state == 3 ? 0x09FFFFFF : 0x0FFFFFFF);
+                tile(c, rf, r, fill);
+                if (neon && state != 3) wire(c, rf, 41);
             }
             float wRem = (x1 - x0) / R;
             SportsData.Ev game = null;
@@ -3886,7 +3950,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             float tx = x0 + 1f * R + shift, avail = x1 - tx - 1f * R;
             if (avail <= R) return;
             tTitle.setColor(Color.WHITE); tTitle.setAlpha(f ? 255 : alpha);
-            tSmall.setColor(f ? 0xD9FFD9D6 : Ui.WHITE_60); if (!f && state == 0) tSmall.setAlpha(77);
+            tSmall.setColor(f ? (neon ? Ui.WHITE_85 : 0xD9FFD9D6) : Ui.WHITE_60); if (!f && state == 0) tSmall.setAlpha(77);
             c.save(); c.clipRect(x0, y, x1, y + cellH);
             float ty = y + .75f * R + tTitle.getTextSize();
             float bx = tx;
@@ -3895,7 +3959,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             boolean onNow = game != null && state == 2 && game.state.equals("in");
             if (game != null) bx += gameTag(c, bx, ty - tTitle.getTextSize() * .36f, onNow, f ? 255 : alpha);
             if (wRem > 4) {
-                c.drawText(fit(title, tTitle, Math.max(1, x1 - bx - 1f * R)), bx, ty, tTitle);
+                c.drawText(fit(neon && f ? "> " + title : title, tTitle, Math.max(1, x1 - bx - 1f * R)), bx, ty, tTitle);
                 // a game that's on (or just over while its show still is): the score where the times were
                 String sc = game != null && state == 2 ? score(game) : "";
                 if (!sc.isEmpty()) { sub = sc; tSmall.setTypeface(h.fMed); tSmall.setColor(Color.WHITE); }

@@ -147,8 +147,9 @@ Quick compile check without building:
   with lock-on, rotation as a numbered log with segmented meters; Home's clock is the readout; it sends one
   half-size picture of itself per version as `shots/…-neon-home.png`); 3 Movies & TV Shows (1.0.510: row headings with
   their folder in mono cyan (`NeonHome.heading`), the lit magenta name under the card you're on (`NativeVod.placeLit`;
-  not wide cards or tiles), Top 10 numbers in mono, a blinking terminal line under the page's name on the TV); 4 Live TV (layout unchanged: cut cells, magenta raised cell with lock-on, cyan
-  GAME tag, now-line with a time chip); 5 Sports (prompt, hex badges, segmented win meter, lock-on cards); 6 the rest
+  not wide cards or tiles), Top 10 numbers in mono, a blinking terminal line under the page's name on the TV); 4 Live TV (1.0.512, layout unchanged: in `GuideView`
+  `tile`/`wire`/`brackets` — cut tiles with a cyan hairline, the show you're on magenta with cyan brackets, cyan GAME
+  tag, a cyan now-line with the time on the chip, mono times); 5 Sports (prompt, hex badges, segmented win meter, lock-on cards); 6 the rest
   (Settings, Search, All apps, alerts, player pop-ups, dialogs) plus glitch cut on tab change and Motion Full / Calm.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
