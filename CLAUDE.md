@@ -179,6 +179,14 @@ Quick compile check without building:
   brackets round the two cut corners, used by `LockOn`, `SportsLook.ring` and the guide; app tiles cut
   (`TileView.card`), All apps' order chips and headings, Settings' values in mono capitals, the Live preview's frame
   also while nothing plays.
+  1.0.524 (Chad: the guide "doesn't look anything like the design"; Settings "still carries On Air"): Live TV on the
+  TV takes the sketch's layout in Neon Grid — the preview at the top LEFT (`pvLeft`, `PV_L`; it grows from its left
+  side: `NativePlayer.pvPivotLeft`), what's on beside it at the right with LIVE TV above, a plain violet-black ground
+  with a magenta glow (no backdrop picture), no row highlight (only ">206" in pink), logos on dark plates, all shows the
+  same dark tile with a cyan hairline and no progress bars. This overrides "layout unchanged" above for Neon Grid
+  only; the other looks keep the old layout. Settings in Neon Grid: every setting its own cut box
+  (`NeonHome.RowBox`), the one you're on magenta-outlined on a magenta tint (no slanted On Air bar), the section's
+  name cyan in the display face, choices as boxes with the chosen one filled magenta, dashes for group headings.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

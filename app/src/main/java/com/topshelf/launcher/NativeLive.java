@@ -130,7 +130,11 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     private final FrameLayout fs;                 // full-screen layer (banner, channel list, info)
     private Tune pvTune, fsTune;
     /** the preview's place: top right, flush with the screen's right edge */
-    private LayoutParams pvLp() { int w = h.px(BIG_W), hh = h.px(BIG_H); LayoutParams l = new LayoutParams(w, hh); l.leftMargin = W - w; l.topMargin = h.px(PV_TOP); return l; }
+    private LayoutParams pvLp() { int w = h.px(BIG_W), hh = h.px(BIG_H); LayoutParams l = new LayoutParams(w, hh); l.leftMargin = pvLeft ? h.px(PV_L) : W - w; l.topMargin = h.px(PV_TOP); return l; }
+    /* Neon Grid on the TV (Chad: the guide should look like the sketch): the preview at the top left with what's on
+       beside it on the right; it grows and shrinks from its top left corner's side instead of the right's */
+    private final boolean pvLeft;
+    private static final float PV_L = 5f;
     /* How big the preview is: 0 = its usual size under the top bars, 1 = grown into their space while they're away. */
     private float grow; private ValueAnimator growAnim; private final RectF pvRect = new RectF();
     void barsHidden(boolean hidden) {
@@ -147,6 +151,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     /** the preview's box right now (screen px) */
     private RectF pvBox() {
         float w = (PV_W + (BIG_W - PV_W) * grow) * R, hh = w * 9 / 16f, b = (PV_TOP + BIG_H) * R;
+        if (pvLeft) { pvRect.set(PV_L * R, b - hh, PV_L * R + w, b); return pvRect; }
         pvRect.set(W - w, b - hh, W, b);
         return pvRect;
     }
@@ -154,7 +159,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         float s = (PV_W + (BIG_W - PV_W) * grow) / BIG_W;
         for (View v : new View[] { idle, pv }) {
             if (v == null) continue;
-            v.setPivotX(h.px(BIG_W)); v.setPivotY(h.px(BIG_H)); v.setScaleX(s); v.setScaleY(s);
+            v.setPivotX(pvLeft ? 0 : h.px(BIG_W)); v.setPivotY(h.px(BIG_H)); v.setScaleX(s); v.setScaleY(s);
         }
         bg.invalidate();
         if (growing()) { NativePlayer np = h.act.nativePlayer(); if (np != null) try { np.setPvScale(s); } catch (Throwable ignored) { } }
@@ -238,6 +243,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         super(host.getContext());
         h = host; R = host.R; W = host.W; H = host.H; SW = host.SW; SH = host.SH;
         nowList = h.phone && h.portrait;
+        pvLeft = GlassPanel.neon() && !h.portrait;
         if (h.portrait) { PV_TOP = h.TOP; PV_W = BIG_W = SW; PV_H = BIG_H = SW * 9 / 16f; PV_Y = 0; GUIDE_X = GP_X; GUIDE_Y = PV_TOP + BIG_H + (nowList ? 15.2f : 15.5f); }
         GUIDE_H = SH - GUIDE_Y - h.BOT;               // (runs to the bottom edge, like the rows on the other tabs)
         setClipChildren(false);
@@ -259,7 +265,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         label.setLetterSpacing(-.02f);
         label.setShadowLayer(.8f * R, 0, .1f * R, Ui.BLACK_45);
         lab.addView(label);
-        addView(lab, h.at(5, 2.5f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        addView(lab, h.at(pvLeft ? PV_L + BIG_W + 3f : 5, 2.5f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         if (h.portrait) lab.setVisibility(GONE);
         if (GlassPanel.neon()) {      // Neon Grid: the name in the display face, a magenta dot, the terminal line beside it
             label.setTypeface(h.fDisp); label.setText("LIVE TV"); label.setLetterSpacing(.1f); label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.4f * R);
@@ -317,6 +323,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         if (nowList) { hl2.height = 0; hl2.topMargin = 0; }
         info.addView(iHint, hl2);
         if (h.portrait) addView(info, h.at(nowList ? 1.6f : 3, PV_TOP + BIG_H + 1.2f, h.px(SW - (nowList ? 3.2f : 6)), h.px(nowList ? 9.3f : 14f)));       // (the list: the show's words and hints are cut off, the chips come next)
+        else if (pvLeft) addView(info, h.at(PV_L + BIG_W + 3f, 8.4f, h.px(SW - PV_L - BIG_W - 3f - 4f), h.px(17.4f)));      // (Neon Grid: beside the preview, on the right)
         else addView(info, h.at(5, 9.4f, h.px(Math.min(80, SW - BIG_W - 5 - 1f)), h.px(16.4f)));
 
         // the guide grid
@@ -2034,11 +2041,12 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             float k = h.act.renderScale();
             if (full && !covered) np.layout("fs", 0, 0, 0, 0, 0, 0);
             else if (pvMode) {
+                np.pvPivotLeft = pvLeft;
                 /* While it grows or shrinks (under half a second) the picture is laid out at its grown size and
                    scaled; at rest it sits at its exact size, unscaled (a scaled video plane at rest seemed to
                    upset how the TV puts the screen together: shifted or mirrored pictures, black boxes). */
                 if (growing()) {
-                    int w = h.px(BIG_W), x = W - w, y = h.px(PV_TOP), hh = h.px(BIG_H);
+                    int w = h.px(BIG_W), x = pvLeft ? h.px(PV_L) : W - w, y = h.px(PV_TOP), hh = h.px(BIG_H);
                     np.layout("pv", Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(hh * k), 0, 0);
                     np.setPvScale((PV_W + (BIG_W - PV_W) * grow) / BIG_W);
                 } else {
@@ -3475,6 +3483,20 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         BgView(android.content.Context c) { super(c); }
         void setHole(boolean on) { if (on != hole) { hole = on; invalidate(); } }
         @Override protected void onDraw(Canvas c) {
+            if (pvLeft) {      // Neon Grid: the plain violet-black ground of the sketch, a soft magenta glow at the top right, the preview's frame
+                if (glowSh == null) glowSh = new RadialGradient(W * .85f, 0, W * .5f, 0x33FF2E97, 0x00FF2E97, Shader.TileMode.CLAMP);
+                RectF r = pvBox();
+                if (!hole) { c.drawColor(0xFF07050F); fp.setShader(glowSh); c.drawRect(0, 0, W, H, fp); fp.setShader(null); }
+                else {
+                    int x = (int) Math.floor(r.left), y = (int) Math.floor(r.top), x1 = (int) Math.ceil(r.right), y1 = (int) Math.ceil(r.bottom);
+                    vp.setColor(0xFF07050F);
+                    c.drawRect(0, 0, W, y, vp); c.drawRect(0, y1, W, H, vp); c.drawRect(0, y, x, y1, vp); c.drawRect(x1, y, W, y1, vp);
+                    fp.setShader(glowSh); c.save(); c.clipRect(x1, 0, W, y1); c.drawRect(0, 0, W, H, fp); c.restore(); fp.setShader(null);
+                }
+                if (!full) neonFrame(c, r);
+                if (hole && playing != null) liveTag(c, r);
+                return;
+            }
             if (bgBmp == null) { c.drawColor(0xFF070609); return; }
             if (!hole) { c.drawBitmap(bgBmp, 0, 0, null); if (GlassPanel.neon() && !h.portrait && !full) neonFrame(c, pvBox()); return; }
             RectF r = pvBox();
@@ -3494,13 +3516,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             }
             if (GlassPanel.neon() && !h.portrait) {      // Neon Grid: a crisp cut frame round the preview, and [● LIVE] on it while a channel plays
                 neonFrame(c, r);
-                if (playing != null) {
-                    wt.setTypeface(h.fMono); wt.setTextSize(.95f * R); wt.setColor(Color.WHITE);
-                    String t = "[● LIVE]"; float tw = wt.measureText(t), tx = r.left + 1.2f * R, ty = r.top + 1.1f * R;
-                    wp.setStyle(Paint.Style.FILL); wp.setColor(GlassPanel.NEON_MAGENTA);
-                    c.drawRect(tx, ty, tx + tw + 1.2f * R, ty + 1.7f * R, wp);
-                    c.drawText(t, tx + .6f * R, ty + 1.2f * R, wt);
-                }
+                if (playing != null) liveTag(c, r);
                 return;
             }
             if (!h.portrait) edge(c, x, y, x + 11 * R * k, y1, eL);
@@ -3510,6 +3526,15 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         private int ex = -1, ey = -1, ex1 = -1, ey1 = -1;
         private Shader eL, eB, eT;
         private final Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint wt = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Path wpath = new Path();
+        private Shader glowSh; private final Paint vp = new Paint();
+        /** Neon Grid: [● LIVE] on the preview's top left while a channel plays in it */
+        private void liveTag(Canvas c, RectF r) {
+            wt.setTypeface(h.fMono); wt.setTextSize(.95f * R); wt.setColor(Color.WHITE);
+            String t = "[● LIVE]"; float tw = wt.measureText(t), tx = r.left + 1.2f * R, ty = r.top + 1.1f * R;
+            wp.setStyle(Paint.Style.FILL); wp.setColor(GlassPanel.NEON_MAGENTA);
+            c.drawRect(tx, ty, tx + tw + 1.2f * R, ty + 1.7f * R, wp);
+            c.drawText(t, tx + .6f * R, ty + 1.2f * R, wt);
+        }
         /** Neon Grid: the preview's cut cyan frame (with a channel playing or not) */
         private void neonFrame(Canvas c, RectF r) {
             wp.setStyle(Paint.Style.STROKE); wp.setStrokeWidth(Math.max(1.5f, .12f * R)); wp.setColor(0xB319E6FF);
@@ -3757,7 +3782,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 Ch ch = list.get(i);
                 float y = head + i * rowPx - sy;
                 boolean cur = i == row, on = playing != null && playing.u.equals(ch.u);
-                if (cur) { fill.setColor(neon ? 0x1419E6FF : Ui.WHITE_12); rf.set(-2 * R, y, chw - .6f * R, y + cellH); tile(c, rf, 1.2f * R, fill); if (neon) { fill.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(0, y, .42f * R, y + cellH, fill); } }
+                if (cur && !neon) { fill.setColor(Ui.WHITE_12); rf.set(-2 * R, y, chw - .6f * R, y + cellH); c.drawRoundRect(rf, 1.2f * R, 1.2f * R, fill); }      // (Neon Grid: only ">206" in pink marks it, as on the sketch)
                 int onC = neon ? NeonHome.PINK_USER : 0xFFFF8A80;
                 tNum.setColor(on ? onC : Ui.WHITE_60); tName.setColor(on ? onC : Color.WHITE);
                 float cx = padL + .9f * R, cy = y + cellH / 2f;
@@ -3771,6 +3796,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 if (neon && cur) { tNum.setColor(NeonHome.PINK_USER); num = ">" + num; }      // (Neon Grid: the row you're on, ">206" in pink)
                 if (!nameOnly) c.drawText(num, cx + 2.6f * R, cy + .32f * R, tNum);
                 float lx = cx + 3.3f * R;
+                if (neon && !nameOnly) { fill.setColor(0xFF161026); rf.set(lx - .25f * R, cy - 1.5f * R, lx + 3.65f * R, cy + 1.5f * R); c.drawRect(rf, fill); }      // (Neon Grid: each logo on a small dark plate)
                 if (lg != null) {
                     float bw = 3.4f * R, bh = 2.5f * R, s = Math.min(bw / lg.getWidth(), bh / lg.getHeight());
                     float dw = lg.getWidth() * s, dh = lg.getHeight() * s;
@@ -3966,10 +3992,10 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 }
                 x0 -= grow; x1 += grow;
             } else if (state == 2) {
-                fill.setColor(neon ? 0xF0261246 : Ui.WHITE_12);
+                fill.setColor(neon ? 0xEB170C30 : Ui.WHITE_12);
                 tile(c, rf, r, fill);
-                if (neon) wire(c, rf, 120);
-                liveBar(c, x0, x1, y, s, e, now);
+                if (neon) wire(c, rf, 72);
+                else liveBar(c, x0, x1, y, s, e, now);      // (Neon Grid: no bars, the cyan line marks the time, as on the sketch)
             } else {
                 fill.setColor(neon ? (state == 3 ? 0x80170C30 : 0xD9170C30) : state == 3 ? 0x09FFFFFF : 0x0FFFFFFF);
                 tile(c, rf, r, fill);

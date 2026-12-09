@@ -246,4 +246,20 @@ final class NeonHome {
             p.setColor(col); p.setStyle(st);
         }
     }
+
+    /** Neon Grid's row (Settings, choices): its own cut box with a hairline, a little space above and below so rows
+        read as separate boxes, as on the sketch; filled and outlined in magenta for the one you're on */
+    static final class RowBox extends android.graphics.drawable.Drawable {
+        private final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG), o = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        RowBox(int fill, int outline) { f.setColor(fill); o.setStyle(Paint.Style.STROKE); o.setStrokeWidth(Math.max(1f, .09f * GlassPanel.rem)); o.setColor(outline); }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            float g = .22f * GlassPanel.rem, s = o.getStrokeWidth() / 2;
+            GlassPanel.Chamfer.shape(path, b.left + s, b.top + g, b.right - s, b.bottom - g, Math.min((b.height() - 2 * g) * .3f, .7f * GlassPanel.rem));
+        }
+        @Override public void draw(Canvas c) { if ((f.getColor() >>> 24) != 0) c.drawPath(path, f); if ((o.getColor() >>> 24) != 0) c.drawPath(path, o); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
 }

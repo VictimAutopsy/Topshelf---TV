@@ -318,11 +318,13 @@ final class NativePlayer implements Player.Listener {
        scaled from its box's bottom-right corner, so its surface is never resized while it moves. */
     private float pvScale = 1f;
     void setPvScale(float s) { if (s == pvScale) return; pvScale = s; applyScale(); }
+    /** Neon Grid: Live TV's preview sits at the left, so it grows from its left side */
+    boolean pvPivotLeft;
     private void applyScale() {
         if (sv == null || zoomAnim != null) return;
         float s = "pv".equals(mode) ? pvScale : 1f;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) sv.getLayoutParams();
-        sv.setPivotX(bx + bw - lp.leftMargin); sv.setPivotY(by + bh - lp.topMargin);
+        sv.setPivotX(pvPivotLeft ? bx - lp.leftMargin : bx + bw - lp.leftMargin); sv.setPivotY(by + bh - lp.topMargin);
         if (sv.getScaleX() != s) { sv.setScaleX(s); sv.setScaleY(s); }
     }
 

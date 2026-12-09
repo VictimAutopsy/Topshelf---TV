@@ -147,6 +147,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         title = h.text(pane && air ? SportsLook.heavy() : phn ? SportsLook.cond() : h.fSemi, pane && air ? 3.6f : phn ? 3f : 2.6f, Color.WHITE);
         title.setSingleLine(true); title.setEllipsize(TextUtils.TruncateAt.END);
         if (pane && air) { title.setAllCaps(true); title.setLetterSpacing(.03f); } else title.setLetterSpacing(-.02f);       // (after "one line", which undoes capitals)
+        if (pane && GlassPanel.neon()) { title.setTypeface(h.fDisp); title.setTextColor(GlassPanel.NEON_CYAN); title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.8f * R); title.setLetterSpacing(.12f); title.setShadowLayer(1.2f * R, 0, 0, 0x5919E6FF); }      // (Neon Grid: the section's name cyan, in the display face)
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); tl.topMargin = h.px(.4f);
         head.addView(title, tl);
         about = h.text(h.fReg, Ui.TEXT_XL, Ui.WHITE_60); about.setSingleLine(true); about.setEllipsize(TextUtils.TruncateAt.END);
@@ -399,7 +400,8 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             boolean on = i == chSel, set = i == chCur;
             LinearLayout row = new LinearLayout(getContext()); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(h.px(4.5f));
             row.setPadding(h.px(1.4f), 0, h.px(air ? 2.2f : 1.4f), 0);
-            if (!on) row.setBackground(new RowBg(0, line, Math.max(1, h.px(.1f))));
+            if (GlassPanel.neon()) row.setBackground(on ? new NeonHome.RowBox(GlassPanel.NEON_MAGENTA, 0) : new NeonHome.RowBox(0x99120A26, 0x5919E6FF));      // (Neon Grid: boxes, the one you're on filled magenta)
+            else if (!on) row.setBackground(new RowBg(0, line, Math.max(1, h.px(.1f))));
             else if (air) row.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
             else { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); row.setBackground(g); }
             View mark = new View(getContext());
@@ -480,8 +482,11 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             if (!on) v.setBackground(null);
             else if (focusLeft) {
                 // choosing a section: the look's highlight
-                if (air) v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
+                if (GlassPanel.neon()) v.setBackground(new NeonHome.RowBox(0x40FF2E97, GlassPanel.NEON_MAGENTA));      // (Neon Grid: a magenta box, not On Air's slanted bar)
+                else if (air) v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
                 else { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); v.setBackground(g); }
+            } else if (GlassPanel.neon()) {
+                v.setBackground(new NeonHome.RowBox(0x1FFF2E97, 0x99FF2E97));
             } else {
                 // inside it: a quiet plate with the highlight's colour down its edge
                 GradientDrawable plate = new GradientDrawable(); plate.setColor(air ? (GlassPanel.neon() ? 0xFF1A1034 : 0xFF17171B) : Ui.WHITE_12);
@@ -598,7 +603,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 if (pane) {
                     // (the same tick the rows of posters have beside their names)
                     View tick = new View(getContext()); tick.setBackgroundColor(GlassPanel.selFill());
-                    LinearLayout.LayoutParams tkl = new LinearLayout.LayoutParams(h.px(.4f), h.px(1.3f)); tkl.rightMargin = h.px(.9f);
+                    LinearLayout.LayoutParams tkl = GlassPanel.neon() ? new LinearLayout.LayoutParams(h.px(1.2f), h.px(.26f)) : new LinearLayout.LayoutParams(h.px(.4f), h.px(1.3f)); tkl.rightMargin = h.px(.9f);      // (Neon Grid: a dash)
                     v.addView(tick, tkl);
                 }
                 TextView l = h.text(pane && air ? SportsLook.cond() : h.fSemi, pane ? Ui.TEXT_M : Ui.TEXT_S, pane ? Ui.WHITE_75 : Ui.WHITE_60);
@@ -770,6 +775,13 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             if (data.optJSONObject(i) != null && data.optJSONObject(i).optBoolean("head")) { fill(i); return; }
             boolean on = i == sel && !(pane && focusLeft);
             int st = GlassPanel.selText(), dim = (st & 0x00FFFFFF) | Ui.BLACK_60;
+            if (GlassPanel.neon() && pane) {      // Neon Grid: each setting its own cut box; the one you're on outlined magenta on a magenta tint
+                r.v.setBackground(on ? new NeonHome.RowBox(0x40FF2E97, GlassPanel.NEON_MAGENTA) : new NeonHome.RowBox(0xE6150C2C, 0x3319E6FF));
+                r.label.setTextColor(Color.WHITE); r.value.setTextColor(on ? GlassPanel.NEON_CYAN : Ui.WHITE_60); r.chev.setTextColor(on ? GlassPanel.NEON_CYAN : Ui.WHITE_60);
+                r.v.setScaleX(1f); r.v.setScaleY(1f);
+                fill(i);
+                return;
+            }
             if (on && GlassPanel.airLike()) r.v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
             else if (on) { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); r.v.setBackground(g); }
             else if (pane) r.v.setBackground(new RowBg(air ? (GlassPanel.neon() ? 0xFF150C2C : 0xFF141418) : Ui.WHITE_7, firstInCard(i) ? 0 : air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_7, Math.max(1, h.px(.1f))));
