@@ -705,6 +705,11 @@ final class StandingsView extends View {
             r.logo = lg != null && lg.length() > 0 ? lg.optJSONObject(0).optString("href") : "";
             JSONArray stats = e.optJSONArray("stats");
             for (Col c : all) if (!c.keys[0].startsWith("#")) r.s.put(c.label, stat(stats, c.keys));
+            if (sport.equals("hockey")) {
+                // ESPN's hockey "differential" is goals a game (+0.6); the season's goal difference is goals for less against
+                double gf = num(stats, "pointsFor", "goalsFor"), ga = num(stats, "pointsAgainst", "goalsAgainst");
+                if (!Double.isNaN(gf) && !Double.isNaN(ga)) { long d = Math.round(gf - ga); r.s.put("DIFF", (d > 0 ? "+" : "") + d); }
+            }
             r.w = z(num(stats, "wins")); r.l = z(num(stats, "losses")); r.tie = z(num(stats, "ties"));
             r.pts = pts ? z(num(stats, "points")) : 0; r.pct = num(stats, "winPercent"); r.seed = z(num(stats, "playoffSeed")); r.rank = z(num(stats, "rank"));
             String cl = stat(stats, new String[] { "clincher" }).trim().toLowerCase(Locale.US);
@@ -735,7 +740,7 @@ final class StandingsView extends View {
                 c.add(new Col("GP", 3.2f, 1, "gamesPlayed", "GP")); c.add(new Col("W", 3f, 1, "wins", "W")); c.add(new Col("L", 3f, 1, "losses", "L"));
                 c.add(new Col("OTL", 3.4f, 1, "otLosses", "overtimeLosses", "OTLosses", "OTL")); c.add(new Col("PTS", 3.8f, 1, "points", "PTS"));
                 c.add(new Col("HOME", 5.8f, 4, "home", "Home")); c.add(new Col("AWAY", 5.8f, 4, "road", "away", "Road"));
-                c.add(new Col("L10", 5.8f, 2, "lasttengames", "Last Ten Games", "L10")); c.add(new Col("DIFF", 8f, 2, "differential", "pointDifferential", "DIFF"));
+                c.add(new Col("L10", 5.8f, 2, "lasttengames", "Last Ten Games", "L10")); c.add(new Col("DIFF", 8f, 2, "pointDifferential", "differential", "DIFF"));
                 c.add(new Col("STRK", 3.8f, 3, "streak", "STRK"));
                 break;
             case "soccer":

@@ -151,7 +151,7 @@ Quick compile check without building:
   `tile`/`wire`/`brackets` — cut tiles with a cyan hairline, the show you're on magenta with cyan brackets, cyan GAME
   tag, a cyan now-line with the time on the chip, mono times); 5 Sports (1.0.514: `SportsLook.look()` swaps
   the ground/cards/edges, GOLD→cyan and LIVE→magenta for Neon Grid (those colours are no longer final: classes copy them
-  per instance), `ring` draws cyan brackets, Standings' playoff rail and up/down bars cyan/magenta (1.0.538; every look: hockey's L10 comes as "6-3-1, 13 PTS" and is cut to the record, and a figure too long for its column is drawn a size smaller, 1.0.548), `ctrl` and the scoreboard are cut, `badge` is a white hexagon with a cyan
+  per instance), `ring` draws cyan brackets, Standings' playoff rail and up/down bars cyan/magenta (1.0.538; every look: hockey's L10 comes as "6-3-1, 13 PTS" and is cut to the record, and a figure too long for its column is drawn a size smaller, 1.0.548; hockey's DIFF is goals for less against, ESPN's "differential" being per game, 1.0.550), `ctrl` and the scoreboard are cut, `badge` is a white hexagon with a cyan
   edge behind logos, the win chance is ten segments, `~/sports $` before the tabs); 6 the rest
   (1.0.516: Settings › Home › Neon motion, Full / Calm, `S.neonMotion` → `GlassPanel.calm`; Full has the glitch cut on
   changing tab (`NeonHome.glitch`: five thin bands, three jumps, then removed), the rolling scan bar on Sports and All
