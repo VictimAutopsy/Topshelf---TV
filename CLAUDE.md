@@ -300,6 +300,15 @@ Quick compile check without building:
   through one shared pool (`Feeds.POOL`) and are kept on disk (`files/tmdb-imdb.json`); service rows count flatrate,
   free and with-ads; Cinemeta rows ask for more pages ("&skip=N") up to about 100 (`Feeds.morePages`); Trakt's weekly
   and anticipated lists 60. A row that still comes back under 25 logs "vod: a short row · type · name · count".
+- Service pages and View all (1.0.586, Chad picked them): on Movies & TV Shows a streaming service's Browse tile opens that
+  service's own page (`sub` = "svc:<n>", `buildService`: New on… (TV: New episodes — an episode airing from two weeks
+  back to a week ahead — and New shows), Popular on… (the tab's own row), Top rated on…, and its genres, all TMDB
+  discover); the last card of any poster or wide row from a list (not Continue watching, My List, Coming up, Top 10,
+  tiles, Claude's picks) is "View all" (`withMore`), which opens every title in that row seven across (`sub` = "all",
+  `gridRows`; rows `grid`: down keeps the column, the ends carry on to the next/previous row) and loads more as you near
+  the end (`gridMore` → `Feeds.more`: TMDB 3 pages at a time, Trakt the next page, Cinemeta/addons "skip"). Back goes
+  back a page (`subStack`, `leaveSub`), to the row and card you came from. Without a TMDB key a service tile still
+  jumps to its row.
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.

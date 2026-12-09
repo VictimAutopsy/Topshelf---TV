@@ -57,9 +57,8 @@ final class Feeds {
             if (all == null || all.length() < 10) return body;
             java.util.Set<String> ids = new java.util.HashSet<>();
             for (int i = 0; i < all.length(); i++) { JSONObject m = all.optJSONObject(i); if (m != null) ids.add(m.optString("id")); }
-            String base = url.substring(0, url.length() - 5);
             for (int pg = 0; pg < 3 && all.length() < 100; pg++) {
-                String u = base + (base.lastIndexOf('/') < base.lastIndexOf('=') ? "&" : "/") + "skip=" + all.length() + ".json";
+                String u = skipUrl(url, all.length());
                 byte[] d = HomeImages.http(u, null);
                 JSONArray more = d == null ? null : new JSONObject(new String(d, StandardCharsets.UTF_8)).optJSONArray("metas");
                 int added = 0;
@@ -150,26 +149,67 @@ final class Feeds {
         without an IMDb id were left out some rows had a dozen (1.0.584, Chad: "I barely get any results") */
     private static final int TMDB_PAGES = 4, TMDB_MAX = 80;
 
-    private static String tmdb(NativeHome h, String path, String type) throws Exception {
+    private static String tmdb(NativeHome h, String path, String type) throws Exception { return tmdbRange(h, path, type, 1, TMDB_PAGES, null); }
+
+    /* ---- "View all" (1.0.586): the next batch of a row, past what the row itself asked for. cursor: a TMDB or Trakt
+       page number, or how many a catalog has given so far (Cinemeta's and addons' "skip"). Answers {body, next cursor
+       ("-1": no more)}, or null when this row can't go further. */
+    static boolean canPage(String url) { return url != null && !url.startsWith("ai:"); }
+    static int startCursor(String url, int have) {
+        if (url.startsWith("tmdb:")) return TMDB_PAGES + 1;
+        if (url.startsWith("trakt:")) return 2;
+        return have;
+    }
+    static String[] more(NativeHome h, String url, String type, int cursor) throws Exception {
+        if (url.startsWith("tmdb:")) {
+            int[] tot = new int[1];
+            String b = tmdbRange(h, url.substring(5), type, cursor, cursor + 2, tot);
+            if (b == null) return null;
+            int next = cursor + 3;
+            return new String[] { b, next > Math.min(tot[0], 500) ? "-1" : String.valueOf(next) };
+        }
+        if (url.startsWith("trakt:")) {
+            String p = url.substring(6);
+            String b = trakt(h, p + (p.contains("?") ? "&" : "?") + "page=" + cursor, type);
+            return b == null ? null : new String[] { b, String.valueOf(cursor + 1) };
+        }
+        if (url.startsWith("ai:") || !url.endsWith(".json")) return null;
+        byte[] d = HomeImages.http(skipUrl(url, cursor), null);
+        if (d == null) return null;
+        String body = new String(d, StandardCharsets.UTF_8);
+        JSONArray a = new JSONObject(body).optJSONArray("metas");
+        int n = a == null ? 0 : a.length();
+        return new String[] { body, n == 0 ? "-1" : String.valueOf(cursor + n) };
+    }
+    /** a catalog's link asking for what comes after the first n ("…/top/skip=100.json", "…/genre=Action&skip=50.json") */
+    private static String skipUrl(String url, int n) {
+        String base = url.substring(0, url.length() - 5);
+        return base + (base.lastIndexOf('/') < base.lastIndexOf('=') ? "&" : "/") + "skip=" + n + ".json";
+    }
+
+    /** TMDB pages from..to of a list, as one row (total[0]: how many pages TMDB has) */
+    private static String tmdbRange(NativeHome h, String path, String type, final int from, int to, int[] total) throws Exception {
         final String key = tmdbKey(h);
         if (key.isEmpty()) return null;
         // a service named in the path ({svc3}): its numbers as TMDB has them now
         java.util.regex.Matcher sm = java.util.regex.Pattern.compile("\\{svc(\\d+)\\}").matcher(path);
         if (sm.find()) path = path.substring(0, sm.start()) + java.net.URLEncoder.encode(serviceIds(h, Integer.parseInt(sm.group(1))), "UTF-8") + path.substring(sm.end());
         // the pages, side by side
-        final String[] pages = new String[TMDB_PAGES];
+        final String[] pages = new String[Math.max(1, to - from + 1)];
         final String p0 = path;
-        String first = tmdbGet(key, path + (path.contains("?") ? "&" : "?") + "page=1");
+        String first = tmdbGet(key, path + (path.contains("?") ? "&" : "?") + "page=" + from);
         if (first == null) return null;
         pages[0] = first;
-        int total = Math.min(TMDB_PAGES, Math.max(1, new JSONObject(first).optInt("total_pages", 1)));
+        int all = Math.max(1, new JSONObject(first).optInt("total_pages", 1));
+        if (total != null) total[0] = all;
+        int last = Math.min(Math.min(to, all), 500);
         java.util.concurrent.ExecutorService ex = POOL;
         {
             List<java.util.concurrent.Future<?>> fs = new ArrayList<>();
-            for (int pg = 2; pg <= total; pg++) {
+            for (int pg = from + 1; pg <= last; pg++) {
                 final int n = pg;
                 fs.add(ex.submit(new Runnable() { @Override public void run() {
-                    try { pages[n - 1] = tmdbGet(key, p0 + (p0.contains("?") ? "&" : "?") + "page=" + n); } catch (Throwable ignored) { }
+                    try { pages[n - from] = tmdbGet(key, p0 + (p0.contains("?") ? "&" : "?") + "page=" + n); } catch (Throwable ignored) { }
                 } }));
             }
             for (java.util.concurrent.Future<?> f : fs) try { f.get(); } catch (Throwable ignored) { }

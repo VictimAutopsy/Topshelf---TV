@@ -103,7 +103,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
 
     // rows
     private final class Row {
-        String id, title, url, ty; boolean mine, cw, cal, loading; String err = "";
+        String id, title, url, ty; boolean mine, cw, cal, loading, grid; String err = "";
         String kind = "poster";        // poster | wide (landscape, title under) | top (numbered) | tile (Browse)
         List<JSONObject> items;
         int col; float scroll;
@@ -112,6 +112,110 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     }
     private final List<Row> rows = new ArrayList<>();
     private int r = 0;
+
+    /* ------------------------------------------------------------------ pages within the tab (1.0.586, Chad)
+       A streaming service's tile opens that service's own page (New on…, Popular, Top rated, its genres), and the
+       "View all" card at the end of a row opens every title in it, seven across, more arriving as you go down.
+       Back returns to where you were. sub: "" the tab's rows, "svc:<n>" a service (Feeds.SERVICES), "all" View all. */
+    private String sub = "";
+    private String allTitle = "", allUrl = "", allTy;
+    private List<JSONObject> allItems;
+    private int allCursor; private boolean allLoading, allDone;
+    private final List<Object[]> subStack = new ArrayList<>();
+    private int gridN() { return Math.max(2, (int) ((h.SW - PAD) / (PW + GAP))); }
+    private String pageName() {
+        boolean mv = type.equals("movie");
+        if (sub.startsWith("svc:")) try { return Feeds.SERVICES[Integer.parseInt(sub.substring(4))][0] + (mv ? " · Movies" : " · Shows"); } catch (Exception ignored) { }
+        if (sub.equals("all")) return allTitle;
+        return home ? "TopShelf" : mv ? "Movies" : "TV Shows";
+    }
+    private void enterSub(String to, Row from, List<JSONObject> items) {
+        collapse(true);
+        subStack.add(new Object[] { sub, allTitle, allUrl, allTy, allItems, allCursor, allDone, r < rows.size() ? rows.get(r).id : "", r < rows.size() ? rows.get(r).col : 0 });
+        sub = to;
+        if (to.equals("all") && from != null) {
+            allTitle = from.title; allUrl = from.url; allTy = from.ty;
+            allItems = new ArrayList<>(); for (JSONObject m : items) if (!m.optBoolean("more")) allItems.add(m);
+            allCursor = Feeds.startCursor(allUrl, allItems.size()); allDone = !Feeds.canPage(allUrl); allLoading = false;
+        }
+        reopen("", 0);
+    }
+    private void leaveSub() {
+        collapse(true);
+        Object[] st = subStack.remove(subStack.size() - 1);
+        sub = (String) st[0]; allTitle = (String) st[1]; allUrl = (String) st[2]; allTy = (String) st[3];
+        @SuppressWarnings("unchecked") List<JSONObject> it = (List<JSONObject>) st[4];
+        allItems = it; allCursor = (Integer) st[5]; allDone = (Boolean) st[6]; allLoading = false;
+        reopen((String) st[7], (Integer) st[8]);
+    }
+    /** the rows made again for the page now shown, on the row (and card) named, else the first */
+    private void reopen(String rowId, int col) {
+        for (Row y : rows) if (y.view != null) { rowsIn.removeView(y.view); y.view = null; y.strip = null; y.posters.clear(); }
+        label.setText(pageName());
+        r = 0;
+        buildRows();
+        for (int k = 0; k < rows.size(); k++) if (rows.get(k).id.equals(rowId)) { r = k; rows.get(k).col = col; }
+        syncRows();
+        focus(false);
+    }
+    /** the row a title is in (a phone's tap) */
+    private Row rowOf(JSONObject m) { for (Row x : rows) if (x.items != null && x.items.contains(m)) return x; return null; }
+    /** a row's "View all" card at its end (not Continue watching, My List, the calendar, Top 10 or tiles) */
+    private List<JSONObject> withMore(Row x, List<JSONObject> l) {
+        if (home || x.grid || x.url == null || x.cw || x.cal || x.mine || l == null || l.size() < 8 || x.url.startsWith("ai:")) return l;
+        if (!x.kind.equals("poster") && !x.kind.equals("wide")) return l;
+        List<JSONObject> out = new ArrayList<>(l);
+        try {
+            String bk = ""; for (JSONObject m : l) if (!m.optString("background").isEmpty()) { bk = m.optString("background"); break; }
+            out.add(new JSONObject().put("more", true).put("name", "View all").put("type", x.ty != null ? x.ty : type)
+                    .put("desc", "Every title in " + x.title + ", more as you go").put("year", x.title).put("background", bk));
+        } catch (Exception ignored) { }
+        return out;
+    }
+    /** View all: its titles, gridN() to a row */
+    private void gridRows() {
+        int n = gridN(), k = 0;
+        List<JSONObject> l = allItems == null ? new ArrayList<JSONObject>() : allItems;
+        for (int i = 0; i < l.size() || i == 0; i += n) {
+            Row x = new Row(); x.id = "all-" + (k++); x.title = i == 0 ? allTitle : ""; x.kind = "poster"; x.grid = true;
+            x.items = new ArrayList<>(l.subList(i, Math.min(l.size(), i + n)));
+            rows.add(x);
+        }
+    }
+    /** View all: the next batch, added to the end */
+    private void gridMore() {
+        if (!sub.equals("all") || allLoading || allDone) return;
+        allLoading = true;
+        final String url = allUrl, pt = allTy != null ? allTy : type; final int cur0 = allCursor;
+        h.imgs.run(new Runnable() { @Override public void run() {
+            String[] got = null; List<JSONObject> add = null;
+            try { got = Feeds.more(h, url, pt, cur0); if (got != null && got[0] != null) add = parse(got[0], pt); } catch (Throwable ignored) { }
+            final String[] g = got; final List<JSONObject> a = add;
+            main().post(new Runnable() { @Override public void run() {
+                allLoading = false;
+                if (!sub.equals("all") || !url.equals(allUrl)) return;
+                java.util.Set<String> have = new java.util.HashSet<>(); for (JSONObject m : allItems) have.add(m.optString("id"));
+                List<JSONObject> fresh = new ArrayList<>();
+                if (a != null) for (JSONObject m : a) if (have.add(m.optString("id"))) { allItems.add(m); fresh.add(m); }
+                if (g == null || fresh.isEmpty() || "-1".equals(g[1])) allDone = true;
+                else try { allCursor = Integer.parseInt(g[1]); } catch (Exception e) { allDone = true; }
+                if (fresh.isEmpty()) return;
+                // fill the last row, then new ones
+                int n = gridN(); boolean redo = false; int lastAt = rows.size() - 1;
+                Row last = rows.get(lastAt);
+                for (JSONObject m : fresh) {
+                    if (last.items.size() >= n) { last = new Row(); last.id = "all-" + rows.size(); last.title = ""; last.kind = "poster"; last.grid = true; last.items = new ArrayList<>(); rows.add(last); }
+                    else if (rows.indexOf(last) == lastAt) redo = true;
+                    last.items.add(m);
+                }
+                Row old = rows.get(lastAt);
+                if (redo && old.view != null) { rowsIn.removeView(old.view); old.view = null; old.strip = null; old.posters.clear(); }
+                sizeRowsIn();
+                syncRows();
+                if (redo && r == lastAt) focus(false);
+            } });
+        } });
+    }
 
     /* ------------------------------------------------------------------ a phone: the page under your finger
        On the TV the row you're on sits at the top of the rows and the highlight walks along it. A phone has no
@@ -402,7 +506,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         setVisibility(VISIBLE);
         // something to stand on straight away: the last backdrop seen here (kept on the TV), or the theme
         if (changed || bgTop < 0) instantBackdrop();
-        if (changed) { r = 0; buildRows(); }
+        if (changed) { r = 0; sub = ""; subStack.clear(); allItems = null; label.setText(pageName()); buildRows(); }
         else cwChanged();
         refreshUpcoming(false);
         setAlpha(0f);
@@ -508,7 +612,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         else if (lk.equals("shelf")) { rad = Math.min(rad, .5f * R); ring = GlassPanel.shelfLight(); glowCol = (GlassPanel.shelfLight() & 0x00FFFFFF) | Ui.BLACK_45; }
         else if (lk.equals("ink")) { rad = Math.min(rad, .6f * R); ring = GlassPanel.inkPaper(); glowCol = (GlassPanel.inkColor & 0x00FFFFFF) | Ui.BLACK_55; }
         else if (lk.equals("spot")) { ring = 0xFFFFFFFF; glowCol = 0x73FFFFFF; }
-        label.setText(home ? "TopShelf" : mv ? "Movies" : "TV Shows");
+        label.setText(pageName());
         if (GlassPanel.airLike()) { label.setAllCaps(true); label.setLetterSpacing(GlassPanel.neon() ? .14f : .04f); }
         label.setTypeface(GlassPanel.neon() ? h.fDisp : lk.equals("air") ? h.fSemi : mv && !shelves() ? Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC) : h.fSemi);
         shadeLabel();
@@ -554,6 +658,16 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         collapse(false);
         rowsIn.removeAllViews();
         rows.clear();
+        if (!home && !sub.isEmpty()) {
+            if (sub.equals("all")) gridRows();
+            else buildService(Integer.parseInt(sub.substring(4)));
+            rowsIn.setTranslationY(0);
+            sizeRowsIn();
+            if (r >= rows.size()) r = 0;
+            if (free) { pageY = 0; topRowSeen = -1; }
+            focus(false);
+            return;
+        }
         JSONArray mine = myList();
         boolean any = false;
         for (int i = 0; i < mine.length(); i++) if (home || type.equals(mine.optJSONObject(i).optString("type"))) any = true;
@@ -646,6 +760,29 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         int ga = -1; for (int i = 0; i < rows.size(); i++) if (rows.get(i).id.equals("new")) ga = i + 1;
         if (gr.items.size() >= 2) rows.add(ga > 0 ? ga : at, gr);
     }
+    /* A streaming service's page: what's new on it, popular, top rated, and its genres (TMDB, by the service's
+       numbers as TMDB has them now: Feeds.serviceIds). "Popular on" is the tab's own row, so it's there at once. */
+    private static final String[][] SV_G_MOVIE = { { "28", "Action" }, { "35", "Comedy" }, { "18", "Drama" }, { "53", "Thriller" }, { "878", "Sci-Fi" },
+            { "27", "Horror" }, { "10749", "Romance" }, { "80", "Crime" }, { "16", "Animation" }, { "10751", "Family" }, { "99", "Documentary" } };
+    private static final String[][] SV_G_TV = { { "18", "Drama" }, { "35", "Comedy" }, { "80", "Crime" }, { "10765", "Sci-Fi & Fantasy" }, { "10759", "Action & Adventure" },
+            { "9648", "Mystery" }, { "16", "Animation" }, { "10764", "Reality" }, { "99", "Documentary" }, { "10762", "Kids" } };
+    private void buildService(int si) {
+        boolean mv = type.equals("movie");
+        String nm = Feeds.SERVICES[si][0];
+        String base = "tmdb:/discover/" + (mv ? "movie" : "tv") + "?with_watch_providers={svc" + si + "}&watch_region=US&with_watch_monetization_types=flatrate%7Cfree%7Cads";
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        Calendar c = Calendar.getInstance(); String today = df.format(c.getTime());
+        if (mv) addRow("sv-new", "New on " + nm, base + "&sort_by=primary_release_date.desc&primary_release_date.lte=" + today + "&vote_count.gte=5");
+        else {
+            c.add(Calendar.DAY_OF_YEAR, -14); String from = df.format(c.getTime()); c.add(Calendar.DAY_OF_YEAR, 21); String to = df.format(c.getTime());
+            addRow("sv-eps", "New episodes on " + nm, base + "&sort_by=popularity.desc&air_date.gte=" + from + "&air_date.lte=" + to);
+            addRow("sv-new", "New shows on " + nm, base + "&sort_by=first_air_date.desc&first_air_date.lte=" + today + "&vote_count.gte=3");
+        }
+        addRow("sv-pop", "Popular on " + nm, base + "&sort_by=popularity.desc");
+        addRow("sv-top", "Top rated on " + nm, base + "&sort_by=vote_average.desc&vote_count.gte=" + (mv ? 300 : 150));
+        for (String[] g : mv ? SV_G_MOVIE : SV_G_TV) addRow("sv-g" + g[0], g[1] + " on " + nm, base + "&sort_by=popularity.desc&with_genres=" + g[0]);
+        for (Row x : rows) x.kind = "poster";
+    }
     private void homeRow(String id, String title, String url, String ty) { Row x = new Row(); x.id = id; x.title = title; x.url = url; x.ty = ty; rows.add(x); }
     private void addRow(String id, String title, String url) { Row x = new Row(); x.id = id; x.title = title; x.url = url; rows.add(x); }
 
@@ -660,6 +797,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (!near && x.view != null && (free ? i < t0 - 2 || i > t0 + far : Math.abs(i - r) > 3)) { rowsIn.removeView(x.view); x.view = null; x.strip = null; x.posters.clear(); }
             if (x.view != null) syncPosters(x);
         }
+        if (sub.equals("all") && !allDone && (free ? topRow() + (int) Math.ceil(h.SH / ROW_H) + 2 : r + 3) >= rows.size()) gridMore();
     }
 
     private void makeRowView(int i) {
@@ -698,6 +836,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             x.titleV.setTypeface(h.fSemi);
             if (GlassPanel.neon()) x.titleV.setText(NeonHome.heading(x.title, neonFolder(), h.fMono));     // (Neon Grid: the row's folder after its name)
         }
+        if (x.title.isEmpty()) x.titleV.setVisibility(INVISIBLE);      // (View all's rows after the first)
         x.view.addView(x.titleV, h.at(PAD, .6f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         if (GlassPanel.look.equals("shelf") && !x.kind.equals("tile")) {
             // Backlit Shelf: the row stands on a lit ledge
@@ -781,7 +920,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             return;
         }
         Object[] c = cat.get(x.url);
-        if (c != null && System.currentTimeMillis() - (Long) c[0] < Feeds.ttl(x.url)) { x.items = asList(c[1]); return; }
+        if (c != null && System.currentTimeMillis() - (Long) c[0] < Feeds.ttl(x.url)) { x.items = withMore(x, asList(c[1])); return; }
         x.loading = true;
         final String url = x.url, t = type, pt = x.ty != null ? x.ty : type;
         h.imgs.run(new Runnable() { @Override public void run() {
@@ -801,7 +940,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             final List<JSONObject> res = out; final String er = err; final boolean fresh0 = fresh;
             main().post(new Runnable() { @Override public void run() {
                 x.loading = false;
-                x.items = res == null ? new ArrayList<JSONObject>() : res;
+                x.items = res == null ? new ArrayList<JSONObject>() : withMore(x, res);
                 if (res == null) { x.err = er.isEmpty() ? "offline" : er; Diag.ev("vod: a row didn't load (" + x.err + ")"); }
                 else {
                     cat.put(url, new Object[] { System.currentTimeMillis(), res });
@@ -1113,6 +1252,15 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (x.kind.equals("top")) n = Math.min(n, 10);
         lastMove = SystemClock.uptimeMillis();
         moveDir = d;
+        if (x.grid) {      // View all: a grid — down keeps the column, the row's ends carry on to the next and previous rows
+            int cc = x.col;
+            Row to = null;
+            if (d == 'd') { if (r >= rows.size() - 1) { gridMore(); return true; } r++; to = rows.get(r); to.col = Math.min(cc, to.items.size() - 1); }
+            else if (d == 'u' && r > 0) { r--; to = rows.get(r); to.col = Math.min(cc, to.items.size() - 1); }
+            else if (d == 'r' && x.col >= n - 1 && r < rows.size() - 1) { r++; to = rows.get(r); to.col = 0; }
+            else if (d == 'l' && x.col <= 0 && r > 0) { r--; to = rows.get(r); to.col = to.items.size() - 1; }
+            if (to != null) { collapse(true); focus(true); return true; }
+        }
         if (d == 'u') { if (r == 0) { collapse(true); h.enterTopFromVod(); return true; } r--; }
         else if (d == 'd') { if (r >= rows.size() - 1) r = 0; else r++; }      // (round to the top from the bottom — Chad, 1.0.562)
         else if (d == 'l') { if (x.col <= 0) { collapse(true); h.leftEdge(); return true; } x.col--; }      // (off the left edge: the menu)
@@ -1162,6 +1310,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (m == null) return;
         if (free && heroAct.equals("play") && Addons.get(getContext()).anyStreams()) { heroAct = ""; h.openTitlePlay(m); return; }
         heroAct = "";
+        if (m.optBoolean("more")) { Row from = free ? rowOf(m) : rows.get(r); if (from != null && from.items != null) enterSub("all", from, from.items); return; }
+        if (m.optBoolean("tile") && !m.optString("svc").isEmpty() && Feeds.tmdbOn(h) && !home) { enterSub("svc:" + m.optString("svc"), null, null); return; }
         if (m.optBoolean("tile")) {
             // Browse: to that row
             for (int k = 0; k < rows.size(); k++) if (rows.get(k).id.equals(m.optString("target"))) {
@@ -1183,7 +1333,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     void hold() {
         if (untuck()) return;
         final JSONObject m = free && picked != null ? picked : cur();
-        if (m == null || m.optBoolean("tile")) return;
+        if (m == null || m.optBoolean("tile") || m.optBoolean("more")) return;
         holdFor(m, free ? pickedV : focused, free ? 1f : 1.12f);
     }
     /** a title found in Search: its page (or Nuvio) */
@@ -1224,6 +1374,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     }
 
     boolean back() {
+        if (!sub.isEmpty() && !subStack.isEmpty()) { if (!free && untuck()) return true; leaveSub(); return true; }
         if (free) { if (pageY > 1f) { pageTo(0); return true; } return false; }
         if (untuck()) return true;
         if (r > 0) { collapse(true); r = 0; focus(true); return true; }
@@ -1297,6 +1448,11 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         collapse(false);
         rowsIn.removeAllViews();
         rows.clear();
+        if (!home && !sub.isEmpty()) {      // (a service's page or View all: its own rows, as they were)
+            for (Row o : old) { o.view = null; o.strip = null; o.posters.clear(); rows.add(o); }
+            sizeRowsIn();
+            return;
+        }
         boolean any = false;
         JSONArray mine = myList();
         for (int i = 0; i < mine.length(); i++) if (home || type.equals(mine.optJSONObject(i).optString("type"))) any = true;
@@ -1592,7 +1748,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         final JSONObject m = cur();
         if (m == null || !shown || focused == null || !h.vodHasKeys()) return;
         String how = trMode();
-        if (how.equals("off") || m.optBoolean("tile")) return;
+        if (how.equals("off") || m.optBoolean("tile") || m.optBoolean("more")) return;
         /* no trailer known for this one (Up Next, Coming up, My List and Trakt's lists often come without):
            Cinemeta is asked for it once, and the card opens when it answers */
         if (m.optString("yt").isEmpty() && m.optString("id").startsWith("tt") && !ytAsked.containsKey(m.optString("id"))) { askTrailer(m); return; }
@@ -1816,6 +1972,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             name.setText(m.optString("name"));
             if (focusedNow && GlassPanel.neon()) post(new Runnable() { @Override public void run() { placeLit(); } });
             if (m.optBoolean("tile")) { tile(m); return; }
+            if (m.optBoolean("more")) { moreCard(); return; }
             cwMark(m);
             if (capTitle != null) {
                 capTitle.setText(m.optString("name"));
@@ -1846,6 +2003,21 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             } });
         }
 
+        /** the "View all" card at a row's end: its words on a plain card in the look's colours */
+        private void moreCard() {
+            key = "more";
+            img.setImageDrawable(null);
+            if (GlassPanel.neon()) setBackground(new GlassPanel.Chamfer(0xFF1A1033, 0x8019E6FF, Math.max(1, h.px(.08f))));
+            else { GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF2A2D36, 0xFF16181E }); g.setCornerRadius(rad); g.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_25); setBackground(g); }
+            name.setText(GlassPanel.neon() ? "[ VIEW ALL ]" : "View all  ›");
+            name.setTypeface(GlassPanel.neon() ? h.fMono : h.fSemi);
+            name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.9f * R);
+            name.setTextColor(GlassPanel.neon() ? GlassPanel.NEON_CYAN : Ui.WHITE_95);
+            name.setGravity(Gravity.CENTER);
+            LayoutParams nl = (LayoutParams) name.getLayoutParams(); nl.gravity = Gravity.CENTER; nl.bottomMargin = 0; name.setLayoutParams(nl);
+            name.setVisibility(VISIBLE);
+            if (capTitle != null) { capTitle.setText("View all"); capSub.setText(""); }
+        }
         /** Browse: the name on colour, what's there underneath */
         private void tile(JSONObject m) {
             key = "tile:" + m.optString("target");
