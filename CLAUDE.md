@@ -151,7 +151,7 @@ Quick compile check without building:
   `tile`/`wire`/`brackets` — cut tiles with a cyan hairline, the show you're on magenta with cyan brackets, cyan GAME
   tag, a cyan now-line with the time on the chip, mono times); 5 Sports (1.0.514: `SportsLook.look()` swaps
   the ground/cards/edges, GOLD→cyan and LIVE→magenta for Neon Grid (those colours are no longer final: classes copy them
-  per instance), `ring` draws cyan brackets, `ctrl` and the scoreboard are cut, `badge` is a white hexagon with a cyan
+  per instance), `ring` draws cyan brackets, Standings' playoff rail and up/down bars cyan/magenta (1.0.538), `ctrl` and the scoreboard are cut, `badge` is a white hexagon with a cyan
   edge behind logos, the win chance is ten segments, `~/sports $` before the tabs); 6 the rest
   (1.0.516: Settings › Home › Neon motion, Full / Calm, `S.neonMotion` → `GlassPanel.calm`; Full has the glitch cut on
   changing tab (`NeonHome.glitch`: five thin bands, three jumps, then removed), the rolling scan bar on Sports and All
@@ -163,7 +163,7 @@ Quick compile check without building:
   two-line log with a ten-block meter at rest (`drawLog`; the named strip when you go down), LIVE breathing; Movies &
   TV — cut posters with cyan hairlines (`RoundFrame`, `NeonHome.Hairline`), typed title without logo art, terminal
   details and `[OK]` hints (`NeonHome.keys`), the prompt beside the page name, magenta progress, the lit name in
-  plain magenta text, no plate (wide cards too; Chad took the plate off, 1.0.536), Top 10 as "01" on the poster (no number column); Live TV — LIVE TV in the display
+  plain magenta text, no plate (wide cards too; Chad took the plate off, 1.0.536); since 1.0.538 (his glitch report: names clipped or overlapping) a wide card's is two lines in its caption's own place and width, a poster's one line tight under it that shrinks before it's cut (`placeLit`), Top 10 as "01" on the poster (no number column); Live TV — LIVE TV in the display
   face with `~/live $`, the details panel in mono/Orbitron, a cut cyan frame and `[● LIVE]` on the preview (no melting
   edges), `>206` in pink, the live score in pink mono, a hairline under the times; Sports — Chakra Petch everywhere
   (`SportsLook.neonHeavy/neonCond`), SPORTS title, cyan tab you're in, row headings with folders, cut cards with

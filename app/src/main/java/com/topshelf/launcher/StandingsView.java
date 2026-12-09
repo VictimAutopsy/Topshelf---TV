@@ -53,7 +53,8 @@ import java.util.Set;
 final class StandingsView extends View {
     // the palette: three greys for text, two surfaces, and colour only where it means something
     private final int INK = SportsLook.INK, SUB = SportsLook.SUB, TER = SportsLook.FAINT, PANEL = SportsLook.CARD, EDGE = SportsLook.EDGE,
-            TRACK = SportsLook.TRACK, IN = SportsLook.GREEN, AMBER = SportsLook.GOLD, RED = SportsLook.RED, BG = SportsLook.GROUND;
+            TRACK = SportsLook.TRACK, IN = GlassPanel.neon() ? GlassPanel.NEON_CYAN : SportsLook.GREEN, AMBER = SportsLook.GOLD,
+            RED = GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : SportsLook.RED, BG = SportsLook.GROUND;      // (Neon Grid: cyan and magenta, not green and red)
     /** {id, ESPN sport, ESPN league, name, tab} */
     private static final String[][] LEAGUES = {
         { "nfl", "football", "nfl", "NFL", "NFL" }, { "nba", "basketball", "nba", "NBA", "NBA" }, { "mlb", "baseball", "mlb", "MLB", "MLB" },

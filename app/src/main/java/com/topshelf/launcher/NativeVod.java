@@ -969,7 +969,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     }
 
     // ---- Neon Grid: the lit label under the card you're on, and the terminal line under the page's name
-    private TextView neonLit, neonPrompt;
+    private TextView neonLit, neonLitSub, neonPrompt;
+    private LinearLayout neonLitBox;
     private String neonCmd = "";
     private boolean neonBlink;
     private String neonFolder() { return home ? "~/home" : type.equals("series") ? "~/shows" : "~/movies"; }
@@ -978,26 +979,50 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private void placeLit() {
         if (!GlassPanel.neon()) return;
         if (neonLit == null) {
-            // plain magenta text, no plate (Chad, 1.0.536); a soft glow keeps it readable over a backdrop
+            // plain magenta text, no plate (Chad, 1.0.536); a soft glow keeps it readable over a backdrop.
+            // Under a wide card: two lines in the caption's own place and width ("> NAME", then what it says
+            // underneath), so it never runs into the next card's name. Under a poster: one line tight under the
+            // poster (it used to run into the next row's heading or off the screen), a size smaller before it's cut.
+            neonLitBox = new LinearLayout(getContext()); neonLitBox.setOrientation(LinearLayout.VERTICAL);
             neonLit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA);
-            neonLit.setSingleLine(true); neonLit.setEllipsize(TextUtils.TruncateAt.END);
-            neonLit.setLetterSpacing(.04f);
-            neonLit.setPadding(0, h.px(.25f), 0, h.px(.25f));
-            neonLit.setShadowLayer(h.px(.5f), 0, 0, 0xB307050F);
+            neonLitSub = h.text(h.fMono, Ui.TEXT_S, 0xCCFF2E97);
+            for (TextView t : new TextView[] { neonLit, neonLitSub }) {
+                t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setLetterSpacing(.04f);
+                t.setIncludeFontPadding(false); t.setShadowLayer(h.px(.5f), 0, 0, 0xB307050F);
+                neonLitBox.addView(t, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            }
+            ((LinearLayout.LayoutParams) neonLitSub.getLayoutParams()).topMargin = h.px(.3f);
         }
-        if (neonLit.getParent() != null) ((FrameLayout) neonLit.getParent()).removeView(neonLit);
+        if (neonLitBox.getParent() != null) ((FrameLayout) neonLitBox.getParent()).removeView(neonLitBox);
         PosterView p = focused;
         if (p != null && p.getParent() != null && !p.row.kind.equals("tile") && p.name.getText().length() > 0) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p.getLayoutParams();
-            float lift = h.px(p.ch) * (focusScale(p.row) - 1) / 2f;
+            float s = focusScale(p.row), lift = h.px(p.ch) * (s - 1) / 2f;
             boolean wideCap = p.capTitle != null;
-            neonLit.setMaxWidth(Math.round(h.px(p.cw) * (wideCap ? 1.1f : 1.6f)));
-            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + lift + h.px(wideCap ? .7f : .35f));
-            String sub = wideCap && p.capSub != null ? p.capSub.getText().toString() : "";
-            neonLit.setText("> " + p.name.getText().toString().toUpperCase(Locale.US) + (sub.isEmpty() ? "" : "  //  " + sub.toUpperCase(Locale.US)));
-            p.row.strip.addView(neonLit, ll);
-            neonLit.setTranslationX(p.getTranslationX());
+            String name = "> " + p.name.getText().toString().toUpperCase(Locale.US);
+            String sub = wideCap && p.capSub != null ? p.capSub.getText().toString().toUpperCase(Locale.US) : "";
+            int w;
+            FrameLayout.LayoutParams ll;
+            if (wideCap) {
+                w = h.px(p.cw);
+                neonLit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.TEXT_M * R);
+                ll = new FrameLayout.LayoutParams(w, LayoutParams.WRAP_CONTENT);
+                ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + h.px(1.1f) + lift);      // (where the caption is, lifted with the card)
+            } else {
+                w = Math.round(h.px(p.cw) * 1.6f);
+                float size = Ui.TEXT_S * R;
+                Paint mp = new Paint(neonLit.getPaint()); mp.setTextSize(size);
+                float tw = mp.measureText(name);
+                if (tw > w) size = Math.max(Ui.TEXT_XS * R, size * w / tw);
+                neonLit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+                ll = new FrameLayout.LayoutParams(w, LayoutParams.WRAP_CONTENT);
+                ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + lift + h.px(.2f));
+            }
+            neonLit.setText(name);
+            neonLitSub.setText(sub);
+            neonLitSub.setVisibility(sub.isEmpty() ? GONE : VISIBLE);
+            p.row.strip.addView(neonLitBox, ll);
+            neonLitBox.setTranslationX(p.getTranslationX());
         }
         if (neonPrompt != null && r >= 0 && r < rows.size()) {
             neonCmd = "ls " + NeonHome.slug(rows.get(r).title);

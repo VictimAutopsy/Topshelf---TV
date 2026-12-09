@@ -1960,7 +1960,8 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
             label(c, word, px, bandY + 2.3f * R);
             long left = it.optLong("at") - System.currentTimeMillis();
             String cd = left <= 0 ? "ANY MINUTE" : left < 3600000L ? "IN " + Math.max(1, left / 60000) + " MIN" : left < 24 * 3600000L ? "IN " + left / 3600000L + "H " + (left % 3600000L) / 60000 + "M" : it.optString("when").toUpperCase(java.util.Locale.US);
-            text(c, ellip(cd, heavy, 2.4f, c1w), heavy, 2.4f, Color.WHITE, px, bandY + 5.3f * R, Paint.Align.LEFT, 0);
+            float cs2 = Math.max(1.7f, Math.min(2.4f, 2.4f * c1w / Math.max(1f, measure(cd, heavy, 2.4f, 0))));      // ("TOMORROW 8:15 PM" a size smaller, not cut)
+            text(c, ellip(cd, heavy, cs2, c1w), heavy, cs2, Color.WHITE, px, bandY + 5.3f * R, Paint.Align.LEFT, 0);
             if (!it.optString("line").isEmpty()) labelled(c, "LINE", it.optString("line"), x2, bandY + 3.1f * R, x2e - x2);
             else if (fight && !it.optString("extra").isEmpty()) labelled(c, "CARD", it.optString("extra"), x2, bandY + 3.1f * R, x2e - x2);
             if (!it.optString("venue").isEmpty()) labelled(c, "VENUE", it.optString("venue"), x2, bandY + 5.6f * R, x2e - x2);
