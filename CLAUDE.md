@@ -190,6 +190,12 @@ Quick compile check without building:
   1.0.526: the Neon Grid preview's picture is cut to its frame (BgView paints the ground over its two cut corners; the
   loading cover is a `Chamfer`), and grown it stops 3 rem below the top edge (`PV_TOP` 3, `PV_Y` 3.3 in Neon Grid; it
   ran off the top before).
+  1.0.528: the title page and Choose a stream in Neon Grid (Chad: "basically unchanged") — `TitleView.Panel.box` /
+  `shape` cut every box and picture, `lockOn` replaces the white ring, `nc()` makes the page's near-black violet-black,
+  the name typed in the display face with a terminal line (no logo art), mono details and `[KEY]` hints, headings with
+  a dash and folder, seasons magenta/cyan, the streams panel with a cyan wire, magenta tab, `~/streams $` line, cut
+  stream cards with hairlines, `[ BEST PICK ]` magenta, the addon's words in mono; the guide's playlist list
+  (`CatView`) cut rows with the magenta raised group and brackets. Snapshots: `neon-full-title`, `neon-full-streams`.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

@@ -222,7 +222,8 @@ final class NeonHome {
     /** a hint as keys in brackets: "OK · Preview  ·  hold OK · More" → "[OK] preview   [HOLD OK] more" */
     static String keys(String hint) {
         StringBuilder b = new StringBuilder();
-        for (String part : hint.split("  ·  ")) {
+        for (String part : hint.split("\\s{2,}·\\s{2,}")) {
+            part = part.trim();
             int d = part.indexOf(" · ");
             if (b.length() > 0) b.append("    ");
             if (d < 0) { b.append(part.toLowerCase(java.util.Locale.US)); continue; }

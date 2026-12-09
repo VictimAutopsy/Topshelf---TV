@@ -347,7 +347,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         empty.setVisibility(GONE);
         addView(empty, h.at(GP_X + 2, GP_Y + 2, h.px(SW - 2 * GP_X - 4), h.px(SH - GP_Y - 2.2f - 4)));
         guideDim = new View(c);
-        guideDim.setBackgroundColor(0x8C07060A);
+        guideDim.setBackgroundColor(GlassPanel.neon() ? 0xB307050F : 0x8C07060A);
         guideDim.setAlpha(0f);
         addView(guideDim, h.at(0, GUIDE_Y, W, h.px(GUIDE_H)));
 
@@ -357,6 +357,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         catsPanel.setClipChildren(false);
         TextView ch = h.text(h.fSemi, Ui.TEXT_S, Ui.WHITE_60);
         ch.setText("CATEGORIES"); ch.setLetterSpacing(.08f);
+        if (GlassPanel.neon()) { ch.setText(NeonHome.heading("Playlists", "~/live", h.fMono)); ch.setTextColor(Color.WHITE); ch.setLetterSpacing(.12f); }      // (Neon Grid: as the other headings)
         catsPanel.addView(ch, h.at(.4f, .75f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         catView = new CatView(c);
         catsPanel.addView(catView, h.at(-.9f, CAT_TOP - .5f, h.px(CAT_W + 1.8f), h.px(GUIDE_H - CAT_TOP + .5f)));
@@ -1057,7 +1058,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             tc.setTypeface(h.fMed); tc.setTextSize(1f * R); tc.setTextAlign(Paint.Align.RIGHT);
             glow.setColor(0xFF34333D);
             ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(Math.max(2, .14f * R)); ring.setColor(Ui.WHITE_85);
+            if (neonC) { tn.setTypeface(h.fSemi); tc.setTypeface(h.fMono); ring.setStrokeWidth(Math.max(2.5f, .2f * R)); }
         }
+        private final boolean neonC = GlassPanel.neon(); private final Path cutC = new Path();
         private int liftCat = -1; private float lift = 1f; private ValueAnimator liftAnim;
         private final Soft shade = new Soft(1.2f * R, 1.8f * R, Ui.BLACK_70);
         private void startLift() {
@@ -1109,9 +1112,21 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                     rf.inset(-.45f * R * lift, -.28f * R * lift); rf.offset(0, -up); y -= up;
                     shade.draw(c, rf, (.2f + .7f * lift) * R, .3f + .7f * lift);
                     float cr = rad;
+                    if (neonC) {      // Neon Grid: the group you're on lit magenta with the cyan brackets, as the guide's show
+                        glow.setColor(moving ? 0xFF8A5CFF : GlassPanel.NEON_MAGENTA);
+                        GlassPanel.Chamfer.shape(cutC, rf.left, rf.top, rf.right, rf.bottom, Math.min(rf.height() * .3f, .8f * R)); c.drawPath(cutC, glow);
+                        float bw = ring.getStrokeWidth(); ring.setColor(GlassPanel.NEON_CYAN); ring.setAlpha(Math.round(255 * lift)); ring.setStrokeCap(Paint.Cap.SQUARE);
+                        GlassPanel.brackets(c, rf.left + bw / 2, rf.top + bw / 2, rf.right - bw / 2, rf.bottom - bw / 2, Math.min(rf.height() * .3f, .8f * R), rf.height() * .45f, ring, cutC);
+                        ring.setAlpha(255);
+                    } else {
                     c.drawRoundRect(rf, cr, cr, glow);
                     ring.setColor(moving ? 0xFFFFC23D : Ui.WHITE_85);
                     float o = ring.getStrokeWidth() / 2; rf.inset(o, o); c.drawRoundRect(rf, Math.max(0, cr - o), Math.max(0, cr - o), ring); rf.inset(-o, -o);
+                    }
+                } else if (neonC) {      // Neon Grid: dark cut rows with a cyan hairline; the open group tinted cyan
+                    fill.setStyle(Paint.Style.FILL); fill.setColor(cur ? 0x4019E6FF : 0xEB170C30);
+                    GlassPanel.Chamfer.shape(cutC, rf.left, rf.top, rf.right, rf.bottom, Math.min(rf.height() * .3f, .8f * R)); c.drawPath(cutC, fill);
+                    fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(Math.max(1f, .07f * R)); fill.setColor(cur ? 0xB319E6FF : 0x3319E6FF); c.drawPath(cutC, fill); fill.setStyle(Paint.Style.FILL);
                 } else {
                     fill.setColor(cur ? 0x38FF453A : Ui.WHITE_7); c.drawRoundRect(rf, rad, rad, fill);
                 }
@@ -1119,6 +1134,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 boolean mv = f && moving;
                 String cnt = mv ? "▲▼" : String.valueOf(ct.count);
                 tc.setColor(mv ? 0xFFFFC23D : f ? Ui.WHITE_75 : Ui.WHITE_60);
+                if (neonC && !mv) tc.setColor(f ? Color.WHITE : 0xCC19E6FF);
                 c.drawText(cnt, w - padX - 1.2f * R, cy + tc.getTextSize() * .35f, tc);
                 float avail = w - 2 * padX - 2.4f * R - tc.measureText(cnt) - .8f * R;
                 tn.setColor(f || cur ? Color.WHITE : 0xD1FFFFFF);
