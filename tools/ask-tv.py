@@ -38,9 +38,9 @@ def main():
         req["screen"] = screen
         if len(args) > 2:
             req["keys"] = args[2]
-    rid = "r" + datetime.datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    rid = "r" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
     req["id"] = rid
-    req["asked"] = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ")
+    req["asked"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
 
     git("pull", "-q", "--rebase", "origin", "main")
     path = os.path.join(REPO, "requests", "pending.json")
