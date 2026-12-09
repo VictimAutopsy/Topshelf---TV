@@ -67,8 +67,32 @@ final class SelfCheck {
         } }, 45000);
     }
 
+    /* Claude's look (Chad agreed, 1.0.580): a request from the private updates repository (requests/pending.json,
+       see RemoteLook) to show one screen and take its picture — the self-check's own steps, results under
+       reports/requests/<id>. Any real button press stops it, as it stops the self-check. */
+    private static String dest;      // (null: a self-check, filed under reports/selfcheck)
+    static void look(MainActivity a, String id, String screen, String keys) {
+        if (running) return;
+        NativeHome h = a.nativeHome();
+        if (h == null) return;
+        act = a; running = true; why = "Claude asked to see " + screen + " (request " + id + ")"; steps = new JSONArray(); shots.clear(); t0 = SystemClock.uptimeMillis();
+        dest = "reports/requests/" + id;
+        Diag.ev("look: " + why);
+        h.toast("Claude is taking a look at " + screen + " — press any button to stop.");
+        watchFrames(true);
+        List<Runnable> plan = new ArrayList<>();
+        String k = keys == null ? "" : keys.replaceAll("[^lrud0-9]", "");
+        if (screen.equals("title")) plan.add(title());
+        else if (screen.equals("standings")) plan.add(standings());
+        else if (screen.equals("settings")) plan.add(settings());
+        else plan.add(tab(screen, screen, k));
+        plan.add(tab("Home again", "home", ""));
+        run(plan, 0);
+    }
+
     static void start(MainActivity a, String reason) {
         if (running) return;
+        dest = null;
         NativeHome h = a.nativeHome();
         if (h == null) { Diag.ev("self-check: no Home to check"); return; }
         act = a; running = true; why = reason; steps = new JSONArray(); shots.clear(); t0 = SystemClock.uptimeMillis();
@@ -271,11 +295,11 @@ final class SelfCheck {
         watchFrames(false);
         Diag.ev("self-check: done in " + (SystemClock.uptimeMillis() - t0) / 1000 + " s");
         NativeHome h = act.nativeHome();
-        if (h != null) h.toast("Self-check done — thanks");
+        if (h != null) h.toast(dest != null ? "Done — thanks" : "Self-check done — thanks");
         send(true);
     }
     private static void send(final boolean done) {
-        final JSONArray st = steps; final List<Object[]> sh = new ArrayList<>(shots); final String reason = why; final MainActivity a = act;
+        final JSONArray st = steps; final List<Object[]> sh = new ArrayList<>(shots); final String reason = why; final MainActivity a = act; final String to = dest;
         new Thread(new Runnable() { @Override public void run() {
             try {
                 Updater u = new Updater(a, a.getSharedPreferences(Bridge.PREFS, android.content.Context.MODE_PRIVATE));
@@ -285,11 +309,12 @@ final class SelfCheck {
                         .put("seconds", (SystemClock.uptimeMillis() - t0) / 1000).put("steps", st).put("events", Diag.events());
                 JSONArray pics = new JSONArray();
                 for (Object[] s : sh) {
-                    String path = "reports/selfcheck/" + stamp + "-" + String.valueOf(s[0]).replaceAll("[^A-Za-z0-9]+", "-").toLowerCase(java.util.Locale.US) + ".jpg";
+                    String nm = String.valueOf(s[0]).replaceAll("[^A-Za-z0-9]+", "-").toLowerCase(java.util.Locale.US);
+                    String path = to != null ? to + "-" + nm + ".jpg" : "reports/selfcheck/" + stamp + "-" + nm + ".jpg";
                     if (u.uploadBytes(path, (byte[]) s[1], "Self-check picture").isEmpty()) pics.put(path);
                 }
                 o.put("pictures", pics);
-                u.upload("reports/selfcheck/" + stamp + ".json", Diag.scrub(o.toString(1)), "Self-check " + a.verNameNow());
+                u.upload(to != null ? to + ".json" : "reports/selfcheck/" + stamp + ".json", Diag.scrub(o.toString(1)), (to != null ? "Look " : "Self-check ") + a.verNameNow());
             } catch (Throwable ignored) { }
         } }, "selfcheck-send").start();
     }

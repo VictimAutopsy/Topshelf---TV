@@ -103,6 +103,17 @@ final class Updater {
         return o.toString();
     }
 
+    /** a text file from the repository (requests/pending.json…), or null when it isn't there or can't be read */
+    String fetch(String path) {
+        try {
+            if (token().isEmpty()) return null;
+            HttpURLConnection c = open("contents/" + path, "GET", true);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return null;
+            return readAll(c.getInputStream());
+        } catch (Exception e) { return null; }
+    }
+
     /** Puts a text file into the repository (reports/…). Returns "" or an error. */
     String upload(String path, String text, String message) { return uploadBytes(path, text.getBytes(StandardCharsets.UTF_8), message); }
 

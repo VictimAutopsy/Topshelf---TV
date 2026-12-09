@@ -122,6 +122,8 @@ const SET_INFO = {
   'Backup & restore': { about: 'Saves all your settings to a file, or brings them back from one.', how: 'OK to open' },
   'Diagnostic report': { about: 'Runs a test of this TV and sends the results, so a problem can be tracked down.', how: 'OK to run it' },
   'Run a self-check': { about: 'TopShelf opens each of its own screens and checks them. It takes about a minute.', how: 'OK to start' },
+  'Let Claude look': { about: 'Lets Claude check TopShelf on this TV between your sessions: every few minutes TopShelf reads a list of requests from your private updates repository and does only these — open one screen and take its picture, run the self-check, or send the recent events. A screen is only shown when nothing is playing and no button has been pressed for 25 seconds, and any button stops it. Nothing is installed, deleted or changed.',
+    opts: ['On', 'Off'], cur: () => S.claudeLook === 'off' ? 1 : 0 },
   'Report a glitch': { about: 'Sends a record of what TopShelf was just doing, with a picture of the screen. Use it straight after something looks or goes wrong. Quicker: hold the remote\'s ★ button for about a second on any screen — the picture is then of that screen.', how: 'OK to send' },
   'Anthropic API key': { about: 'Your own key from console.anthropic.com. With it, Claude answers what you ask with the mic.' },
   'Claude model': { about: 'Which Claude model answers.',

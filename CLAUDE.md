@@ -40,7 +40,7 @@ GitHub is the only real copy. Several chats work on TopShelf, and an older chat 
 
 Shortcuts (1.0.578): `tools/release.sh "what's new" [-m "commit message"]` does steps 1–5 in one go (pulls both,
 takes "next", runs the checks, builds, commits app/ tools/ CLAUDE.md, pushes — building again if another chat pushed —
-and publishes with the safety net). `python3 tools/report.py [day] [--csv DIR]` reads the reports: a day's flight
+and publishes with the safety net). `python3 tools/report.py [day] [--csv DIR]` reads the reports (and `tools/ask-tv.py` asks the TV for a look, see below): a day's flight
 summary against Chad's targets and the day before, the latest self-check, and glitch/crash reports since (with the
 "busy:" hold-ups), and with --csv writes the health dashboard's rows. `publish-update.sh` retries its push when the
 TV's uploads win the race.
@@ -281,6 +281,13 @@ Quick compile check without building:
 - One screen: a second MainActivity made while the first is alive (seen after updates: BootReceiver opened it, the next
   Home press built another — start-up picture, rows loaded again) brings the first forward with its intent and closes
   before making anything (`MainActivity.handOver`, 1.0.554; it logs the launch: "screen: a second one was asked for").
+- Claude's look (Chad agreed, 1.0.580): `python3 tools/ask-tv.py look <screen> [keys] | selfcheck | events` writes a
+  request to requests/pending.json in the updates repository; TopShelf (`RemoteLook`) reads it every 3 minutes and does
+  only those three things — a look shows one screen (home, movies, series, sports, standings, live, settings, title;
+  arrows in keys "d4r2") through the self-check's steps (`SelfCheck.look`), takes its picture and goes back Home, only
+  at the self-check's quiet moment (`readyForSelfCheck`: nothing playing, no button for 25 s), any button stops it;
+  events go any time. Answers: reports/requests/<id>(-<screen>.jpg|-events.json|.json). Settings › System › Help ›
+  Let Claude look turns it off (`S.claudeLook`). Use it after a look change to see the screen it touched.
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.

@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
         crashLoopCheck();
         whyLastStopped();
         SelfCheck.afterUpdate(this);
+        if (isTv()) RemoteLook.start(this);      // (Claude's look requests, 1.0.580)
         // load the TV guide in the background a few seconds after start, so opening Live TV is instant
         main.postDelayed(new Runnable() { @Override public void run() { bridge.warmEpg(); } }, 6000);
         root = new FrameLayout(this);
