@@ -411,7 +411,10 @@ final class GlassPanel extends FrameLayout {
         // (square boxes too — On Air's corner of 0 reached Neon Grid as plain squares — but not thin bars and lines)
         if (rx <= 0 && Math.min(r - l, b - t) < 2.2f * rem) { c.drawRect(l, t, r, b, p); return; }
         float o = p.getStyle() == Paint.Style.STROKE ? p.getStrokeWidth() / 2 : 0;
-        float hh = b - t, k = Math.min(hh * .3f, .8f * rem);
+        // (the cut from the narrower side: from the height alone, a tall thin bar — the pause sign's — was cut into a
+        // slanted sliver, 1.0.570)
+        float hh = b - t, k = Math.min(Math.min(hh, r - l) * .3f, .8f * rem);
+        if (k < 1.5f) { c.drawRect(l, t, r, b, p); return; }
         if (rx * 2 >= Math.min(r - l, hh) * .98f && Math.abs((r - l) - hh) < 1.5f) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }      // (a round dot stays round)
         synchronized (rrPath) { Chamfer.shape(rrPath, l + o, t + o, r - o, b - o, k); drawCut(c, rrPath, p); }
     }
