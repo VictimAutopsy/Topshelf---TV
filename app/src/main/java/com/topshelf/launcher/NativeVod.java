@@ -313,6 +313,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         label.setLetterSpacing(-.02f);
         label.setShadowLayer(.8f * R, 0, .1f * R, Ui.BLACK_45);
         (free ? head : this).addView(label, h.at(PAD, 2.5f + h.TOP, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        if (GlassPanel.neon() && !free) {      // (Neon Grid on the TV: the terminal line under the page's name)
+            neonPrompt = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
+            neonPrompt.setSingleLine(true);
+            neonPrompt.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
+            addView(neonPrompt, h.at(PAD, 6.4f, h.px(80), LayoutParams.WRAP_CONTENT));      // (a set width: the blink never lays the page out again)
+        }
 
         hero = new LinearLayout(getContext());
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -398,6 +404,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         refreshUpcoming(false);
         setAlpha(0f);
         animate().alpha(1f).setDuration(Ui.SLIDE).start();     // (no ready-made picture: see hasOverlappingRendering)
+        if (neonPrompt != null) { removeCallbacks(neonBlinker); postDelayed(neonBlinker, 530); }
+        if (GlassPanel.neon() && !free) {      // (one half-size picture of the page per version, to check the look off the TV)
+            final String nm = "neon-" + (home ? "home-vod" : type);
+            postDelayed(new Runnable() { @Override public void run() {
+                if (!shown || getWidth() <= 0) return;
+                try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c); h.bridge.reportPic(nm, b); } catch (Throwable ignored) { }
+            } }, 8000);
+        }
     }
 
     /* Backdrops have a worker of their own (they waited behind dozens of posters before). */
@@ -659,6 +673,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             x.titleV.setGravity(Gravity.CENTER_VERTICAL);
             x.titleV.setText(x.title.toUpperCase(Locale.US)); x.titleV.setLetterSpacing(.06f);
             x.titleV.setTypeface(h.fSemi);
+            if (GlassPanel.neon()) x.titleV.setText(NeonHome.heading(x.title, neonFolder(), h.fMono));     // (Neon Grid: the row's folder after its name)
         }
         x.view.addView(x.titleV, h.at(PAD, .6f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         if (GlassPanel.look.equals("shelf") && !x.kind.equals("tile")) {
@@ -699,7 +714,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 // the number, big and quiet, to the poster's left
                 // (the box is taller than the digits and runs a little behind the poster: nothing is cut off, "10" included)
                 boolean two = c + 1 >= 10;
-                TextView num = h.text(h.fSemi, 11f, Ui.WHITE_25);
+                TextView num = h.text(GlassPanel.neon() ? h.fMono : h.fSemi, 11f, GlassPanel.neon() ? 0x4D19E6FF : Ui.WHITE_25);
                 num.setText(String.valueOf(c + 1)); num.setGravity(Gravity.RIGHT | Gravity.BOTTOM); num.setIncludeFontPadding(false);
                 num.setLetterSpacing(two ? -.07f : -.04f); num.setSingleLine(true);
                 // (it ends just at the poster's edge, a sliver under it: the whole number shows)
@@ -876,6 +891,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             tucked = true;
             rowsBox.animate().cancel(); rowsBox.animate().translationY(H - h.px(ROWS_Y) + h.px(2)).setDuration(800).setInterpolator(TileView.EASE).start();
             label.animate().cancel(); label.animate().alpha(0f).setDuration(Ui.SLOW).start();
+            if (neonPrompt != null) { neonPrompt.animate().cancel(); neonPrompt.animate().alpha(0f).setDuration(Ui.SLOW).start(); }
             trBgShade.animate().cancel(); trBgShade.animate().alpha(.3f).setDuration(800).start();     // (the shading for the title's text isn't needed then)
         }
         else if (!on) untuck();
@@ -888,6 +904,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         tucked = false;
         trBgShade.animate().cancel(); trBgShade.animate().alpha(1f).setDuration(Ui.SLIDE).start();
         label.animate().cancel(); label.animate().alpha(1f).setDuration(Ui.MOVE).start();
+        if (neonPrompt != null) { neonPrompt.animate().cancel(); neonPrompt.animate().alpha(1f).setDuration(Ui.MOVE).start(); }
         rowsBox.animate().cancel();
         rowsBox.animate().translationY(0).setDuration(Ui.SLIDE).setInterpolator(TileView.EASE).start();
         return was;
@@ -912,12 +929,51 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private void mark(boolean smooth) {
         Row x = rows.get(r);
         PosterView p = x.posters.get(x.col);
-        if (p == focused) { if (p != null) p.setFocus(true, smooth); placeGlow(); return; }
+        if (p == focused) { if (p != null) p.setFocus(true, smooth); placeGlow(); placeLit(); return; }
         if (focused != null) focused.setFocus(false, smooth);
         focused = p;
         if (p != null) p.setFocus(true, smooth);
         placeGlow();
+        placeLit();
     }
+
+    // ---- Neon Grid: the lit label under the card you're on, and the terminal line under the page's name
+    private TextView neonLit, neonPrompt;
+    private String neonCmd = "";
+    private boolean neonBlink;
+    private String neonFolder() { return home ? "~/home" : type.equals("series") ? "~/shows" : "~/movies"; }
+    /* the name of the card you're on, lit in magenta just under it (a wide card says it already, a Browse tile on
+       its picture); the line at the top follows the row you're in */
+    private void placeLit() {
+        if (!GlassPanel.neon()) return;
+        if (neonLit == null) {
+            neonLit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA);
+            neonLit.setSingleLine(true); neonLit.setEllipsize(TextUtils.TruncateAt.END);
+            neonLit.setLetterSpacing(.04f);
+            neonLit.setShadowLayer(.6f * R, 0, 0, 0x99FF2E97);
+        }
+        if (neonLit.getParent() != null) ((FrameLayout) neonLit.getParent()).removeView(neonLit);
+        PosterView p = focused;
+        if (p != null && p.getParent() != null && p.capTitle == null && !p.row.kind.equals("tile") && p.name.getText().length() > 0) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p.getLayoutParams();
+            float lift = h.px(p.ch) * (focusScale(p.row) - 1) / 2f;
+            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(Math.round(h.px(p.cw) * 1.4f), LayoutParams.WRAP_CONTENT);
+            ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + lift + h.px(.35f));
+            neonLit.setText("> " + p.name.getText().toString().toUpperCase(Locale.US));
+            p.row.strip.addView(neonLit, ll);
+            neonLit.setTranslationX(p.getTranslationX());
+        }
+        if (neonPrompt != null && r >= 0 && r < rows.size()) {
+            neonCmd = "ls " + NeonHome.slug(rows.get(r).title);
+            neonPrompt.setText(NeonHome.promptCursor(neonFolder(), neonCmd, true));
+        }
+    }
+    private final Runnable neonBlinker = new Runnable() { @Override public void run() {
+        if (neonPrompt == null || !shown) return;
+        neonBlink = !neonBlink;
+        neonPrompt.setText(NeonHome.promptCursor(neonFolder(), neonCmd, !neonBlink));
+        postDelayed(this, 530);
+    } };
 
     /** the soft glow and shadow sit behind the focused poster (one picture, made once per look) */
     private void placeGlow() {
@@ -1630,6 +1686,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
 
         void set(final JSONObject m) {
             name.setText(m.optString("name"));
+            if (focusedNow && GlassPanel.neon()) post(new Runnable() { @Override public void run() { placeLit(); } });
             if (m.optBoolean("tile")) { tile(m); return; }
             cwMark(m);
             if (capTitle != null) {
@@ -1777,7 +1834,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 if (animate) extra.animate().translationY(dy).setDuration(Ui.BASE).setInterpolator(TileView.EASE).start(); else extra.setTranslationY(dy);
                 capTitle.setTextColor(f ? Color.WHITE : Ui.WHITE_85);
             }
-            if (row.kind.equals("top") && extra != null) ((TextView) extra).setTextColor(f ? Ui.WHITE_50 : Ui.WHITE_25);
+            if (row.kind.equals("top") && extra != null) ((TextView) extra).setTextColor(GlassPanel.neon() ? (f ? 0xD9FF2E97 : 0x4D19E6FF) : f ? Ui.WHITE_50 : Ui.WHITE_25);
             if (f && GlassPanel.neon()) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); setForeground(lo); if (animate) lo.start(); }      // (Neon Grid: the lock-on and a scan)
             else if (f) { GradientDrawable rg = new GradientDrawable(); rg.setCornerRadius(rad); rg.setStroke(Math.max(2, h.px(.16f)), ring); setForeground(rg); }
             else setForeground(GlassPanel.look.equals("spot") ? dimmed() : null);     // (Spotlight: the cards you're not on sit back in the dark)

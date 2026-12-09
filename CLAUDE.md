@@ -145,8 +145,9 @@ Quick compile check without building:
   1 foundation (1.0.504: look, fonts, palette, shapes everywhere, lock-on on Movies/TV posters); 2 Home (1.0.506, `NeonHome`: HUD corners (no grid
   floor: Chad found it got in the way of trailers and posters, 1.0.508), prompt line, type-on title, buttons `> WATCH NOW` / `[ MORE DETAILS ]`
   with lock-on, rotation as a numbered log with segmented meters; Home's clock is the readout; it sends one
-  half-size picture of itself per version as `shots/…-neon-home.png`); 3 Movies & TV Shows (row headings with
-  paths, lit label, Top 10 mono numbers); 4 Live TV (layout unchanged: cut cells, magenta raised cell with lock-on, cyan
+  half-size picture of itself per version as `shots/…-neon-home.png`); 3 Movies & TV Shows (1.0.510: row headings with
+  their folder in mono cyan (`NeonHome.heading`), the lit magenta name under the card you're on (`NativeVod.placeLit`;
+  not wide cards or tiles), Top 10 numbers in mono, a blinking terminal line under the page's name on the TV); 4 Live TV (layout unchanged: cut cells, magenta raised cell with lock-on, cyan
   GAME tag, now-line with a time chip); 5 Sports (prompt, hex badges, segmented win meter, lock-on cards); 6 the rest
   (Settings, Search, All apps, alerts, player pop-ups, dialogs) plus glitch cut on tab change and Motion Full / Calm.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.

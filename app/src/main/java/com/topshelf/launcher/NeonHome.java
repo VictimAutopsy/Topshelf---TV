@@ -95,4 +95,38 @@ final class NeonHome {
             v.setText(sp);
         }
     }
+
+    /** a stretch of text in another typeface (TypefaceSpan(Typeface) is Android 9 and up) */
+    static final class FaceSpan extends android.text.style.MetricAffectingSpan {
+        private final android.graphics.Typeface tf;
+        FaceSpan(android.graphics.Typeface tf) { this.tf = tf; }
+        @Override public void updateMeasureState(android.text.TextPaint p) { p.setTypeface(tf); }
+        @Override public void updateDrawState(android.text.TextPaint p) { p.setTypeface(tf); }
+    }
+
+    /** "Top 10 right now" → "top-10-right-now" (a row's folder in its heading) */
+    static String slug(String t) {
+        String s = (t == null ? "" : t).toLowerCase(java.util.Locale.US).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        return s.isEmpty() ? "row" : s;
+    }
+
+    /** a row's heading: its name in capitals, then its folder small, in mono and cyan */
+    static CharSequence heading(String title, String folder, android.graphics.Typeface mono) {
+        String a = title.toUpperCase(java.util.Locale.US), b = "   " + folder + "/" + slug(title);
+        SpannableString sp = new SpannableString(a + b);
+        sp.setSpan(new FaceSpan(mono), a.length(), a.length() + b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sp.setSpan(new android.text.style.RelativeSizeSpan(.62f), a.length(), a.length() + b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sp.setSpan(new ForegroundColorSpan(0xB319E6FF), a.length(), a.length() + b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sp;
+    }
+
+    /** the terminal line with a block cursor after it (on or off, for the blink) */
+    static CharSequence promptCursor(String path, String cmd, boolean on) {
+        SpannableString base = new SpannableString(prompt(path, cmd));
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(base);
+        int at = b.length();
+        b.append(" ");
+        if (on) b.setSpan(new BackgroundColorSpan(GlassPanel.NEON_CYAN), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return b;
+    }
 }
