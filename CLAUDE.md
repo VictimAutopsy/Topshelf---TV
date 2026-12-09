@@ -232,6 +232,9 @@ Quick compile check without building:
   "[ LATER ]"; Settings' foot names keys in brackets (`NeonHome.keyWords`); snapshots skip a screen already gone
   (`NativeHome.Still`) and put video holes on the dark ground (they came out white).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
+- Hold-ups: since 1.0.558 `FreezeWatch` asks the main thread every 0.1 s and, stuck 0.35 s, logs where once per stall
+  ("busy: the app was held up in NativeVod.x:123 ← …"; ≤30 an hour, a place not again within a minute) — read those
+  before changing code for the slow frames' "the app was busy with something else".
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).

@@ -264,7 +264,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
 
     boolean shownNow() { return getVisibility() == VISIBLE; }
 
-    void open(JSONObject m) { removeCallbacks(playWhenReady); history.clear(); backTo.clear(); person = null; openInner(m); if (GlassPanel.neon() && !h.phone) h.shotLater("full-title", null); }
+    void open(JSONObject m) { removeCallbacks(playWhenReady); history.clear(); backTo.clear(); person = null; openInner(m); if (GlassPanel.neon() && !h.phone) h.shotLater("full-title", null, new NativeHome.Still() { @Override public boolean now() { return shownNow() && !streamsScreen(); } }); }
     /** Home's billboard "Watch now": the title opens and plays the best stream as soon as one is in */
     void openPlay(JSONObject m) { open(m); playTries = 0; postDelayed(playWhenReady, 500); }
     private int playTries;

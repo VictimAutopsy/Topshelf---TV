@@ -23,27 +23,60 @@ final class FreezeWatch extends Thread {
     private static FreezeWatch one;
     static synchronized void start(SharedPreferences prefs) { if (one == null) { one = new FreezeWatch(prefs); one.start(); } }
 
+    /* Every 0.1 s the main thread is asked to answer (only when it answered the last ask). Stuck 0.35 s: where it is,
+       once per stall, as a "busy:" event — the slow frames' "the app was busy with something else" named (1.0.558;
+       at most 30 an hour, the same place not again within a minute). Stuck 3 s: the full stack, as before. */
+    private volatile boolean waiting;
+    private volatile long postedAt;
+    private final Runnable pong2 = new Runnable() { @Override public void run() { answered = SystemClock.uptimeMillis(); waiting = false; } };
     @Override public void run() {
-        boolean noted = false;
+        boolean noted = false, sampled = false;
+        long hourAt = 0; int inHour = 0;
+        java.util.HashMap<String, Long> lastAt = new java.util.HashMap<>();
         while (true) {
-            long asked = SystemClock.uptimeMillis();
-            main.post(pong);
-            try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
-            long stuck = SystemClock.uptimeMillis() - answered;
-            if (stuck < 2500) { noted = false; continue; }
-            if (stuck >= 3000 && !noted && answered < asked) {
+            if (!waiting) { waiting = true; postedAt = SystemClock.uptimeMillis(); main.post(pong2); }
+            try { Thread.sleep(100); } catch (InterruptedException e) { return; }
+            long now = SystemClock.uptimeMillis(), stuck = waiting ? now - postedAt : 0;
+            if (!waiting || stuck < 300) { noted = false; sampled = false; continue; }
+            if (!sampled && stuck >= 350) {
+                sampled = true;
+                try {
+                    if (now - hourAt > 3600000L) { hourAt = now; inHour = 0; }
+                    String where = where(Looper.getMainLooper().getThread().getStackTrace(), 3);
+                    Long was = lastAt.get(where);
+                    if (inHour < 30 && !where.isEmpty() && (was == null || now - was > 60000L)) {
+                        inHour++; lastAt.put(where, now);
+                        Diag.ev("busy: the app was held up in " + where);
+                    }
+                } catch (Throwable ignored) { }
+            }
+            if (stuck >= 3000 && !noted) {
                 noted = true;
                 try {
                     StringBuilder b = new StringBuilder("main thread busy for " + stuck / 1000 + " s:\n");
                     int i = 0;
                     for (StackTraceElement e : Looper.getMainLooper().getThread().getStackTrace()) { if (i++ >= 40) break; b.append("  at ").append(e).append('\n'); }
                     pr.edit().putString("lastFreeze", b.toString()).putLong("lastFreezeAt", System.currentTimeMillis()).apply();
-                    StackTraceElement[] st = Looper.getMainLooper().getThread().getStackTrace();
-                    String top = "";
-                    for (StackTraceElement e : st) if (e.getClassName().startsWith("com.topshelf")) { top = e.getClassName().replace("com.topshelf.launcher.", "") + "." + e.getMethodName() + ":" + e.getLineNumber(); break; }
+                    String top = where(Looper.getMainLooper().getThread().getStackTrace(), 1);
                     Diag.ev("freeze: the app was stuck " + stuck / 1000 + " s" + (top.isEmpty() ? "" : " in " + top));
                 } catch (Throwable ignored) { }
             }
         }
+    }
+    /** TopShelf's own places on a stack, innermost first ("NativeVod.build:812 ← NativeVod.show:301"); if the top is
+        Android's own code, its innermost frame leads ("[android.graphics.BitmapFactory.decodeStream] ← …") */
+    private static String where(StackTraceElement[] st, int n) {
+        StringBuilder b = new StringBuilder(); int k = 0;
+        if (st.length > 0 && !st[0].getClassName().startsWith("com.topshelf") && n > 1) {
+            String c = st[0].getClassName();
+            if (!c.startsWith("android.os.MessageQueue")) b.append('[').append(c.substring(c.lastIndexOf('.') + 1)).append('.').append(st[0].getMethodName()).append("] ");
+        }
+        for (StackTraceElement e : st) {
+            if (!e.getClassName().startsWith("com.topshelf")) continue;
+            if (k > 0) b.append(" \u2190 ");
+            b.append(e.getClassName().replace("com.topshelf.launcher.", "")).append('.').append(e.getMethodName()).append(':').append(e.getLineNumber());
+            if (++k >= n) break;
+        }
+        return k == 0 ? "" : b.toString();
     }
 }
