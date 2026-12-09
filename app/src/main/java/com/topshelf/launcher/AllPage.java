@@ -66,7 +66,7 @@ final class AllPage extends View {
         setVisibility(VISIBLE);
         invalidate();
     }
-    void close() { setVisibility(GONE); }
+    void close() { setVisibility(GONE); mine.evictAll(); lastBack = null; asked.clear(); }
     /** more titles came (the list is NativeVod's own) */
     void grew() { invalidate(); }
     JSONObject cur() { return sel >= 0 && sel < items.size() ? items.get(sel) : null; }
@@ -113,13 +113,35 @@ final class AllPage extends View {
 
     // ------------------------------------------------------------------ pictures
 
+    /* View all keeps its own pictures (made at the card's size, about 0.15 MB a poster) while it's open: in the
+       shared picture cache they were pushed out by backdrops and trailers' pictures, so a poster scrolled off and back
+       was fetched again and "reloaded" (Chad, 1.0.592). Let go when the page closes. */
+    private final android.util.LruCache<String, Bitmap> mine = new android.util.LruCache<String, Bitmap>(40 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
+    };
     private Bitmap pic(final String url, final int w, final int hh) {
-        if (url == null || url.isEmpty()) return null;
-        final String k = "all:" + w + ":" + url;
-        Bitmap b = h.imgs.cached(k);
-        if (b != null || failed.contains(k) || !asked.add(k)) return b;
-        h.imgs.load(k, new HomeImages.Source() { @Override public byte[] bytes() throws Exception { return HomeImages.http(url, null); } }, w, hh,
-                new HomeImages.Done() { @Override public void done(Bitmap bm) { asked.remove(k); if (bm == null) failed.add(k); else invalidate(); } });
+        if (url == null || url.isEmpty() || w <= 0 || hh <= 0) return null;
+        final String k = "all:" + w + "x" + hh + ":" + url;
+        Bitmap b = mine.get(k);
+        if (b != null && !b.isRecycled()) return b;
+        b = h.imgs.cached(k);
+        if (b != null && !b.isRecycled()) { mine.put(k, b); return b; }
+        if (failed.contains(k) || !asked.add(k)) return null;
+        h.imgs.make(k, new HomeImages.Maker() { @Override public Bitmap make() throws Exception {
+            byte[] d = HomeImages.http(url, null);
+            if (d == null || d.length == 0) return null;
+            Bitmap src = HomeImages.decode(d, w, hh);
+            if (src == null) return null;
+            // (no bigger than it's drawn: it covers the card)
+            float s = Math.max((float) w / src.getWidth(), (float) hh / src.getHeight());
+            if (s >= 1f) return src;
+            Bitmap o = Bitmap.createScaledBitmap(src, Math.max(1, Math.round(src.getWidth() * s)), Math.max(1, Math.round(src.getHeight() * s)), true);
+            if (o != src) src.recycle();
+            return o;
+        } }, new HomeImages.Done() { @Override public void done(Bitmap bm) {
+            asked.remove(k);
+            if (bm == null) failed.add(k); else { mine.put(k, bm); invalidate(); }
+        } });
         return null;
     }
     /* the picture for the title you're on: the one before stays until it's ready (no blank flash), and the titles
@@ -130,7 +152,7 @@ final class AllPage extends View {
         if (b != null) lastBack = b;
         int c = cols();
         for (int d : new int[] { 1, -1, c, -c }) { int i = sel + d; if (i >= 0 && i < items.size()) pic(back(items.get(i)), w, hh); }
-        return b != null ? b : lastBack;
+        return b != null ? b : lastBack != null && !lastBack.isRecycled() ? lastBack : null;
     }
     private String back(JSONObject m) { String b = m.optString("background"); return b.isEmpty() ? m.optString("poster") : b; }
 
