@@ -56,6 +56,11 @@ const SET_INFO = {
 
   // ================================================================ Movies & TV
   'Movies & TV look': { about: 'How Movies and TV Shows are laid out.', opts: ['Shelves', 'Classic posters'] },
+  'View all layout': { about: 'How the page opened by "View all" at the end of a row looks on the TV (a phone keeps its sliding rows).', opts: [
+    ['Poster wall', 'Eight posters across, the most on screen; the one you\'re on is named in a bar along the bottom'],
+    ['Grid and panel', 'Five across on the left, and a panel on the right with its picture, details and description'],
+    ['Picture on top', 'Its picture and details across the top, eight across underneath, and a bar showing how far down you are'],
+    ['Wide pictures', 'Four wide pictures across, each named underneath']] },
   'Movie & TV poster URL': { about: 'A link to your own source of posters, used in place of the default ones.' },
   'Addons': { about: 'The addons that list titles and find streams for them. Open this to add one, switch one off or remove it.', how: 'OK to open' },
   'Trakt': { about: 'Connects your Trakt account, so what you watch is marked as watched there and you can carry on where you left off on another device.', how: 'OK to open' },

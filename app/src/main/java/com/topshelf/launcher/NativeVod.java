@@ -155,6 +155,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         r = 0;
         buildRows();
         for (int k = 0; k < rows.size(); k++) if (rows.get(k).id.equals(rowId)) { r = k; rows.get(k).col = col; }
+        allShow(0);
         syncRows();
         focus(false);
     }
@@ -183,7 +184,17 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
     }
     /** View all: the next batch, added to the end */
-    private void gridMore() {
+    /** View all on the TV: its own page (AllPage, in the layout chosen in Settings); a phone keeps the rows */
+    private AllPage allPage;
+    private boolean allTv() { return sub.equals("all") && !free; }
+    boolean allMore() { return !allDone; }
+    private void allShow(int at) {
+        if (!allTv()) { if (allPage != null) allPage.close(); return; }
+        if (allPage == null) { allPage = new AllPage(h, this); addView(allPage, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); }
+        allPage.bringToFront();
+        allPage.open(allTitle, allItems, at);
+    }
+    void gridMore() {
         if (!sub.equals("all") || allLoading || allDone) return;
         allLoading = true;
         final String url = allUrl, pt = allTy != null ? allTy : type; final int cur0 = allCursor;
@@ -200,6 +211,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 if (g == null || fresh.isEmpty() || "-1".equals(g[1])) allDone = true;
                 else try { allCursor = Integer.parseInt(g[1]); } catch (Exception e) { allDone = true; }
                 if (fresh.isEmpty()) return;
+                if (allTv()) { if (allPage != null) allPage.grew(); return; }
                 // fill the last row, then new ones
                 int n = gridN(); boolean redo = false; int lastAt = rows.size() - 1;
                 Row last = rows.get(lastAt);
@@ -506,7 +518,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         setVisibility(VISIBLE);
         // something to stand on straight away: the last backdrop seen here (kept on the TV), or the theme
         if (changed || bgTop < 0) instantBackdrop();
-        if (changed) { r = 0; sub = ""; subStack.clear(); allItems = null; label.setText(pageName()); buildRows(); }
+        if (changed) { r = 0; sub = ""; subStack.clear(); allItems = null; if (allPage != null) allPage.close(); label.setText(pageName()); buildRows(); }
         else cwChanged();
         refreshUpcoming(false);
         setAlpha(0f);
@@ -659,7 +671,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         rowsIn.removeAllViews();
         rows.clear();
         if (!home && !sub.isEmpty()) {
-            if (sub.equals("all")) gridRows();
+            if (sub.equals("all")) { if (!free) { /* (its own page: AllPage) */ } else gridRows(); }
             else buildService(Integer.parseInt(sub.substring(4)));
             rowsIn.setTranslationY(0);
             sizeRowsIn();
@@ -797,7 +809,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (!near && x.view != null && (free ? i < t0 - 2 || i > t0 + far : Math.abs(i - r) > 3)) { rowsIn.removeView(x.view); x.view = null; x.strip = null; x.posters.clear(); }
             if (x.view != null) syncPosters(x);
         }
-        if (sub.equals("all") && !allDone && (free ? topRow() + (int) Math.ceil(h.SH / ROW_H) + 2 : r + 3) >= rows.size()) gridMore();
+        if (sub.equals("all") && free && !allDone && (free ? topRow() + (int) Math.ceil(h.SH / ROW_H) + 2 : r + 3) >= rows.size()) gridMore();
     }
 
     private void makeRowView(int i) {
@@ -1245,6 +1257,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
 
     boolean move(char d) {
         if (free) return true;
+        if (allTv() && allPage != null) {
+            if (!allPage.move(d)) { if (d == 'u') h.enterTopFromVod(); else if (d == 'l') h.leftEdge(); }
+            return true;
+        }
         if (untuck()) return true;
         if (rows.isEmpty()) return true;
         Row x = rows.get(r);
@@ -1305,6 +1321,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         return h.hit(hero, x, y, 0) && cur() != null;
     }
     void ok() {
+        if (allTv() && allPage != null) { JSONObject m = allPage.cur(); if (m != null) open(m); return; }
         if (untuck()) return;
         final JSONObject m = free && picked != null ? picked : cur();
         if (m == null) return;
@@ -1331,6 +1348,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     }
 
     void hold() {
+        if (allTv() && allPage != null) { JSONObject m = allPage.cur(); if (m != null) holdFor(m, allPage, 1f); return; }
         if (untuck()) return;
         final JSONObject m = free && picked != null ? picked : cur();
         if (m == null || m.optBoolean("tile") || m.optBoolean("more")) return;

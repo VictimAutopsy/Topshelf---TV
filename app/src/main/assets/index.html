@@ -1083,6 +1083,8 @@ function buildAllSettings() {
       } } },
     { label: 'Movies & TV look', value: () => S.vodLook === 'classic' ? 'Classic posters' : 'Shelves',
       cycle: () => { S.vodLook = S.vodLook === 'classic' ? 'shelves' : 'classic'; save(); } },
+    { label: 'View all layout', value: () => ({ wall: 'Poster wall', split: 'Grid and panel', hero: 'Picture on top', wide: 'Wide pictures' })[S.allLook] || 'Poster wall',
+      cycle: d => { const o = ['wall', 'split', 'hero', 'wide']; const i = Math.max(0, o.indexOf(S.allLook || 'wall')); S.allLook = o[(i + (d < 0 ? 3 : 1)) % 4]; save(); } },
     { id: 'tmdb', label: 'TMDB key', value: () => S.tmdbKey ? 'Added' : 'Not added · more rows',
       edit: { wide: true, ph: 'Paste your TMDB API key (themoviedb.org › Settings › API)', get: () => S.tmdbKey || '', set: v => {
         v = (v || '').trim();
@@ -1353,7 +1355,7 @@ const SET_SECTIONS = [
     ['Apps', ['Icon pack', 'TV app icons', 'Reset custom icons', /hidden app/, 'Reset app order']],
     ['Clock & weather', ['Clock', 'Home widgets', 'Weather', 'Temperature']] ] },
   { name: 'Movies & TV', about: 'Look, where titles come from, trailers and playback', groups: [
-    ['Look', ['Movies & TV look', 'Movie & TV poster URL']],
+    ['Look', ['Movies & TV look', 'View all layout', 'Movie & TV poster URL']],
     ['Sources', ['Addons', 'Addons on the TV', 'Trakt', /^TMDB key/]],
     ['Trailers', ['Trailer previews', 'Trailer starts after', 'Header trailer', 'Trailer sound', 'Ambient light on trailers', 'Trailer outro']],
     ['Playback', ['Continue watching', 'Next episode', 'Subtitle size', 'Subtitle background', 'Match frame rate']] ] },
@@ -1390,7 +1392,7 @@ function settingsPlace(label) {
 /* a section's rows: each group under its heading, in the order the group names them */
 /* a phone: settings that only do something on a TV (Home's photos and TV layout, its widgets and weather, the
    screensaver and bedtime) aren't listed, and a section left with nothing isn't either (Chad picked it from a sketch) */
-const PHONE_HIDE = ['Photos from', 'Reddit account', 'Show', 'Change photo every', 'Photos', 'Slow zoom', 'Menu', 'Home style',
+const PHONE_HIDE = ['View all layout', 'Photos from', 'Reddit account', 'Show', 'Change photo every', 'Photos', 'Slow zoom', 'Menu', 'Home style',
   'Side menu style', 'Bar style', 'Top Shelf', 'Home widgets', 'Weather', 'Temperature', 'Screensaver', 'Bedtime'];
 const PHONE_ABOUT = { 'Home': 'Look and clock', 'Screen & sleep': 'Screen' };
 function settingsSectionRows(i) {

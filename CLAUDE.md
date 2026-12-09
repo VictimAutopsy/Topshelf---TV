@@ -309,6 +309,13 @@ Quick compile check without building:
   the end (`gridMore` → `Feeds.more`: TMDB 3 pages at a time, Trakt the next page, Cinemeta/addons "skip"). Back goes
   back a page (`subStack`, `leaveSub`), to the row and card you came from. Without a TMDB key a service tile still
   jumps to its row.
+- View all on the TV is its own page since 1.0.588 (`AllPage`, one canvas; Chad didn't like the rows version and
+  picked all four sketches from the "View all redesigns" canvas, with a setting): Settings › Movies & TV › View all
+  layout (`S.allLook`): Poster wall (`wall`, 8 across, the title named in a bar along the foot), Grid and panel
+  (`split`, 5 across + a panel with picture, details, description), Picture on top (`hero`, backdrop and details over
+  an 8-across grid with a rail), Wide pictures (`wide`, 4 landscape cards named underneath). NativeVod hands it the keys
+  while `allTv()` (▲ off the top → top bar, ◀ off the first → side menu), its rows stay empty, `gridMore` → `grew()`.
+  A phone keeps the rows version (`gridRows`), and the setting is hidden there (`PHONE_HIDE`).
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.
