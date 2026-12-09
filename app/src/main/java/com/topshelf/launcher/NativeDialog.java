@@ -125,7 +125,8 @@ final class NativeDialog extends FrameLayout {
         LinearLayout r = new LinearLayout(getContext());
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, h.px(head ? .2f : .45f), 0, h.px(head ? .5f : .45f));
-        int toneCol = "good".equals(tone) ? 0xFF30D158 : "ok".equals(tone) ? 0xFFFF9F0A : "slow".equals(tone) ? 0xFFFF453A : 0;
+        boolean nn = GlassPanel.neon();
+        int toneCol = "good".equals(tone) ? (nn ? GlassPanel.NEON_CYAN : 0xFF30D158) : "ok".equals(tone) ? (nn ? 0x9919E6FF : 0xFFFF9F0A) : "slow".equals(tone) ? (nn ? GlassPanel.NEON_MAGENTA : 0xFFFF453A) : 0;      // (Neon Grid: good cyan, fair dim cyan, slow magenta)
         if (!head) {
             View dot = new View(getContext());
             GradientDrawable d = GlassPanel.gd(); d.setShape(GradientDrawable.OVAL); d.setColor(toneCol == 0 ? Ui.WHITE_20 : toneCol); dot.setBackground(d);
@@ -136,7 +137,7 @@ final class NativeDialog extends FrameLayout {
             r.addView(sp, new LinearLayout.LayoutParams(h.px(1.3f), 1));
         }
         for (int i = 0; cells != null && i < cells.length(); i++) {
-            TextView c = h.text(head ? h.fSemi : (i == 0 ? h.fMed : h.fReg), head ? .9f : 1f, head ? Ui.WHITE_60 : i == 0 ? Ui.WHITE_95 : Ui.WHITE_85);
+            TextView c = h.text(nn && (head || i > 0) ? h.fMono : head ? h.fSemi : (i == 0 ? h.fMed : h.fReg), head ? .9f : 1f, head ? (nn ? 0xCC19E6FF : Ui.WHITE_60) : i == 0 ? Ui.WHITE_95 : Ui.WHITE_85);
             c.setText(cells.optString(i));
             c.setSingleLine(true); c.setEllipsize(android.text.TextUtils.TruncateAt.END);
             c.setGravity(i == 0 ? Gravity.START : Gravity.END);

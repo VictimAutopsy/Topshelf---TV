@@ -154,7 +154,7 @@ final class NativeSearch {
                     JSONArray it = new JSONArray(); List<JSONObject> l = new ArrayList<>();
                     for (int i = 0; i < chans.length(); i++) {
                         JSONObject c = chans.optJSONObject(i); l.add(c);
-                        it.put(new JSONObject().put("t", "chan").put("label", c.optString("n") + (c.optBoolean("fav") ? " ★" : "")).put("sub", c.optString("now").isEmpty() ? c.optString("g") : c.optString("now")).put("img", c.optString("l")));
+                        it.put(new JSONObject().put("t", "chan").put("label", c.optString("n") + (c.optBoolean("fav") ? " ★" : "")).put("sub", nsub(c.optString("now").isEmpty() ? c.optString("g") : c.optString("now"))).put("img", c.optString("l")));
                     }
                     sec(secs, h.phone ? "Channels" : "Live TV channels", "chan", it, l, "");
                 }
@@ -168,7 +168,7 @@ final class NativeSearch {
                         long s = p.optLong(0), e = p.optLong(1);
                         boolean live = s <= now && now < e;
                         it.put(new JSONObject().put("t", "chan").put("label", p.optString(2).isEmpty() ? "Untitled" : p.optString(2))
-                                .put("sub", (live ? "On now" : when(s)) + " · " + ch.optString("n")).put("live", live)
+                                .put("sub", nsub((live ? "On now" : when(s)) + " · " + ch.optString("n"))).put("live", live)
                                 .put("bell", lv != null && lv.hasReminder(ch.optString("u"), s)).put("img", ch.optString("l")));
                     }
                     sec(secs, "On Live TV", "prog", it, progs, "");
@@ -233,6 +233,8 @@ final class NativeSearch {
         }
         sec(secs, title, kind, it, l, "");
     }
+    /** Neon Grid on the TV: a result's second line with "//" between its parts */
+    private String nsub(String t) { return GlassPanel.neon() && !h.phone ? NeonHome.slashes(t) : t; }
     private String when(long at) {
         Calendar c = Calendar.getInstance(), n = Calendar.getInstance();
         c.setTimeInMillis(at);

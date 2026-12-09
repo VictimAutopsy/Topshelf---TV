@@ -29,8 +29,10 @@ import java.util.Map;
 final class NativeStats extends View {
     private final NativeHome h;
     private final float R;
-    private final TextPaint tTiny = tp(), tSmall = tp(), tBody = tp(), tBold = tp(), tBig = tp(), tScore = tp();
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint tTiny = tp(), tSmall = tp(), tBody = tp(), tBold = tp(), tBig = tp(), tScore = tp(), tVal = tp();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path cut = new android.graphics.Path();
+    private Boolean fontsNeon;
     private final RectF rf = new RectF();
 
     // what's shown
@@ -53,7 +55,19 @@ final class NativeStats extends View {
         tBold.setTypeface(h.fSemi); tBold.setTextSize(1.3f * R); tBold.setColor(Color.WHITE);
         tBig.setTypeface(h.fSemi); tBig.setTextSize(1.75f * R); tBig.setColor(Color.WHITE);
         tScore.setTypeface(h.fSemi); tScore.setTextSize(2.3f * R); tScore.setColor(Color.WHITE); tScore.setTextAlign(Paint.Align.RIGHT);
+        tVal.setTypeface(h.fMed); tVal.setTextSize(1.08f * R); tVal.setColor(Color.WHITE); tVal.setTextAlign(Paint.Align.RIGHT);
+        line.setStyle(Paint.Style.STROKE);
+        fonts();
         setVisibility(GONE);
+    }
+    /** Neon Grid: the small labels, the scores and the stat values in the terminal's face (the other looks as before) */
+    private void fonts() {
+        boolean nn = GlassPanel.neon();
+        if (fontsNeon != null && fontsNeon == nn) return;
+        fontsNeon = nn;
+        tTiny.setTypeface(nn ? h.fMono : h.fMed); tTiny.setLetterSpacing(nn ? .02f : .06f);
+        tScore.setTypeface(nn ? h.fMono : h.fSemi);
+        tVal.setTypeface(nn ? h.fMono : h.fMed);
     }
     private static TextPaint tp() { return new TextPaint(Paint.ANTI_ALIAS_FLAG); }
 
@@ -216,7 +230,7 @@ final class NativeStats extends View {
                     if (ls != null) for (int k = 0; k < ls.length(); k++) { JSONObject l = ls.optJSONObject(k); sd.lines.add(l == null ? "" : l.optString("displayValue", l.optString("value"))); }
                 }
             }
-            m.head = (game.optString("lgName").isEmpty() ? "" : game.optString("lgName").toUpperCase(Locale.US) + "  ·  ") + detail;
+            m.head = (game.optString("lgName").isEmpty() ? "" : game.optString("lgName").toUpperCase(Locale.US) + (GlassPanel.neon() ? "  //  " : "  ·  ")) + detail;
             // players, by team
             JSONObject box = s.optJSONObject("boxscore");
             JSONArray pl = box == null ? null : box.optJSONArray("players");
@@ -326,10 +340,12 @@ final class NativeStats extends View {
     @Override protected void onDraw(Canvas c) {
         int w = getWidth(), hh = getHeight();
         if (w == 0) return;
+        fonts();
+        final boolean nn = GlassPanel.neon();
         rf.set(0, 0, w, hh);
-        float pr = GlassPanel.corner(2 * R);
-        fill.setColor(0xEB0D0E13); GlassPanel.rr(c, rf, pr, pr, fill);
-        fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(Math.max(1, .1f * R)); fill.setColor(Ui.WHITE_12);
+        float pr = nn ? 2 * R : GlassPanel.corner(2 * R);      // (Neon Grid: cut, violet, with a cyan hairline)
+        fill.setColor(nn ? 0xEE120A26 : 0xEB0D0E13); GlassPanel.rr(c, rf, pr, pr, fill);
+        fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(Math.max(1, .1f * R)); fill.setColor(nn ? 0x8019E6FF : Ui.WHITE_12);
         rf.inset(.05f * R, .05f * R); GlassPanel.rr(c, rf, pr, pr, fill); fill.setStyle(Paint.Style.FILL);
         float pad = 2.2f * R, x0 = pad, x1 = w - pad;
         float y = pad;
@@ -370,9 +386,12 @@ final class NativeStats extends View {
             Model.Side s = m.sides[i];
             rf.set(x0 + i * (tabW + R), y, x0 + i * (tabW + R) + tabW, y + 2.6f * R);
             boolean on = i == side;
+            if (nn) neonBox(c, on ? GlassPanel.NEON_MAGENTA : 0xB3120A26, on ? 0 : 0x6619E6FF, on);      // (Neon Grid: cut, the chosen one magenta with the cyan brackets)
+            else {
             float tr = on ? GlassPanel.selRadius(1.3f * R) : GlassPanel.corner(1.3f * R);
             fill.setColor(on ? GlassPanel.selFill() : Ui.WHITE_7); GlassPanel.rr(c, rf, tr, tr, fill);
-            tBody.setColor(on ? GlassPanel.selText() : Ui.WHITE_85);
+            }
+            tBody.setColor(on ? (nn ? Color.WHITE : GlassPanel.selText()) : Ui.WHITE_85);
             String lab = (i == 0 ? "◀  " : "") + (s.abbr.isEmpty() ? (i == 0 ? "Away" : "Home") : s.abbr) + " players" + (i == 1 ? "  ▶" : "");
             tBody.setTextAlign(Paint.Align.CENTER);
             c.drawText(lab, rf.centerX(), rf.centerY() + tBody.getTextSize() * .36f, tBody);
@@ -397,7 +416,7 @@ final class NativeStats extends View {
             for (int k = 0; k < nc; k++) c.drawText(g.cols[k], valX0 + (k + 1) * colW, cy + 1.5f * R, tTiny);
             tTiny.setTextAlign(Paint.Align.LEFT); tTiny.setColor(Ui.WHITE_60);
             cy += 2.3f * R;
-            fill.setColor(Ui.WHITE_12); c.drawRect(x0, cy - .45f * R, x1, cy - .45f * R + Math.max(1, .08f * R), fill);
+            fill.setColor(nn ? 0x3319E6FF : Ui.WHITE_12); c.drawRect(x0, cy - .45f * R, x1, cy - .45f * R + Math.max(1, .08f * R), fill);
             for (Model.Row r : g.rows) {
                 float rh = 2.3f * R;
                 if (cy + rh > top - rh && cy < bottom + rh) {
@@ -408,10 +427,9 @@ final class NativeStats extends View {
                     tSmall.setColor(0x73FFFFFF);
                     c.drawText(ell(r.sub, tSmall, 4.2f * R), x0 + 1.1f * R + Math.min(nameW, tBody.measureText(ell(r.name, tBody, nameW))) + .7f * R, cy + 1.35f * R, tSmall);
                     tSmall.setColor(Ui.WHITE_60);
-                    tBody.setTextAlign(Paint.Align.RIGHT);
-                    if (r.out) { tBody.setColor(Ui.WHITE_40); c.drawText("DNP", x1, cy + 1.35f * R, tBody); }
-                    else for (int k = 0; k < nc; k++) c.drawText(r.vals[k] == null ? "" : r.vals[k], valX0 + (k + 1) * colW, cy + 1.35f * R, tBody);
-                    tBody.setTextAlign(Paint.Align.LEFT); tBody.setColor(Color.WHITE);
+                    if (r.out) { tVal.setColor(Ui.WHITE_40); c.drawText("DNP", x1, cy + 1.35f * R, tVal); }
+                    else { tVal.setColor(Color.WHITE); for (int k = 0; k < nc; k++) c.drawText(r.vals[k] == null ? "" : r.vals[k], valX0 + (k + 1) * colW, cy + 1.35f * R, tVal); }
+                    tBody.setColor(Color.WHITE);
                 }
                 cy += rh;
             }
@@ -434,7 +452,8 @@ final class NativeStats extends View {
         JSONArray fs = b.optJSONArray("fighters");
         String st = b.optString("state");
         tTiny.setColor(st.equals("in") ? SportsLook.LIVE : Ui.WHITE_60);
-        c.drawText((st.equals("in") ? "● ON NOW" : st.equals("post") ? "RESULT" : "UP NEXT") + "  ·  " + b.optString("cls") + (b.optString("detail").isEmpty() ? "" : "  ·  " + b.optString("detail")), x0, y + tTiny.getTextSize(), tTiny);
+        String sep = GlassPanel.neon() ? "  //  " : "  ·  ";
+        c.drawText((st.equals("in") ? "● ON NOW" : st.equals("post") ? "RESULT" : "UP NEXT") + sep + b.optString("cls") + (b.optString("detail").isEmpty() ? "" : sep + b.optString("detail")), x0, y + tTiny.getTextSize(), tTiny);
         tTiny.setColor(Ui.WHITE_60);
         y += 2 * R;
         // the two fighters, side by side
@@ -451,7 +470,7 @@ final class NativeStats extends View {
             c.drawText(ell(sp > 0 ? nm.substring(0, sp) : "", tSmall, colW - R), cx, y + tSmall.getTextSize(), tSmall);
             c.drawText(ell(sp > 0 ? nm.substring(sp + 1) : nm, tBig, colW - R), cx, y + 3.2f * R, setAlign(tBig, al));
             tSmall.setColor(f.optBoolean("winner") ? SportsLook.GREEN : Ui.WHITE_60);
-            c.drawText((f.optBoolean("winner") ? "Winner · " : "") + f.optString("rec"), cx, y + 4.8f * R, tSmall);
+            c.drawText((f.optBoolean("winner") ? (GlassPanel.neon() ? "Winner // " : "Winner · ") : "") + f.optString("rec"), cx, y + 4.8f * R, tSmall);
             tBold.setTextAlign(Paint.Align.LEFT); tSmall.setTextAlign(Paint.Align.LEFT); tBig.setTextAlign(Paint.Align.LEFT);
             List<String[]> p = profiles.get(f.optString("id"));
             if (i == 0) pa = p; else pb = p;
@@ -483,7 +502,8 @@ final class NativeStats extends View {
             JSONArray ff = bb.optJSONArray("fighters");
             String vs = ff != null && ff.length() == 2 ? last(ff.optJSONObject(0).optString("name")) + " vs " + last(ff.optJSONObject(1).optString("name")) : "?";
             boolean on = i == bout;
-            if (on) { fill.setColor(Ui.WHITE_12); rf.set(x0 - .6f * R, cy, x1 + .6f * R, cy + 2f * R); GlassPanel.rr(c, rf, .6f * R, .6f * R, fill); }
+            if (on && GlassPanel.neon()) { rf.set(x0 - .6f * R, cy, x1 + .6f * R, cy + 2f * R); neonBox(c, 0x40FF2E97, 0xCCFF2E97, true); }      // (Neon Grid: a magenta tint and outline, the cyan brackets)
+            else if (on) { fill.setColor(Ui.WHITE_12); rf.set(x0 - .6f * R, cy, x1 + .6f * R, cy + 2f * R); GlassPanel.rr(c, rf, .6f * R, .6f * R, fill); }
             String s2 = bb.optString("state");
             tBody.setColor(on ? Color.WHITE : Ui.WHITE_75);
             c.drawText(ell(vs, tBody, (x1 - x0) * .62f), x0 + .2f * R, cy + 1.4f * R, tBody);
@@ -511,7 +531,9 @@ final class NativeStats extends View {
     }
     private void drawFoot(Canvas c, float x0, float x1, int hh, String hint) {
         tTiny.setColor(Ui.WHITE_50);
+        if (GlassPanel.neon()) { tTiny.setColor(0xCC19E6FF); hint = keyHint(hint); }      // (Neon Grid: the keys in brackets)
         c.drawText(hint, x0, hh - 1.4f * R, tTiny);
+        tTiny.setColor(Ui.WHITE_50);
         if (updatedAt > 0) {
             tTiny.setTextAlign(Paint.Align.RIGHT);
             long s = (SystemClock.elapsedRealtime() - updatedAt) / 1000;
@@ -519,6 +541,25 @@ final class NativeStats extends View {
             tTiny.setTextAlign(Paint.Align.LEFT);
         }
         tTiny.setColor(Ui.WHITE_60);
+    }
+    /* Neon Grid: the two foot hints, made once (they don't change) */
+    private final Map<String, String> keyHints = new HashMap<>();
+    private String keyHint(String hint) { String k = keyHints.get(hint); if (k == null) { k = NeonHome.keys(hint); keyHints.put(hint, k); } return k; }
+    /** Neon Grid: the box in `rf` cut at two corners, filled, with a hairline `edge` (0: none) and, when `on`, the
+        cyan lock-on brackets just outside it */
+    private void neonBox(Canvas c, int fillC, int edge, boolean on) {
+        float k = Math.min(rf.height() * .3f, .8f * R);
+        fill.setColor(fillC); GlassPanel.Chamfer.shape(cut, rf.left, rf.top, rf.right, rf.bottom, k); c.drawPath(cut, fill);
+        if ((edge >>> 24) != 0) {
+            float o = Math.max(1f, .08f * R);
+            line.setStrokeWidth(o); line.setColor(edge); line.setStrokeCap(Paint.Cap.BUTT);
+            GlassPanel.Chamfer.shape(cut, rf.left + o / 2, rf.top + o / 2, rf.right - o / 2, rf.bottom - o / 2, Math.max(0, k - o / 2)); c.drawPath(cut, line);
+        }
+        if (on) {
+            line.setStrokeWidth(Math.max(2.5f, .22f * R)); line.setColor(GlassPanel.NEON_CYAN); line.setStrokeCap(Paint.Cap.SQUARE);
+            float g = .3f * R;
+            GlassPanel.brackets(c, rf.left - g, rf.top - g, rf.right + g, rf.bottom + g, k + g * .6f, Math.min(rf.height() * .45f, 1.2f * R), line, cut);
+        }
     }
     private static String ell(String s, TextPaint p, float w) { return s == null ? "" : TextUtils.ellipsize(s, p, Math.max(1, w), TextUtils.TruncateAt.END).toString(); }
     private static int parse(String hex, int def) { try { return hex == null || hex.length() != 6 ? def : 0xFF000000 | Integer.parseInt(hex, 16); } catch (Exception e) { return def; } }

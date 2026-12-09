@@ -90,6 +90,7 @@ final class SportsAlert extends FrameLayout {
         final float rad = GlassPanel.corner(1.95f * h.R);
         GradientDrawable bg = GlassPanel.gd(); bg.setColor(air ? 0xFF0B0B0D : 0xFA0B0D12); bg.setCornerRadius(rad);
         card.setBackground(bg);
+        card.setElevation(GlassPanel.neon() ? 0 : h.px(1.2f));      // (Neon Grid: no square shadow under the cut bar)
         card.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); }
         });
@@ -148,7 +149,9 @@ final class SportsAlert extends FrameLayout {
     void setHint(String text, Runnable ok) {
         onOk = ok;
         boolean none = text == null || text.isEmpty();
-        hint.setText(none ? "" : text.replaceAll("\\s{2,}", " "));
+        String ht = none ? "" : text.replaceAll("\\s{2,}", " ");
+        if (GlassPanel.neon() && !none) ht = NeonHome.keys(ht);      // (Neon Grid: "[OK] WATCH ON FOX")
+        hint.setText(ht);
         hint.setVisibility(none ? GONE : VISIBLE); rule.setVisibility(none ? GONE : VISIBLE);
         // (room at the bar's end after whatever is last on it)
         card.setPadding(0, 0, h.px(none ? 1.5f : 1.6f), 0);

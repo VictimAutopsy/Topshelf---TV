@@ -1192,7 +1192,13 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
     private void bestCheck() { if (pendingBest && !asked.containsValue("…")) { removeCallbacks(bestWait); playBest(); } }
     private void drawHint() {
         drawHint0();
-        if (GlassPanel.neon()) { hint.setTypeface(h.fMono); hint.setTextColor(0xCC19E6FF); hint.setText(NeonHome.keys(hint.getText().toString())); }      // (Neon Grid: "[OK] play    [BACK] …")
+        if (GlassPanel.neon()) {      // (Neon Grid: "[OK] play    [BACK] …"; the few that keys() can't read are put its way first)
+            String t = hint.getText().toString()
+                    .replace("OK or Back · close", "[OK] [BACK] close")
+                    .replace("▲ at the top · filter by addon", "▲ filter by addon")
+                    .replace("◀ ▶ choose   ·   OK   ·   ", "◀ ▶ choose   ·   OK · select   ·   ");
+            hint.setTypeface(h.fMono); hint.setTextColor(0xCC19E6FF); hint.setText(NeonHome.keys(t));
+        }
     }
     private void drawHint0() {
         String resume = "";
@@ -1566,7 +1572,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (Math.abs(pageY - pageYT) > .5f) { pageY += (pageYT - pageY) * .22f; moving = true; } else pageY = pageYT;
             // the backdrop darkens as the page moves up
             float dk = Math.min(.85f, pageY / (30 * R));
-            if (dk > 0) { p.setColor(Color.argb(Math.round(dk * 255), 7, 8, 13)); c.drawRect(0, 0, w, hh, p); }
+            if (dk > 0) { p.setColor(nc(Color.argb(Math.round(dk * 255), 7, 8, 13))); c.drawRect(0, 0, w, hh, p); }
             c.save(); c.translate(0, -pageY);
             float vis0 = pageY, vis1 = pageY + hh;
             if (vis0 < 60 * R + oy() + btnExtra) { c.save(); c.translate(0, oy()); hitOy = oy(); drawHero(c, w); hitOy = 0; c.restore(); }
@@ -1652,10 +1658,11 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             String nx = nextAiring();
             if (!nx.isEmpty()) {
                 small.setTextSize(1.3f * R);
+                if (nn()) nx = "[ " + nx + " ]";      // (Neon Grid: "[ NEW EPISODE FRI, OCT 31 ]" on magenta)
                 float nw = small.measureText(nx) + 1.6f * R;
                 rq.set(bx, y - 1.05f * R, bx + nw, y + 1.05f * R);
-                p.setColor(0xFF30D158); box(c, rq, .35f * R, p);
-                small.setColor(0xFF04220E); c.drawText(nx, bx + .8f * R, y + .47f * R, small);
+                p.setColor(nn() ? GlassPanel.NEON_MAGENTA : 0xFF30D158); box(c, rq, .35f * R, p);
+                small.setColor(nn() ? Color.WHITE : 0xFF04220E); c.drawText(nx, bx + .8f * R, y + .47f * R, small);
                 bx = rq.right + .8f * R;
             }
             List<String> r2 = new ArrayList<>();
@@ -1665,7 +1672,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (!f.optString("language").isEmpty()) r2.add(f.optString("language"));
             small.setTextSize(1.6f * R); small.setColor(Ui.WHITE_75);
             if (nn()) { small.setTypeface(h.fMono); small.setTextSize(1.4f * R); }
-            if (!r2.isEmpty()) c.drawText(TextUtils.ellipsize(TextUtils.join("   ·   ", r2), small, cw(70) - (bx - x), TextUtils.TruncateAt.END).toString(), bx + (bx > x ? .4f * R : 0), y + .55f * R, small);
+            if (!r2.isEmpty()) c.drawText(TextUtils.ellipsize(nn() ? TextUtils.join("  //  ", r2).toUpperCase(Locale.US) : TextUtils.join("   ·   ", r2), small, cw(70) - (bx - x), TextUtils.TruncateAt.END).toString(), bx + (bx > x ? .4f * R : 0), y + .55f * R, small);
             // credits
             y = 28.6f * R;
             List<String> cr = new ArrayList<>();
@@ -1687,7 +1694,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (descL != null) { c.save(); c.translate(x, 30.2f * R); descL.draw(c); c.restore(); }
             // awards
             String aw = f.optString("awards");
-            if (!aw.isEmpty()) { small.setTextSize(1.45f * R); small.setColor(0xFFF6C344); HomeIcons.at(c, HomeIcons.TROPHY, x + .8f * R, 39.8f * R, 1.7f * R, 0xFFF6C344); c.drawText(TextUtils.ellipsize(aw, small, cw(68) - 2.4f * R, TextUtils.TruncateAt.END).toString(), x + 2.4f * R, 40.3f * R, small); }
+            if (!aw.isEmpty()) { int ac = nn() ? GlassPanel.NEON_MAGENTA : 0xFFF6C344; small.setTextSize(nn() ? 1.3f * R : 1.45f * R); small.setColor(ac); if (nn()) small.setTypeface(h.fMono); HomeIcons.at(c, HomeIcons.TROPHY, x + .8f * R, 39.8f * R, 1.7f * R, ac); c.drawText(TextUtils.ellipsize(aw, small, cw(68) - 2.4f * R, TextUtils.TruncateAt.END).toString(), x + 2.4f * R, 40.3f * R, small); }
             // buttons
             float by = 42.3f * R, extra = 0;
             List<String> bs = buttons();
@@ -1706,6 +1713,15 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 else if (b.equals("list")) label = inList() ? "✓  My List" : "＋  My List";
                 else if (b.equals("watched")) label = series ? (showSeen() ? "✓  Watched" : "Watched…") : watchedMovie() ? "✓  Watched" : "Mark watched";
                 else label = "▶  Trailer";
+                if (nn()) {      // Neon Grid: "> PLAY S1 // E3", "[ CHOOSE A STREAM ]" …
+                    if (b.equals("play")) {
+                        label = pendingBest ? "Finding the best stream…" : (resume ? "> RESUME" : "> PLAY");
+                        if (!pendingBest && up != null) label += " S" + up.optInt("season", 1) + " // E" + up.optInt("episode", up.optInt("number"));
+                    } else if (b.equals("streams")) label = "[ CHOOSE A STREAM ]";
+                    else if (b.equals("list")) label = inList() ? "[ ✓ MY LIST ]" : "[ + MY LIST ]";
+                    else if (b.equals("watched")) label = series ? (showSeen() ? "[ WATCHED ]" : "[ MARK WATCHED… ]") : watchedMovie() ? "[ WATCHED ]" : "[ MARK WATCHED ]";
+                    else label = "[ TRAILER ]";
+                }
                 th.setTextSize(1.8f * R);
                 if (cx > x && cx + th.measureText(label) + 5f * R > w - 5 * R) { cx = x; by += 6.4f * R; extra += 6.4f * R; }      // (a narrow screen: the next line)
                 float bx0 = cx;
@@ -1717,8 +1733,14 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             float ly = by + 7.6f * R;
             if (resume) {
                 float pw = 18 * R;
-                p.setColor(Ui.WHITE_25); c.drawRoundRect(new RectF(x, ly - .9f * R, x + pw, ly - .4f * R), .25f * R, .25f * R, p);
-                p.setColor(nn() ? GlassPanel.NEON_MAGENTA : Color.WHITE); c.drawRoundRect(new RectF(x, ly - .9f * R, x + pw * (float) Progress.fraction(pr), ly - .4f * R), .25f * R, .25f * R, p);
+                if (nn()) {      // (Neon Grid: a plain cyan track, the magenta part you've seen)
+                    p.setColor(0x3319E6FF); c.drawRect(x, ly - .9f * R, x + pw, ly - .4f * R, p);
+                    p.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(x, ly - .9f * R, x + pw * (float) Progress.fraction(pr), ly - .4f * R, p);
+                    small.setTypeface(h.fMono);
+                } else {
+                    p.setColor(Ui.WHITE_25); c.drawRoundRect(new RectF(x, ly - .9f * R, x + pw, ly - .4f * R), .25f * R, .25f * R, p);
+                    p.setColor(Color.WHITE); c.drawRoundRect(new RectF(x, ly - .9f * R, x + pw * (float) Progress.fraction(pr), ly - .4f * R), .25f * R, .25f * R, p);
+                }
                 small.setTextSize(1.5f * R); small.setColor(Ui.WHITE_75);
                 c.drawText(pr.optLong("dur") > 0 ? Math.max(1, (pr.optLong("dur") - pr.optLong("pos")) / 60000) + " min left" : Math.round(pr.optDouble("pct")) + "% watched", x + pw + 1.2f * R, ly - .1f * R, small);
                 ly += 2.8f * R;
@@ -1726,6 +1748,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (!series) {
                 int bi = bestIndex();
                 small.setTextSize(1.5f * R);
+                if (nn()) { small.setTypeface(h.fMono); small.setTextSize(1.35f * R); }
                 if (bi >= 0) {
                     String all = text(streams.get(bi));
                     List<String> q = badges(all), parts = new ArrayList<>();
@@ -1733,11 +1756,36 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                     parts.add(q.contains("DV") && !q.contains("Remux") ? "Dolby Vision" : q.contains("HDR10+") ? "HDR10+" : q.contains("DV") || q.contains("HDR") ? "HDR10" : "SDR");
                     String sum = summary(all); if (!sum.isEmpty()) parts.add(sum.replace("  ·  ", " · "));
                     String sz = size(all); if (!sz.isEmpty()) parts.add(sz);
-                    small.setColor(Ui.WHITE_50); c.drawText("Play picks", x, ly, small);
-                    float px = x + small.measureText("Play picks") + R;
-                    small.setColor(Ui.WHITE_85); c.drawText(TextUtils.ellipsize(TextUtils.join("  ·  ", parts), small, 70 * R, TextUtils.TruncateAt.END).toString(), px, ly, small);
+                    String lab = nn() ? "PLAY PICKS" : "Play picks";
+                    small.setColor(nn() ? 0xB319E6FF : Ui.WHITE_50); c.drawText(lab, x, ly, small);
+                    float px = x + small.measureText(lab) + R;
+                    String pj = nn() ? TextUtils.join("  //  ", parts).replace(" · ", " // ") : TextUtils.join("  ·  ", parts);
+                    small.setColor(Ui.WHITE_85); c.drawText(TextUtils.ellipsize(pj, small, 70 * R, TextUtils.TruncateAt.END).toString(), px, ly, small);
                 } else { small.setColor(Ui.WHITE_50); c.drawText(asked.containsValue("…") ? "Asking your addons for streams…" : streams.isEmpty() && !asked.isEmpty() ? "No playable streams found" : "", x, ly, small); }
             }
+            if (nn()) small.setTypeface(h.fMed);      // (as the rest of the page expects it)
+        }
+        /** Neon Grid: one line of text with the part from ★ to the next "//" in cyan; centred on x or starting at it */
+        private void starLine(Canvas c, String t, float x, float y, TextPaint pt, float maxW, boolean centre) {
+            t = TextUtils.ellipsize(t, pt, maxW, TextUtils.TruncateAt.END).toString();
+            Paint.Align al = pt.getTextAlign(); int col = pt.getColor();
+            pt.setTextAlign(Paint.Align.LEFT);
+            float x0 = centre ? x - pt.measureText(t) / 2 : x;
+            int s = t.indexOf('★'), e = s < 0 ? -1 : t.indexOf("//", s);
+            if (s >= 0 && e < 0) e = t.length();
+            if (s < 0) c.drawText(t, x0, y, pt);
+            else {
+                c.drawText(t, 0, s, x0, y, pt); float a = x0 + pt.measureText(t, 0, s);
+                pt.setColor(GlassPanel.NEON_CYAN); c.drawText(t, s, e, a, y, pt); a += pt.measureText(t, s, e);
+                pt.setColor(col); if (e < t.length()) c.drawText(t, e, t.length(), a, y, pt);
+            }
+            pt.setTextAlign(al);
+        }
+        /** Neon Grid's open panel (a review, a biography): violet, a cyan edge and a magenta tab down the left */
+        private void neonPanel(Canvas c, RectF r, float rad) {
+            p.setColor(0xE6120A26); box(c, r, rad, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .06f * R)); p.setColor(0x8019E6FF); box(c, r, rad, p); p.setStyle(Paint.Style.FILL);
+            p.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(r.left, r.top + 1.2f * R, r.left + .32f * R, r.bottom - .4f * R, p);
         }
         String namesAll(Object o) {
             if (o instanceof JSONArray) { JSONArray a = (JSONArray) o; List<String> l = new ArrayList<>(); for (int i = 0; i < a.length() && l.size() < 4; i++) l.add(a.optString(i)); return TextUtils.join(", ", l); }
@@ -1785,7 +1833,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 float sc = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());
                 float dw = b.getWidth() * sc, dh = b.getHeight() * sc;
                 c.drawBitmap(b, null, new RectF(r.centerX() - dw / 2, r.centerY() - dh / 2, r.centerX() + dw / 2, r.centerY() + dh / 2), bp);
-            } else { p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, 0xFF2C2B38, 0xFF15141C, Shader.TileMode.CLAMP)); c.drawRect(r, p); p.setShader(null); }
+            } else { p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, nn() ? 0xFF170C30 : 0xFF2C2B38, nn() ? 0xFF120A26 : 0xFF15141C, Shader.TileMode.CLAMP)); c.drawRect(r, p); p.setShader(null); }
             c.restore();
         }
         private void ring(Canvas c, RectF r, float rad) { if (nn()) { lockOn(c, r); return; } p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(3, .22f * R)); p.setColor(Color.WHITE); box(c, r, rad, p); p.setStyle(Paint.Style.FILL); }
@@ -1836,6 +1884,11 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 c.drawText(TextUtils.ellipsize(m.optString("name"), small, iw, TextUtils.TruncateAt.END).toString(), x, y + ih + (f ? 2.6f : 2.1f) * R, small);
                 String sub = m.optString("year") + (m.optString("rating").isEmpty() ? "" : "   ★ " + m.optString("rating"));
                 small.setTextSize(ph(1.15f) * R); small.setColor(Ui.WHITE_50);
+                if (nn()) {      // (Neon Grid: "2019  //  ★ 8.1", the ★ cyan)
+                    String yr0 = m.optString("year"), rt0 = m.optString("rating");
+                    String ns = yr0 + (rt0.isEmpty() ? "" : (yr0.isEmpty() ? "" : "  //  ") + "★ " + rt0);
+                    small.setTypeface(h.fMono); starLine(c, ns, x, y + ih + (f ? 4.3f : 3.8f) * R, small, iw, false); small.setTypeface(h.fMed);
+                } else
                 c.drawText(sub.trim(), x, y + ih + (f ? 4.3f : 3.8f) * R, small);
             }
         }
@@ -1851,8 +1904,9 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 JSONObject m = reviews.get(i);
                 boolean f = on && i == r.sel;
                 rq.set(x, y, x + iw, y + ih); hit(x, y, x + iw, y + ih, "reviews", i, true);
-                p.setColor(f ? 0xFF24262C : 0xFF17191D); box(c, rq, R, p);
+                p.setColor(nn() ? (f ? 0xFF241046 : 0xFF170C30) : f ? 0xFF24262C : 0xFF17191D); box(c, rq, R, p);
                 if (f) ring(c, rq, R);
+                else if (nn()) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(0x3319E6FF); box(c, rq, R, p); p.setStyle(Paint.Style.FILL); }
                 JSONObject u = m.optJSONObject("user");
                 String who = u == null ? "" : u.optString("username");
                 big.setTextSize(1.45f * R); big.setColor(Color.WHITE);
@@ -1861,6 +1915,12 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 int rt = us == null ? 0 : us.optInt("rating");
                 String meta2 = (rt > 0 ? "★ " + rt + "/10    " : "") + "♥ " + m.optInt("likes");
                 small.setTextSize(ph(1.25f) * R); small.setColor(Ui.WHITE_60); small.setTextAlign(Paint.Align.RIGHT);
+                if (nn()) {      // (Neon Grid: "★ 8/10  //  ♥ 12" in mono, the ★ cyan)
+                    String nm2 = (rt > 0 ? "★ " + rt + "/10  //  " : "") + "♥ " + m.optInt("likes");
+                    small.setTypeface(h.fMono); small.setTextSize(ph(1.15f) * R);
+                    starLine(c, nm2, x + iw - 1.6f * R - small.measureText(nm2), y + 2.6f * R, small, iw, false);
+                    small.setTypeface(h.fMed);
+                } else
                 c.drawText(meta2, x + iw - 1.6f * R, y + 2.6f * R, small); small.setTextAlign(Paint.Align.LEFT);
                 String tx = m.optString("comment").replaceAll("\\s+", " ").trim();
                 body.setTextSize(1.45f * R); body.setColor(f ? Ui.WHITE_95 : Ui.WHITE_75);
@@ -1878,28 +1938,37 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             p.setColor(nc(0xE607080D)); c.drawRect(0, 0, w, hh, p);
             float cw = Math.min(w - 16 * R, 84 * R), x0 = (w - cw) / 2f, y0 = 5 * R, y1 = hh - 5.5f * R;
             rf.set(x0, y0, x0 + cw, y1);
-            p.setColor(0xFF17191D); box(c, rf, 1.4f * R, p);
+            if (nn()) neonPanel(c, rf, 1.4f * R); else { p.setColor(0xFF17191D); box(c, rf, 1.4f * R, p); }
             JSONObject u = m.optJSONObject("user");
             String who = u == null ? "" : u.optString("username");
             big.setTextSize(2.2f * R); big.setColor(Color.WHITE);
+            if (nn()) { big.setTypeface(h.fDisp); big.setTextSize(1.9f * R); big.setLetterSpacing(.03f); who = who.toUpperCase(Locale.US); }
             c.drawText(TextUtils.ellipsize(who, big, cw * .5f, TextUtils.TruncateAt.END).toString(), x0 + 2.4f * R, y0 + 3.8f * R, big);
+            if (nn()) { big.setTypeface(h.fSemi); big.setLetterSpacing(0); }
             JSONObject us = m.optJSONObject("user_stats");
             int rt = us == null ? 0 : us.optInt("rating");
             String when = m.optString("created_at");
             if (when.length() >= 10) try { when = new java.text.SimpleDateFormat("MMM d, yyyy", Locale.US).format(new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(when.substring(0, 10))); } catch (Exception ignored) { }
             String meta2 = (rt > 0 ? "★ " + rt + "/10      " : "") + "♥ " + m.optInt("likes") + (when.isEmpty() ? "" : "      " + when) + "      " + (reviewOpen + 1) + " of " + reviews.size();
             small.setTextSize(1.45f * R); small.setColor(Ui.WHITE_60); small.setTextAlign(Paint.Align.RIGHT);
+            if (nn()) {      // (Neon Grid: "★ 8/10  //  ♥ 12  //  MAR 3, 2024  //  2 OF 9" in mono)
+                String nm2 = ((rt > 0 ? "★ " + rt + "/10  //  " : "") + "♥ " + m.optInt("likes") + (when.isEmpty() ? "" : "  //  " + when) + "  //  " + (reviewOpen + 1) + " of " + reviews.size()).toUpperCase(Locale.US);
+                small.setTypeface(h.fMono); small.setTextSize(1.3f * R);
+                starLine(c, nm2, x0 + cw - 2.4f * R - small.measureText(nm2), y0 + 3.6f * R, small, cw, false);
+            } else
             c.drawText(meta2, x0 + cw - 2.4f * R, y0 + 3.6f * R, small); small.setTextAlign(Paint.Align.LEFT);
-            p.setColor(Ui.WHITE_12); c.drawRect(x0 + 2.4f * R, y0 + 5.4f * R, x0 + cw - 2.4f * R, y0 + 5.4f * R + Math.max(1, .08f * R), p);
+            p.setColor(nn() ? 0x4019E6FF : Ui.WHITE_12); c.drawRect(x0 + 2.4f * R, y0 + 5.4f * R, x0 + cw - 2.4f * R, y0 + 5.4f * R + Math.max(1, .08f * R), p);
             String tx = m.optString("comment").trim();
             body.setTextSize(1.8f * R); body.setColor(Ui.WHITE_95);
             android.text.StaticLayout sl = android.text.StaticLayout.Builder.obtain(tx, 0, tx.length(), body, Math.round(cw - 4.8f * R)).setLineSpacing(0, 1.3f).build();
             float ty0 = y0 + 6.8f * R, vh = y1 - 2 * R - ty0;
             reviewScroll = Math.max(0, Math.min(reviewScroll, Math.max(0, sl.getHeight() - vh)));
             c.save(); c.clipRect(x0, ty0, x0 + cw, ty0 + vh); c.translate(x0 + 2.4f * R, ty0 - reviewScroll); sl.draw(c); c.restore();
-            small.setTextSize(1.3f * R); small.setColor(Ui.WHITE_60);
+            small.setTextSize(1.3f * R); small.setColor(nn() ? GlassPanel.NEON_CYAN : Ui.WHITE_60);
+            if (nn()) small.setTypeface(h.fMono);
             if (sl.getHeight() - reviewScroll > vh + 2) c.drawText("▼ more", x0 + cw - 8 * R, y1 - .8f * R, small);
             if (reviewScroll > 0) c.drawText("▲", x0 + cw - 8 * R, y0 + 6.4f * R, small);
+            if (nn()) small.setTypeface(h.fMed);
         }
         // about: the facts, in two columns
         private void drawAbout(Canvas c, int w, float top) {
@@ -1911,8 +1980,10 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             float colW = 42 * R;
             for (int i = 0; i < a.size(); i++) {
                 float x = 5 * R + (i < half ? 0 : colW + 4 * R), y = top + 5.6f * R + (i < half ? i : i - half) * 4.6f * R;
-                small.setTextSize(ph(1.25f) * R); small.setColor(Ui.WHITE_50);
+                small.setTextSize(ph(1.25f) * R); small.setColor(nn() ? 0xB319E6FF : Ui.WHITE_50);
+                if (nn()) small.setTypeface(h.fMono);
                 c.drawText(a.get(i)[0].toUpperCase(Locale.US), x, y, small);
+                if (nn()) small.setTypeface(h.fMed);
                 body.setTextSize(1.6f * R); body.setColor(on ? Color.WHITE : Ui.WHITE_95);
                 c.drawText(TextUtils.ellipsize(a.get(i)[1], body, colW, TextUtils.TruncateAt.END).toString(), x, y + 2.1f * R, body);
             }
@@ -1944,6 +2015,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 d.setBounds(Math.round(rf.left), Math.round(rf.top), Math.round(rf.right), Math.round(rf.bottom));
                 d.draw(c);
             }
+            if (focused && nn()) lockOn(c, rf);      // (Neon Grid: the lock-on round the button you're on)
             th.setColor(GlassPanel.buttonText(focused));
             c.drawText(label, x + 2.5f * R, y + bh / 2 + th.getTextSize() * .36f, th);
             th.setTextSize(1.3f * R);
@@ -2035,7 +2107,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                     float dw = b.getWidth() * sc, dh = b.getHeight() * sc;
                     c.drawBitmap(b, null, new RectF(rq.centerX() - dw / 2, rq.centerY() - dh / 2, rq.centerX() + dw / 2, rq.centerY() + dh / 2), bp);
                 } else {
-                    p.setShader(new LinearGradient(rq.left, rq.top, rq.right, rq.bottom, 0xFF2C2B38, 0xFF15141C, Shader.TileMode.CLAMP)); c.drawRect(rq, p); p.setShader(null);
+                    p.setShader(new LinearGradient(rq.left, rq.top, rq.right, rq.bottom, nn() ? 0xFF170C30 : 0xFF2C2B38, nn() ? 0xFF120A26 : 0xFF15141C, Shader.TileMode.CLAMP)); c.drawRect(rq, p); p.setShader(null);
                     tq.setTextSize(4.5f * R); tq.setColor(Ui.WHITE_20);
                     c.drawText(String.valueOf(e.optInt("episode", e.optInt("number"))), rq.centerX(), rq.centerY() + 1.6f * R, tq);
                 }
@@ -2054,8 +2126,8 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 if (f) { if (nn()) lockOn(c, rq); else { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(3, .22f * R)); p.setColor(Color.WHITE); box(c, rq, R, p); p.setStyle(Paint.Style.FILL); } }
                 if (seen) {
                     float bx = rq.right - 1.6f * R, by = rq.bottom - 1.6f * R;
-                    p.setColor(0xE630D158); c.drawCircle(bx, by, 1f * R, p);
-                    tq.setTextSize(ph(1.25f) * R); tq.setColor(Color.WHITE); c.drawText("✓", bx, by + .45f * R, tq);
+                    p.setColor(nn() ? GlassPanel.NEON_CYAN : 0xE630D158); c.drawCircle(bx, by, 1f * R, p);
+                    tq.setTextSize(ph(1.25f) * R); tq.setColor(nn() ? 0xFF07050F : Color.WHITE); c.drawText("✓", bx, by + .45f * R, tq);
                 }
                 c.restore();
                 int n = e.optInt("episode", e.optInt("number"));
@@ -2065,7 +2137,9 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 c.drawText(TextUtils.ellipsize(n + ".  " + (name.isEmpty() ? "Episode " + n : name), big, cardW, TextUtils.TruncateAt.END).toString(), cx, ty, big);
                 String when = pr != null && !seen && Progress.fraction(pr) > 0 ? (pr.optLong("dur") > 0 ? Math.max(1, (pr.optLong("dur") - pr.optLong("pos")) / 60000) + " min left" : Math.round(pr.optDouble("pct")) + "% watched") : airDate(e);
                 small.setTextSize(1.4f * R); small.setColor(f ? Ui.WHITE_60 : Ui.WHITE_40);
+                if (nn()) { small.setTypeface(h.fMono); small.setTextSize(1.25f * R); }
                 c.drawText(when, cx, ty + 2.1f * R, small);
+                if (nn()) small.setTypeface(h.fMed);
             }
             // the chosen episode's story
             if (epSel < eps.size()) {
@@ -2157,20 +2231,26 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 String ini = ""; for (String part : P.name.split(" ")) if (!part.isEmpty() && ini.length() < 2) ini += part.charAt(0);
                 tq.setTextSize(5f * R); tq.setColor(Ui.WHITE_40); c.drawText(ini.toUpperCase(Locale.US), pr.centerX(), pr.centerY() + 1.8f * R, tq);
             }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(Ui.WHITE_12); box(c, pr, 1.2f * R, p); p.setStyle(Paint.Style.FILL);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(nn() ? 0x5919E6FF : Ui.WHITE_12); box(c, pr, 1.2f * R, p); p.setStyle(Paint.Style.FILL);
             // who they are
             float tx = px + pw + 3.5f * R, tw = Math.max(20 * R, Math.min(72 * R, w - tx - 5 * R));
             float y = py + 1.6f * R;
-            String kick = (P.dept.isEmpty() ? "" : (P.dept.equals("Acting") ? "ACTOR" : P.dept.toUpperCase(Locale.US)) + (P.place.isEmpty() ? "" : "   ·   ")) + P.place.toUpperCase(Locale.US);
-            if (!kick.isEmpty()) { ts.setTextSize(ph(1.05f) * R); ts.setColor(Ui.WHITE_60); c.drawText(TextUtils.ellipsize(kick, ts, tw, TextUtils.TruncateAt.END).toString(), tx, y, ts); }
+            String kick = (P.dept.isEmpty() ? "" : (P.dept.equals("Acting") ? "ACTOR" : P.dept.toUpperCase(Locale.US)) + (P.place.isEmpty() ? "" : nn() ? "  //  " : "   ·   ")) + P.place.toUpperCase(Locale.US);
+            if (!kick.isEmpty()) { ts.setTextSize(ph(1.05f) * R); ts.setColor(nn() ? GlassPanel.NEON_CYAN : Ui.WHITE_60); c.drawText(TextUtils.ellipsize(kick, ts, tw, TextUtils.TruncateAt.END).toString(), tx, y, ts); }
             y += 4.6f * R;
             big.setTextSize((h.portrait ? 3f : 4.4f) * R); big.setColor(Color.WHITE);
-            c.drawText(TextUtils.ellipsize(P.name, big, tw, TextUtils.TruncateAt.END).toString(), tx, y, big);
+            String pn = P.name;
+            if (nn()) { big.setTypeface(h.fDisp); big.setLetterSpacing(.03f); big.setShadowLayer(1.6f * R, 0, 0, 0x8CFF2E97); pn = pn.toUpperCase(Locale.US); }      // (Neon Grid: the display face with a magenta glow)
+            c.drawText(TextUtils.ellipsize(pn, big, tw, TextUtils.TruncateAt.END).toString(), tx, y, big);
+            if (nn()) { big.clearShadowLayer(); big.setTypeface(h.fSemi); big.setLetterSpacing(0); }
             y += 2.8f * R;
-            String life = lifeLine(P);
+            String life = lifeLine(P), counts = P.counts;
+            if (nn()) { life = life.replace("   ·   ", "  //  "); counts = counts.replace("   ·   ", "  //  "); }
             small.setTextSize(1.45f * R); small.setColor(Ui.WHITE_85);
+            if (nn()) { small.setTypeface(h.fMono); small.setTextSize(1.3f * R); }
             if (!life.isEmpty()) { c.drawText(TextUtils.ellipsize(life, small, tw, TextUtils.TruncateAt.END).toString(), tx, y, small); y += 2.3f * R; }
-            if (!P.counts.isEmpty() && !P.loading) { small.setColor(Ui.WHITE_60); small.setTextSize(1.3f * R); c.drawText(P.counts, tx, y, small); y += 2.3f * R; }
+            if (!counts.isEmpty() && !P.loading) { small.setColor(Ui.WHITE_60); small.setTextSize((nn() ? 1.2f : 1.3f) * R); c.drawText(counts, tx, y, small); y += 2.3f * R; }
+            if (nn()) small.setTypeface(h.fMed);
             y += .8f * R;
             // the biography (OK reads it all)
             String bio = P.loading ? "Loading…" : P.bio.isEmpty() ? (P.note.isEmpty() ? "No biography yet." : P.note) : P.bio;
@@ -2183,11 +2263,16 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             }
             boolean bf = P.zone.equals("bio");
             RectF br = new RectF(tx - 1.4f * R, y - 1f * R, tx + tw + 1.4f * R, y + pBioL.getHeight() + (P.bioLong ? 3.2f : 1f) * R);
-            if (bf && P.bioLong) { p.setColor(Ui.WHITE_7); box(c, br, R, p); ring(c, br, R); }
+            if (bf && P.bioLong) { p.setColor(nn() ? 0x1A19E6FF : Ui.WHITE_7); box(c, br, R, p); ring(c, br, R); }
             hit(br.left, br.top - P.pageY, br.right, br.bottom - P.pageY, "p:bio", 0, false);
             body.setColor(bf ? Ui.WHITE_95 : Ui.WHITE_75);
             c.save(); c.translate(tx, y); pBioL.draw(c); c.restore();
-            if (P.bioLong) { small.setTextSize(ph(1.2f) * R); small.setColor(bf ? Color.WHITE : Ui.WHITE_50); c.drawText("Read more", tx, y + pBioL.getHeight() + 2f * R, small); }
+            if (P.bioLong) {
+                small.setTextSize(ph(1.2f) * R); small.setColor(bf ? Color.WHITE : Ui.WHITE_50);
+                if (nn()) { small.setTypeface(h.fMono); small.setColor(bf ? GlassPanel.NEON_CYAN : 0xB319E6FF); }
+                c.drawText(nn() ? "[OK] READ MORE" : "Read more", tx, y + pBioL.getHeight() + 2f * R, small);
+                if (nn()) small.setTypeface(h.fMed);
+            }
             // their films and shows
             for (String z : new String[] { "known", "movies", "shows" }) {
                 List<JSONObject> l = P.list(z); if (l.isEmpty()) continue;
@@ -2220,9 +2305,10 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                     tq.setTextAlign(Paint.Align.LEFT); c.save(); c.translate(x + R, y + ih / 2 - sl.getHeight() / 2f); sl.draw(c); c.restore(); tq.setTextAlign(Paint.Align.CENTER); }
                 // (still to come: a tag on the poster)
                 if (dateKey(m).compareTo(now) > 0 && !dateKey(m).equals("0000")) {
-                    ts.setTextSize(.78f * R); float lw = ts.measureText("COMING") + 1.4f * R;
-                    rf.set(x + .7f * R, y + .7f * R, x + .7f * R + lw, y + 2.5f * R); p.setColor(Ui.WHITE_95); box(c, rf, .5f * R, p);
-                    ts.setColor(0xFF111418); c.drawText("COMING", rf.left + .7f * R, rf.bottom - .55f * R, ts);
+                    String cm = nn() ? "[ COMING ]" : "COMING";      // (Neon Grid: white mono on magenta)
+                    ts.setTextSize(.78f * R); float lw = ts.measureText(cm) + 1.4f * R;
+                    rf.set(x + .7f * R, y + .7f * R, x + .7f * R + lw, y + 2.5f * R); p.setColor(nn() ? GlassPanel.NEON_MAGENTA : Ui.WHITE_95); box(c, rf, .5f * R, p);
+                    ts.setColor(nn() ? Color.WHITE : 0xFF111418); c.drawText(cm, rf.left + .7f * R, rf.bottom - .55f * R, ts);
                 }
                 if (f) ring(c, rq, .8f * R);
                 c.restore();
@@ -2230,10 +2316,12 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 c.drawText(TextUtils.ellipsize(m.optString("name"), small, iw, TextUtils.TruncateAt.END).toString(), x, y + ih + (f ? 2.6f : 2.1f) * R, small);
                 String ch = m.optString("character");
                 String sub = (ch.isEmpty() ? "" : (m.optBoolean("_crew") ? ch : "as " + ch));
-                String yr = m.optString("year") + (m.optInt("_eps") > 1 ? "  ·  " + m.optInt("_eps") + " eps" : "");
+                String yr = m.optString("year") + (m.optInt("_eps") > 1 ? (nn() ? "  //  " : "  ·  ") + m.optInt("_eps") + " eps" : "");
                 small.setTextSize(ph(1.15f) * R); small.setColor(Ui.WHITE_50);
+                if (nn()) small.setTypeface(h.fMono);
                 c.drawText(TextUtils.ellipsize(sub.isEmpty() ? yr : sub, small, iw, TextUtils.TruncateAt.END).toString(), x, y + ih + (f ? 4.3f : 3.8f) * R, small);
                 if (!sub.isEmpty() && !yr.trim().isEmpty()) c.drawText(TextUtils.ellipsize(yr, small, iw, TextUtils.TruncateAt.END).toString(), x, y + ih + (f ? 5.9f : 5.4f) * R, small);
+                if (nn()) small.setTypeface(h.fMed);
             }
         }
         private float pBioRoomV;
@@ -2241,8 +2329,11 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         private void drawBioOpen(Canvas c, int w, int hh, Person P) {
             p.setColor(nc(0xE607080D)); c.drawRect(0, 0, w, hh, p);
             float bw = Math.min(78 * R, w - 8 * R), x = (w - bw) / 2, y0 = 6 * R, y1 = hh - 6 * R;
-            rf.set(x - 2.4f * R, y0 - 2 * R, x + bw + 2.4f * R, y1 + 1 * R); p.setColor(0xFF15171C); box(c, rf, 1.6f * R, p);
-            big.setTextSize(2.6f * R); big.setColor(Color.WHITE); c.drawText(P.name, x, y0 + 2.2f * R, big);
+            rf.set(x - 2.4f * R, y0 - 2 * R, x + bw + 2.4f * R, y1 + 1 * R);
+            if (nn()) neonPanel(c, rf, 1.6f * R); else { p.setColor(0xFF15171C); box(c, rf, 1.6f * R, p); }
+            big.setTextSize(2.6f * R); big.setColor(Color.WHITE);
+            if (nn()) { big.setTypeface(h.fDisp); big.setTextSize(2.2f * R); big.setLetterSpacing(.03f); c.drawText(P.name.toUpperCase(Locale.US), x, y0 + 2.2f * R, big); big.setTypeface(h.fSemi); big.setLetterSpacing(0); }
+            else c.drawText(P.name, x, y0 + 2.2f * R, big);
             if (pBioFull == null) { body.setTextSize(1.55f * R); pBioFull = android.text.StaticLayout.Builder.obtain(P.bio, 0, P.bio.length(), body, Math.round(bw)).setLineSpacing(0, 1.4f).build(); }
             float ty = y0 + 5 * R, room = y1 - ty;
             P.bioScroll = Math.min(P.bioScroll, Math.max(0, pBioFull.getHeight() - room));
@@ -2254,8 +2345,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         private void drawCast(Canvas c, int w, float top) {
             List<JSONObject> cs = cast();
             if (cs.isEmpty()) return;
-            big.setTextSize(2.1f * R); big.setColor(Color.WHITE);
-            c.drawText("Cast", 5 * R, top + 2f * R, big);
+            header(c, "Cast", top);
             boolean on = zone.equals("cast");
             float y = top + 4f * R, pitch = castD + castGap;
             for (int i = 0; i < cs.size(); i++) {
@@ -2272,16 +2362,24 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                     float dw = b.getWidth() * sc, dh = b.getHeight() * sc;
                     c.drawBitmap(b, null, new RectF(ccx - dw / 2, ccy - rad, ccx + dw / 2, ccy - rad + dh), bp);
                 } else {
-                    p.setColor(0xFF2A2934); c.drawCircle(ccx, ccy, rad, p);
+                    p.setColor(nn() ? 0xFF170C30 : 0xFF2A2934); c.drawCircle(ccx, ccy, rad, p);
                     String nm = m.optString("name"); String ini = "";
                     for (String part : nm.split(" ")) if (!part.isEmpty() && ini.length() < 2) ini += part.charAt(0);
                     tq.setTextSize(2.6f * R); tq.setColor(Ui.WHITE_50); c.drawText(ini.toUpperCase(Locale.US), ccx, ccy + .9f * R, tq);
                 }
                 c.restore();
-                if (f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(3, .22f * R)); p.setColor(Color.WHITE); c.drawCircle(ccx, ccy, rad, p); p.setStyle(Paint.Style.FILL); }
+                if (f && nn()) {      // (Neon Grid: a thin cyan circle, cyan brackets on its square)
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, .1f * R)); p.setColor(0xB319E6FF); c.drawCircle(ccx, ccy, rad, p);
+                    float bw = Math.max(2.5f, .22f * R);
+                    p.setStrokeWidth(bw); p.setColor(GlassPanel.NEON_CYAN); p.setStrokeCap(Paint.Cap.SQUARE);
+                    GlassPanel.brackets(c, ccx - rad - bw, ccy - rad - bw, ccx + rad + bw, ccy + rad + bw, 0, rad * .5f, p, cut);
+                    p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
+                } else if (f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(3, .22f * R)); p.setColor(Color.WHITE); c.drawCircle(ccx, ccy, rad, p); p.setStyle(Paint.Style.FILL); }
                 tq.setTextSize(1.4f * R); tq.setColor(f ? Color.WHITE : Ui.WHITE_85);
                 float tw = castD + castGap * .8f;
+                if (nn()) tq.setTypeface(h.fSemi);      // (Neon Grid: names in Chakra Petch, the part stays mono)
                 c.drawText(TextUtils.ellipsize(m.optString("name"), tq, tw, TextUtils.TruncateAt.END).toString(), ccx, y + castD + 2.2f * R, tq);
+                if (nn()) tq.setTypeface(h.fMono);
                 if (!m.optString("character").isEmpty()) { tq.setTextSize(ph(1.2f) * R); tq.setColor(Ui.WHITE_50); c.drawText(TextUtils.ellipsize(m.optString("character"), tq, tw, TextUtils.TruncateAt.END).toString(), ccx, y + castD + 3.9f * R, tq); }
             }
         }
@@ -2342,7 +2440,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             p.setShader(new LinearGradient(0, 0, w, 0, new int[] { nc(0xFF07080D), nc(0xD907080D), nc(0x6607080D), nc(0x2607080D), nc(0x6607080D), nc(0xD907080D), nc(0xFF07080D) },
                     new float[] { 0f, .15f, .3f, .5f, .7f, .85f, 1f }, Shader.TileMode.CLAMP));
             p.setAlpha(a); c.drawRect(0, 0, w, hh, p); p.setShader(null); p.setAlpha(255);
-            p.setColor(Color.argb(Math.round(dim * 90), 7, 8, 13)); c.drawRect(0, 0, w, hh, p);
+            p.setColor(nc(Color.argb(Math.round(dim * 90), 7, 8, 13))); c.drawRect(0, 0, w, hh, p);
             c.saveLayerAlpha(0, 0, w, hh, a);
             drawLeft(c, w, hh);
             // the frosted panel
@@ -2438,9 +2536,19 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (series) for (JSONObject e : eps) if (e.optString("id").equals(streamsFor)) ep = e;
             if (ep != null) {
                 tq.setTextSize(2.4f * R);
+                if (nn()) {      // (Neon Grid: "S01 // E03" in cyan)
+                    int sn = ep.optInt("season"), en0 = ep.optInt("episode", ep.optInt("number"));
+                    tq.setColor(GlassPanel.NEON_CYAN); tq.setTextSize(2.1f * R);
+                    c.drawText("S" + (sn < 10 ? "0" : "") + sn + " // E" + (en0 < 10 ? "0" : "") + en0, cx, y, tq);
+                } else
                 c.drawText("Season " + ep.optInt("season") + "  ·  Episode " + ep.optInt("episode", ep.optInt("number")), cx, y, tq);
                 String en = ep.optString("name", ep.optString("title"));
+                if (nn()) tq.setTypeface(h.fSemi);
                 if (!en.isEmpty()) { tq.setTextSize(2f * R); tq.setColor(Color.WHITE); c.drawText(TextUtils.ellipsize(en, tq, lx1 - lx0, TextUtils.TruncateAt.END).toString(), cx, y + 3.2f * R, tq); }
+                if (nn()) tq.setTypeface(h.fMono);
+            } else if (nn()) {      // (Neon Grid: "2019  //  2H 32M  //  ★ 8.1  //  SCI-FI", the ★ cyan)
+                tq.setTextSize(1.55f * R);
+                starLine(c, NeonHome.metaLine(meta.getText().toString()).toString(), cx, y, tq, lx1 - lx0, true);
             } else {
                 tq.setTextSize(1.75f * R);
                 c.drawText(TextUtils.ellipsize(meta.getText().toString().replace("   ·   ", "  ·  "), tq, lx1 - lx0, TextUtils.TruncateAt.END).toString(), cx, y, tq);
@@ -2449,11 +2557,13 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (pr != null && !Progress.done(pr) && Progress.fraction(pr) > 0) {
                 String r = "Picks up at " + (pr.optLong("dur") > 0 ? clock(pr.optLong("pos")) : Math.round(pr.optDouble("pct")) + "%");
                 th.setTextSize(1.5f * R);
+                if (nn()) { th.setTypeface(h.fMono); th.setTextSize(1.35f * R); }
                 float rw = th.measureText(r) + 3.2f * R, ry = y + (ep != null ? 5.6f : 2.8f) * R;
                 rq.set(cx - rw / 2, ry, cx + rw / 2, ry + 3.4f * R);
                 p.setColor(nn() ? 0x40FF2E97 : Ui.WHITE_20); box(c, rq, 1.7f * R, p);
                 th.setColor(Color.WHITE); c.drawText(r, rq.left + 1.6f * R, rq.centerY() + th.getTextSize() * .35f, th);
                 th.setTextSize(1.3f * R);
+                if (nn()) th.setTypeface(h.fSemi);
             }
         }
         private void drawStream(Canvas c, JSONObject s, boolean f, boolean best, float x0, float x1, float y, float hgt) {
@@ -2474,15 +2584,17 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             List<String> bs = badges(all);
             float bx = tx, by = ty + 1.05f * R;
             if (best) bx = chip(c, nn() ? "[ BEST PICK ]" : "★ BEST PICK", bx, by, nn() ? GlassPanel.NEON_MAGENTA : 0xFFF6C344, nn() ? Color.WHITE : 0xFF1A1300);
-            if (s.optBoolean("_failed")) bx = chip(c, "DIDN'T PLAY", bx, by, 0x40FF9F0A, 0xFFFFC46B);
-            if (s.optBoolean("_last")) bx = chip(c, "LAST USED", bx, by, 0x40FF453A, 0xFFFF8A80);
-            for (String q : new String[] { "4K", "1080p", "720p" }) if (bs.contains(q)) { bx = chip(c, q, bx, by, Ui.WHITE_20, Color.WHITE); break; }
-            if (bs.contains("DV") && !bs.contains("Remux")) bx = chip(c, "DOLBY VISION", bx, by, 0xFF6A5CFF, Color.WHITE);
-            else if (bs.contains("HDR10+")) bx = chip(c, "HDR10+", bx, by, Ui.WHITE_20, Color.WHITE);
-            else if (bs.contains("DV") || bs.contains("HDR")) bx = chip(c, "HDR10", bx, by, Ui.WHITE_20, Color.WHITE);
-            if (bs.contains("Cached")) bx = chip(c, "⚡ CACHED", bx, by, 0x3330D158, 0xFF6EE7A0);
+            boolean ng = nn();      // (Neon Grid: cyan tints for the facts, magenta for what went wrong)
+            int qb = ng ? 0x1A19E6FF : Ui.WHITE_20, qf = ng ? 0xFFD8F9FF : Color.WHITE;
+            if (s.optBoolean("_failed")) bx = chip(c, ng ? "[ DIDN'T PLAY ]" : "DIDN'T PLAY", bx, by, ng ? 0x40FF2E97 : 0x40FF9F0A, ng ? GlassPanel.NEON_MAGENTA : 0xFFFFC46B);
+            if (s.optBoolean("_last")) bx = chip(c, ng ? "[ LAST USED ]" : "LAST USED", bx, by, ng ? 0x3319E6FF : 0x40FF453A, ng ? GlassPanel.NEON_CYAN : 0xFFFF8A80);
+            for (String q : new String[] { "4K", "1080p", "720p" }) if (bs.contains(q)) { bx = chip(c, q, bx, by, qb, qf); break; }
+            if (bs.contains("DV") && !bs.contains("Remux")) bx = chip(c, "DOLBY VISION", bx, by, ng ? qb : 0xFF6A5CFF, qf);
+            else if (bs.contains("HDR10+")) bx = chip(c, "HDR10+", bx, by, qb, qf);
+            else if (bs.contains("DV") || bs.contains("HDR")) bx = chip(c, "HDR10", bx, by, qb, qf);
+            if (bs.contains("Cached")) bx = chip(c, ng ? "[ CACHED ]" : "⚡ CACHED", bx, by, ng ? 0x3319E6FF : 0x3330D158, ng ? GlassPanel.NEON_CYAN : 0xFF6EE7A0);
             String sz = size(all);
-            if (!sz.isEmpty()) chip(c, sz, bx, by, Ui.WHITE_12, Ui.WHITE_85);
+            if (!sz.isEmpty()) chip(c, sz, bx, by, ng ? qb : Ui.WHITE_12, ng ? qf : Ui.WHITE_85);
             ty += labelH();
             // the addon's own words, as it wrote them
             c.save(); c.translate(tx, ty); l[0].draw(c); c.restore();

@@ -45,15 +45,18 @@ final class AddonsView extends FrameLayout {
     AddonsView(NativeHome host) {
         super(host.getContext());
         h = host; R = host.R;
-        setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF15122A, 0xFF0B0C14, 0xFF07080D }));
+        final boolean nn = GlassPanel.neon();
+        if (nn) setBackgroundColor(GlassPanel.NEON_VOID);      // (Neon Grid: the violet-black ground)
+        else setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF15122A, 0xFF0B0C14, 0xFF07080D }));
         setClickable(true);
         TextView t = h.text(h.fSemi, 3f, Color.WHITE); t.setText("Addons");
+        if (nn) { t.setTypeface(h.fDisp); t.setAllCaps(true); t.setLetterSpacing(.1f); t.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97); }
         addView(t, h.at(5, 4, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         TextView sub = h.text(h.fReg, Ui.TEXT_M, Ui.WHITE_75);
         sub.setText("The same addons Nuvio and Stremio use. Choose a movie or show in Movies & TV Shows to see the streams your addons find for it — like your debrid service's — and play them in TopShelf's player.");
         sub.setLineSpacing(0, 1.25f);
         addView(sub, h.at(5, 8.4f, h.px(Math.min(60, h.SW - 10)), LayoutParams.WRAP_CONTENT));
-        count = h.text(h.fSemi, Ui.TEXT_S, Ui.WHITE_60); count.setLetterSpacing(.08f);
+        count = h.text(nn ? h.fMono : h.fSemi, Ui.TEXT_S, nn ? 0xCC19E6FF : Ui.WHITE_60); count.setLetterSpacing(nn ? .04f : .08f);
         addView(count, h.at(5, 13.6f + (h.portrait ? 4 : 0), LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         listV = new ListView(getContext());
         addView(listV, h.at(4, 15.6f + (h.portrait ? 4 : 0), h.px(Math.min(62, h.SW - 8)), h.px(h.SH - 15.6f - 3 - (h.portrait ? 4 : 0))));
@@ -61,8 +64,10 @@ final class AddonsView extends FrameLayout {
         // the phone panel
         LinearLayout side = new LinearLayout(getContext()); side.setOrientation(LinearLayout.VERTICAL); side.setGravity(Gravity.CENTER_HORIZONTAL);
         GradientDrawable sb = GlassPanel.gd(); sb.setCornerRadius(2 * R); sb.setColor(0xFF17181F); sb.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_12);
+        if (nn) { sb.setColor(0xF2120A26); sb.setStroke(Math.max(1, h.px(.08f)), 0xB319E6FF); }      // (Neon Grid: a violet panel with a cyan hairline)
         side.setBackground(sb); side.setPadding(h.px(2.4f), h.px(2.4f), h.px(2.4f), h.px(2.4f));
         TextView st = h.text(h.fSemi, 1.6f, Color.WHITE); st.setText("Add from your phone"); side.addView(st);
+        if (nn) { st.setTypeface(h.fDisp); st.setAllCaps(true); st.setLetterSpacing(.06f); st.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.3f * R); }
         TextView ss = h.text(h.fReg, Ui.TEXT_S, Ui.WHITE_75); ss.setGravity(Gravity.CENTER); ss.setLineSpacing(0, 1.25f);
         ss.setText("Scan to paste an addon's link, or copy all your addons from your Stremio account.");
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl.topMargin = h.px(.8f);
@@ -74,10 +79,11 @@ final class AddonsView extends FrameLayout {
         qb.addView(qr, new LayoutParams(h.px(17), h.px(17)));
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ql.topMargin = h.px(1.6f);
         side.addView(qb, ql);
-        qrUrl = h.text(h.fReg, Ui.TEXT_XS, Ui.WHITE_60); qrUrl.setGravity(Gravity.CENTER);
+        qrUrl = h.text(nn ? h.fMono : h.fReg, Ui.TEXT_XS, nn ? 0x9919E6FF : Ui.WHITE_60); qrUrl.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ul.topMargin = h.px(1.2f);
         side.addView(qrUrl, ul);
         TextView back = h.text(h.fReg, Ui.TEXT_XS, Ui.WHITE_50); back.setText("OK on an addon · options      Back · close");
+        if (nn) { back.setTypeface(h.fMono); back.setTextColor(0xCC19E6FF); back.setText("[OK] addon options    [BACK] close"); }
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); bl.topMargin = h.px(1.6f);
         side.addView(back, bl);
         addView(side, h.at(h.SW - 5 - 30, 15.6f, h.px(30), LayoutParams.WRAP_CONTENT));
@@ -137,7 +143,7 @@ final class AddonsView extends FrameLayout {
     void refresh() {
         list = Addons.get(getContext()).list();
         if (sel >= list.length()) sel = Math.max(0, list.length() - 1);
-        count.setText(list.length() == 0 ? "NO ADDONS YET" : list.length() + (list.length() == 1 ? " ADDON" : " ADDONS") + " · STREAMS ARE LISTED IN THIS ORDER");
+        count.setText(list.length() == 0 ? "NO ADDONS YET" : list.length() + (list.length() == 1 ? " ADDON" : " ADDONS") + (GlassPanel.neon() ? " // " : " · ") + "STREAMS ARE LISTED IN THIS ORDER");
         listV.invalidate();
     }
 
@@ -182,7 +188,7 @@ final class AddonsView extends FrameLayout {
         if (Addons.offers(m, "stream", null, null)) out.add("streams");
         if (Addons.offers(m, "subtitles", null, null)) out.add("subtitles");
         if (Addons.offers(m, "meta", null, null)) out.add("details");
-        return out.isEmpty() ? "catalogs only (not used here)" : TextUtils.join(" · ", out);
+        return out.isEmpty() ? "catalogs only (not used here)" : TextUtils.join(GlassPanel.neon() ? " // " : " · ", out);
     }
 
     /** the addons, drawn as one view (rows like the guide's) */
@@ -197,6 +203,7 @@ final class AddonsView extends FrameLayout {
             tn.setTypeface(h.fSemi); tn.setTextSize(1.35f * R);
             ts.setTypeface(h.fReg); ts.setTextSize(1f * R);
             tc.setTypeface(h.fSemi); tc.setTextSize(.85f * R); tc.setTextAlign(Paint.Align.CENTER);
+            if (GlassPanel.neon()) { tc.setTypeface(h.fMono); ts.setTypeface(h.fMono); ts.setTextSize(.92f * R); }      // (Neon Grid: the chip and the details in the terminal's face)
         }
         int rowAt(float y) { return (int) Math.floor((y + scroll) / rowH); }
         void reveal() {
@@ -216,8 +223,14 @@ final class AddonsView extends FrameLayout {
                 JSONObject a = list.optJSONObject(i), m = a.optJSONObject("manifest");
                 boolean f = i == sel, on = a.optBoolean("on", true);
                 rf.set(R, y + .3f * R, w - R, y + rowH - .3f * R);
+                boolean nn = GlassPanel.neon();
+                if (nn) {      // (Neon Grid: cut rows with a cyan hairline; the one you're on magenta, outlined)
+                    p.setColor(f ? 0x40FF2E97 : 0x80120A26); GlassPanel.rr(c, rf, R, R, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(f ? Math.max(2, .14f * R) : Math.max(1, .08f * R)); p.setColor(f ? GlassPanel.NEON_MAGENTA : 0x4019E6FF); GlassPanel.rr(c, rf, R, R, p); p.setStyle(Paint.Style.FILL);
+                } else {
                 p.setColor(f ? 0xFF34333D : Ui.WHITE_7); GlassPanel.rr(c, rf, R, R, p);
                 if (f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2, .14f * R)); p.setColor(Ui.WHITE_85); GlassPanel.rr(c, rf, R, R, p); p.setStyle(Paint.Style.FILL); }
+                }
                 // logo
                 Bitmap lg = logo(m == null ? "" : m.optString("logo"));
                 RectF lr = new RectF(rf.left + 1.1f * R, rf.centerY() - 1.6f * R, rf.left + 4.3f * R, rf.centerY() + 1.6f * R);
@@ -228,13 +241,22 @@ final class AddonsView extends FrameLayout {
                 String chip = on ? "ON" : "OFF";
                 float cw = tc.measureText(chip) + 1.4f * R;
                 RectF cr = new RectF(rf.right - 1.2f * R - cw, rf.centerY() - .95f * R, rf.right - 1.2f * R, rf.centerY() + .95f * R);
-                p.setColor(on ? 0x3330D158 : Ui.WHITE_12); GlassPanel.rr(c, cr, .95f * R, .95f * R, p);
-                tc.setColor(on ? 0xFF30D158 : Ui.WHITE_60); c.drawText(chip, cr.centerX(), cr.centerY() + tc.getTextSize() * .36f, tc);
+                p.setColor(nn ? (on ? 0x3319E6FF : Ui.WHITE_7) : on ? 0x3330D158 : Ui.WHITE_12); GlassPanel.rr(c, cr, .95f * R, .95f * R, p);
+                tc.setColor(nn ? (on ? GlassPanel.NEON_CYAN : Ui.WHITE_50) : on ? 0xFF30D158 : Ui.WHITE_60); c.drawText(chip, cr.centerX(), cr.centerY() + tc.getTextSize() * .36f, tc);
                 float avail = cr.left - tx - R;
                 tn.setColor(on ? Color.WHITE : Ui.WHITE_60);
+                if (nn && m != null && !m.optString("version").isEmpty()) {      // (Neon Grid: the version apart, in mono cyan)
+                    String ver = "  v" + m.optString("version");
+                    float vw = ts.measureText(ver);
+                    String nm = TextUtils.ellipsize(m.optString("name"), tn, Math.max(1, avail - vw), TextUtils.TruncateAt.END).toString();
+                    c.drawText(nm, tx, rf.centerY() - .15f * R, tn);
+                    int was = ts.getColor(); ts.setColor(on ? 0xCC19E6FF : 0x6619E6FF);
+                    c.drawText(ver, tx + tn.measureText(nm), rf.centerY() - .15f * R, ts);
+                    ts.setColor(was);
+                } else
                 c.drawText(TextUtils.ellipsize((m == null ? a.optString("url") : m.optString("name")) + (m != null && !m.optString("version").isEmpty() ? "  v" + m.optString("version") : ""), tn, Math.max(1, avail), TextUtils.TruncateAt.END).toString(), tx, rf.centerY() - .15f * R, tn);
                 ts.setColor(f ? Ui.WHITE_85 : Ui.WHITE_60);
-                c.drawText(TextUtils.ellipsize(what(m) + (m != null && !m.optString("description").isEmpty() ? "  ·  " + m.optString("description") : ""), ts, Math.max(1, avail), TextUtils.TruncateAt.END).toString(), tx, rf.centerY() + 1.45f * R, ts);
+                c.drawText(TextUtils.ellipsize(what(m) + (m != null && !m.optString("description").isEmpty() ? (nn ? "  //  " : "  ·  ") + m.optString("description") : ""), ts, Math.max(1, avail), TextUtils.TruncateAt.END).toString(), tx, rf.centerY() + 1.45f * R, ts);
             }
         }
     }

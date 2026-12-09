@@ -416,13 +416,16 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
 
     /* Backdrops have a worker of their own (they waited behind dozens of posters before). */
     private final java.util.concurrent.ExecutorService bgWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
-    private File lastBgFile(String t) { return new File(h.act.getCacheDir(), "vodbg-" + t + (h.portrait ? "-p" : "") + (home ? "-home" : "") + ".jpg"); }
+    private File lastBgFile(String t) { return new File(h.act.getCacheDir(), "vodbg-" + t + (h.portrait ? "-p" : "") + (home ? "-home" : "") + (GlassPanel.neon() ? "-neon" : "") + ".jpg"); }
+    /** the backdrop cache's name for a page type: Neon Grid bakes its own (violet-black, not brown or navy) */
+    private static String bk(String t) { return GlassPanel.neon() ? t + "~neon" : t; }
 
     private void instantBackdrop() {
         final String t = type;
         bgWant = "";
         bgShownReal = false;
-        Bitmap[] cached = baked.get("last:" + t);
+        final String k = bk(t);
+        Bitmap[] cached = baked.get("last:" + k);
         if (cached != null) { showBackdropFast(cached); return; }
         // until then the screen is the theme's dark colour (never Home's photo showing through)
         bgWorker.execute(new Runnable() { @Override public void run() {
@@ -430,14 +433,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             Bitmap b = f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
             if (b == null) {
                 final Bitmap[] theme = bake(null, t);
-                main().post(new Runnable() { @Override public void run() { baked.put("theme:" + t, theme); if (shown && t.equals(type) && !bgShownReal) showBackdropFast(theme); } });
+                main().post(new Runnable() { @Override public void run() { baked.put("theme:" + k, theme); if (shown && t.equals(type) && !bgShownReal) showBackdropFast(theme); } });
                 return;
             }
             if (b.getWidth() != W || b.getHeight() != H) { Bitmap s2 = Bitmap.createScaledBitmap(b, W, H, true); if (s2 != b) b.recycle(); b = s2; }
             b.setHasAlpha(false);
             final Bitmap[] out = new Bitmap[] { b, Blur.glass(b, 4, 2, 1.9f, 1.06f), Blur.glass(b, 8, 3, 1.7f, 1f) };
             main().post(new Runnable() { @Override public void run() {
-                baked.put("last:" + t, out);
+                baked.put("last:" + k, out);
                 if (shown && t.equals(type) && !bgShownReal) showBackdropFast(out);
             } });
         } });
@@ -485,7 +488,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
 
     private void theme() {
         boolean mv = type.equals("movie");
-        setBackgroundColor(mv ? 0xFF070403 : 0xFF050811);
+        setBackgroundColor(GlassPanel.neon() ? 0xFF07050F : mv ? 0xFF070403 : 0xFF050811);
         ring = mv ? 0xFFFFD08A : 0xFF9FE4FF;
         glowCol = mv ? 0x73FFAA3C : 0x6B64D2FF;
         metaCol = mv ? 0xDBFFE8C8 : 0xDBD6ECFF;
@@ -518,6 +521,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
         GradientDrawable cb = GlassPanel.gd(); cb.setCornerRadius(R); cb.setColor(chipBg);
         heroChip.setBackground(cb); heroChip.setTextColor(chipFg);
+        if (GlassPanel.neon()) {      // (Neon Grid: a magenta-tinted cut tag with a magenta edge, in the terminal's face)
+            heroChip.setBackground(new GlassPanel.Chamfer(0x40FF2E97, GlassPanel.NEON_MAGENTA, Math.max(1f, .09f * R)));
+            heroChip.setTextColor(Color.WHITE); heroChip.setTypeface(h.fMono); heroChip.setText("[ MY LIST ]");
+        } else { heroChip.setTypeface(h.fSemi); heroChip.setText("\u2713 My List"); }
         trBgShade.setBackground(new ShadeDrawable());
         glowBmp = glowBitmap(PW, PH);
         glowWideBmp = glowBitmap(XW, PH);
@@ -745,7 +752,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             } else if (x.kind.equals("wide")) {
                 // its name (and where you are / when it's on) underneath
                 LinearLayout cap = new LinearLayout(getContext()); cap.setOrientation(LinearLayout.VERTICAL);
-                TextView t1 = h.text(h.fSemi, Ui.TEXT_L, Ui.WHITE_95), t2 = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_60);
+                TextView t1 = h.text(h.fSemi, Ui.TEXT_L, Ui.WHITE_95), t2 = h.text(GlassPanel.neon() ? h.fMono : h.fMed, Ui.TEXT_S, Ui.WHITE_60);
                 t1.setSingleLine(true); t1.setEllipsize(TextUtils.TruncateAt.END); t2.setSingleLine(true); t2.setEllipsize(TextUtils.TruncateAt.END);
                 cap.addView(t1); cap.addView(t2);
                 x.strip.addView(cap, h.at(px0, 1.55f + WH + 1.1f, h.px(WW), LayoutParams.WRAP_CONTENT));
@@ -984,7 +991,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
             ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + lift + h.px(wideCap ? .7f : .35f));
             String sub = wideCap && p.capSub != null ? p.capSub.getText().toString() : "";
-            neonLit.setText("> " + p.name.getText().toString().toUpperCase(Locale.US) + (sub.isEmpty() ? "" : "  ·  " + sub.toUpperCase(Locale.US)));
+            neonLit.setText("> " + p.name.getText().toString().toUpperCase(Locale.US) + (sub.isEmpty() ? "" : "  //  " + sub.toUpperCase(Locale.US)));
             p.row.strip.addView(neonLit, ll);
             neonLit.setTranslationX(p.getTranslationX());
         }
@@ -1352,10 +1359,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (m == null || !shown) return;
         String u = m.optString("background");
         if (u.isEmpty()) u = m.optString("poster");
-        final String url = u, t = type;
+        final String url = u, t = type, k = bk(type);
         if (url.equals(bgWant)) return;
         bgWant = url;
-        Bitmap[] have = baked.get(t + url);
+        Bitmap[] have = baked.get(k + url);
         if (have != null) { bgShownReal = true; showBackdrop(have); fetchAround(); return; }
         final long asked = SystemClock.uptimeMillis();
         bgWorker.execute(new Runnable() { @Override public void run() {
@@ -1367,8 +1374,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             try { out = bake(src, t); } catch (Throwable e) { return; }
             if (src != null) src.recycle();
             main().post(new Runnable() { @Override public void run() {
-                baked.put(t + url, out);
-                baked.put("last:" + t, out);
+                baked.put(k + url, out);
+                baked.put("last:" + k, out);
                 if (url.equals(bgWant) && t.equals(type) && shown) {
                     bgShownReal = true; showBackdrop(out);
                     Flight.time("Movies & TV · backdrop", SystemClock.uptimeMillis() - asked);
@@ -1410,7 +1417,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         Canvas c = new Canvas(out);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         // the theatre (shows where there's no picture)
-        c.drawColor(mv ? 0xFF070403 : 0xFF050811);
+        boolean nn = GlassPanel.neon();
+        c.drawColor(nn ? 0xFF07050F : mv ? 0xFF070403 : 0xFF050811);
         int amb;
         if (src != null) {
             // cover, centred, a fifth of the way down
@@ -1421,8 +1429,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             Matrix mx = new Matrix(); mx.setScale(s, s); mx.postTranslate((W - dw) / 2f, tall ? 0 : (H - dh) * .2f);
             c.drawBitmap(src, mx, p);
             amb = ambient(src);
-        } else amb = mv ? 0xFFFFAA50 : 0xFF64C8FF;
-        int base = mv ? 0x0A0502 : 0x040814, end = mv ? 0x080402 : 0x03060E;
+        } else amb = nn ? 0xFFFF2E97 : mv ? 0xFFFFAA50 : 0xFF64C8FF;
+        int base = nn ? 0x0C0620 : mv ? 0x0A0502 : 0x040814, end = nn ? 0x07050F : mv ? 0x080402 : 0x03060E;      // (Neon Grid: violet-black, a magenta glow)
         Paint g = new Paint();
         if (H > W) g.setShader(new LinearGradient(0, 0, 0, H, new int[] { a(base, .3f), a(base, .5f), a(base, .93f), a(base, 1f) }, new float[] { 0, .16f, .36f, .44f }, Shader.TileMode.CLAMP));
         else g.setShader(new LinearGradient(0, 0, W, 0, new int[] { a(base, mv ? .88f : .9f), a(base, .55f), a(base, .05f), a(base, .05f) }, new float[] { 0, .38f, .7f, 1 }, Shader.TileMode.CLAMP));
@@ -1566,7 +1574,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         wide = new FrameLayout(getContext());
         wide.setBackgroundColor(0xFF111111);
         final float wr = rad;
-        wide.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), wr); } });
+        final boolean wn = GlassPanel.neon();
+        wide.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) {
+            if (wn && android.os.Build.VERSION.SDK_INT >= 33) {      // (Neon Grid: cut to the card's shape; outlines clip to a path from Android 13)
+                android.graphics.Path cp = new android.graphics.Path();
+                GlassPanel.Chamfer.shape(cp, 0, 0, v.getWidth(), v.getHeight(), Math.min(v.getHeight() * .3f, .8f * R));
+                o.setPath(cp); return;
+            }
+            o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), wr); } });
         wide.setClipToOutline(true);
         ImageView iv = new ImageView(getContext());
         iv.setScaleType(ImageView.ScaleType.MATRIX);
@@ -1582,12 +1597,13 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         wideTr.setAlpha(0f);
         wide.addView(wideTr, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         View shade = new View(getContext());
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[] { Ui.BLACK_70, 0x00000000, 0x00000000 }));
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, wn ? new int[] { 0xB307050F, 0x0007050F, 0x0007050F } : new int[] { Ui.BLACK_70, 0x00000000, 0x00000000 }));
         wide.addView(shade, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         final TextView name = h.text(h.fSemi, 1.9f, Color.WHITE);
         name.setText(m.optString("name"));
         name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
         name.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
+        if (wn) { name.setAllCaps(true); name.setLetterSpacing(.05f); name.setShadowLayer(.8f * R, 0, 0, 0x73FF2E97); }      // (Neon Grid: capitals with a magenta glow)
         LayoutParams nl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         nl.leftMargin = h.px(1.1f); nl.rightMargin = h.px(1.1f); nl.bottomMargin = h.px(1);
         wide.addView(name, nl);
@@ -1605,7 +1621,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             }
         }
         GradientDrawable ringD = GlassPanel.gd(); ringD.setCornerRadius(rad); ringD.setStroke(Math.max(2, h.px(.16f)), ring);
-        wide.setForeground(ringD);
+        if (wn) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); wide.setForeground(lo); lo.start(); }      // (Neon Grid: locked on, not a ring)
+        else wide.setForeground(ringD);
         LayoutParams fl = (LayoutParams) focused.getLayoutParams();
         LayoutParams wl = new LayoutParams(h.px(trW()), h.px(trH())); wl.leftMargin = fl.leftMargin; wl.topMargin = fl.topMargin;
         strip.addView(wide, wl);
@@ -1694,6 +1711,21 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
     }
 
+    /** Neon Grid: a Browse tile's colour, top left to bottom right, cut to the card's shape */
+    private static final class CutGrad extends android.graphics.drawable.Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final int c1, c2;
+        CutGrad(int c1, int c2) { this.c1 = c1; this.c2 = c2; }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            p.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, c1, c2, Shader.TileMode.CLAMP));
+            GlassPanel.Chamfer.shape(path, b.left, b.top, b.right, b.bottom, Math.min(b.height() * .3f, .8f * GlassPanel.rem));
+        }
+        @Override public void draw(Canvas c) { c.drawPath(path, p); }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
     private GradientDrawable dimmed() { GradientDrawable d = GlassPanel.gd(); d.setCornerRadius(rad); d.setColor(0x75000000); return d; }
     private final class PosterView extends RoundFrame {
         final ImageView img;
@@ -1731,12 +1763,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (capTitle != null) {
                 capTitle.setText(m.optString("name"));
                 String sub = m.has("cwLabel") ? m.optString("cwLabel") : m.has("calLabel") ? (m.optString("calEp").isEmpty() ? m.optString("calLabel") : m.optString("calEp")) : "";
-                if (sub.isEmpty()) { JSONArray g = m.optJSONArray("genres"); sub = (g != null && g.length() > 0 ? g.optString(0) + "  ·  " : "") + m.optString("year", m.optString("releaseInfo")); }
+                if (sub.isEmpty()) { JSONArray g = m.optJSONArray("genres"); sub = (g != null && g.length() > 0 ? g.optString(0) + (GlassPanel.neon() ? "  //  " : "  ·  ") : "") + m.optString("year", m.optString("releaseInfo")); }
                 capSub.setText(sub);
             }
             if (row.kind.equals("wide")) { wideArt(m); return; }
             final String main = posterUrl(m), fb = m.optString("poster");
-            final String k = "vp:" + main;
+            final String k = "vp:" + main + (GlassPanel.neon() ? "~n" : "");      // (Neon Grid's posters have no glass edge baked in)
             if (k.equals(key)) return;
             key = k;
             final int w = h.px(PW), hh = h.px(PH);
@@ -1763,7 +1795,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             name.setVisibility(VISIBLE); if (capSub != null) capSub.setVisibility(VISIBLE);
             img.setImageDrawable(null);
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { m.optInt("c1"), m.optInt("c2") });
-            g.setCornerRadius(rad); setBackground(g);
+            g.setCornerRadius(rad); setBackground(GlassPanel.neon() ? new CutGrad(m.optInt("c1"), m.optInt("c2")) : g);      // (Neon Grid: cut, not rounded)
             name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.9f * R); name.setMaxLines(2);
             LayoutParams nl = (LayoutParams) name.getLayoutParams(); nl.gravity = Gravity.TOP | Gravity.LEFT; nl.leftMargin = h.px(1.3f); nl.topMargin = h.px(1.1f); name.setLayoutParams(nl);
             if (capSub == null) {
@@ -1774,7 +1806,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             }
             capSub.setText(m.optString("sub"));
             // the real picture (the service's logo, or the genre's top title) replaces the plain colour when it's made
-            final String k = "vt:" + m.optString("target") + ":" + type;
+            final String k = "vt:" + m.optString("target") + ":" + type + (GlassPanel.neon() ? "~n" : "");
             key = k;
             Bitmap have = h.imgs.cached(k);
             @SuppressWarnings("unchecked")
@@ -1832,7 +1864,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 addView(cwBar, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(.45f), Gravity.BOTTOM));
                 cwFill = new View(getContext()); cwFill.setBackgroundColor(GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xFFFF453A);
                 addView(cwFill, new LayoutParams(0, h.px(.45f), Gravity.BOTTOM));
-                cwLab = h.text(h.fSemi, Ui.TEXT_S, Color.WHITE);
+                cwLab = h.text(GlassPanel.neon() ? h.fMono : h.fSemi, Ui.TEXT_S, Color.WHITE);
                 GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(.4f * R); lb.setColor(Ui.BLACK_85); cwLab.setBackground(lb);
                 cwLab.setPadding(h.px(.5f), h.px(.2f), h.px(.5f), h.px(.2f)); cwLab.setSingleLine(true); cwLab.setEllipsize(TextUtils.TruncateAt.END);
                 LayoutParams ll = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT);
@@ -1844,7 +1876,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 cwBar.setVisibility(GONE); cwFill.setVisibility(GONE);
                 String lab = m.optString("calLabel");
                 cwLab.setText(lab);
-                GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(.4f * R); lb.setColor(lab.startsWith("New") || lab.startsWith("Today") ? 0xE6FF453A : Ui.BLACK_85); cwLab.setBackground(lb);
+                GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(.4f * R); lb.setColor(lab.startsWith("New") || lab.startsWith("Today") ? (GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xE6FF453A) : Ui.BLACK_85); cwLab.setBackground(lb);
                 // (a wide card has the show's logo along its bottom: the label goes at the top)
                 LayoutParams ll = (LayoutParams) cwLab.getLayoutParams();
                 ll.gravity = (capTitle != null ? Gravity.TOP : Gravity.BOTTOM) | Gravity.LEFT; ll.topMargin = capTitle != null ? h.px(.8f) : 0; ll.leftMargin = h.px(capTitle != null ? .8f : .5f);
@@ -1945,9 +1977,11 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (!top.isEmpty()) c.drawText(TextUtils.ellipsize("Top: " + top, tp, w - 2.6f * R, TextUtils.TruncateAt.END).toString(), 1.3f * R, hh - 1.05f * R, tp);
         }
         if (!svc.isEmpty()) h.bridge.reportPic("svc-" + m.optString("name").replaceAll("[^A-Za-z0-9]", "") + "-tile", out);
-        // the glass edge, as on the posters
-        Paint e = new Paint(Paint.ANTI_ALIAS_FLAG); e.setStyle(Paint.Style.STROKE); e.setStrokeWidth(.14f * R); e.setColor(Ui.WHITE_20);
-        GlassPanel.rr(c, all, rad, rad, e);
+        // the glass edge, as on the posters (not in Neon Grid: its cards have the cyan hairline)
+        if (!GlassPanel.neon()) {
+            Paint e = new Paint(Paint.ANTI_ALIAS_FLAG); e.setStyle(Paint.Style.STROKE); e.setStrokeWidth(.14f * R); e.setColor(Ui.WHITE_20);
+            GlassPanel.rr(c, all, rad, rad, e);
+        }
         // rounded corners (the card's own clip only rounds its top and bottom strips)
         Bitmap round = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888);
         Canvas rc = new Canvas(round);
@@ -2010,11 +2044,13 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         RectF r0 = new RectF(0, 0, w, hh);
         Path clip = new Path(); clip.addRoundRect(r0, rad, rad, Path.Direction.CW);
-        c.save(); c.clipPath(clip);
-        p.setColor(Ui.WHITE_40); c.drawRect(0, 0, w, .1f * R, p);                    // light along the top
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.07f * R * 2); p.setColor(Ui.WHITE_12);
-        GlassPanel.rr(c, r0, rad, rad, p);                                         // faint edge
-        c.restore();
+        if (!GlassPanel.neon()) {      // (Neon Grid: no white glass edge; its posters have the cyan hairline)
+            c.save(); c.clipPath(clip);
+            p.setColor(Ui.WHITE_40); c.drawRect(0, 0, w, .1f * R, p);                    // light along the top
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.07f * R * 2); p.setColor(Ui.WHITE_12);
+            GlassPanel.rr(c, r0, rad, rad, p);                                         // faint edge
+            c.restore();
+        }
         out.setHasAlpha(false);
         return out;
     }

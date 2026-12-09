@@ -49,29 +49,36 @@ final class Doorbell extends FrameLayout {
         card.setPadding(h.px(.6f), h.px(.6f), h.px(.6f), h.px(.9f));
         GradientDrawable bg = GlassPanel.gd(); bg.setColor(0xE60B0C10); bg.setCornerRadius(rad + .6f * h.R * (air ? 0 : 1));
         bg.setStroke(Math.max(1, h.px(.08f)), Ui.WHITE_12);
+        final boolean nn = GlassPanel.neon();
+        if (nn) { bg.setColor(0xF2120A26); bg.setStroke(Math.max(1, h.px(.08f)), 0xB319E6FF); }      // (Neon Grid: a violet panel with a cyan hairline, cut)
         card.setBackground(bg);
         card.setElevation(h.px(1.5f));
         picBox = new FrameLayout(getContext());
         GradientDrawable pb = GlassPanel.gd(); pb.setColor(0xFF15171D); pb.setCornerRadius(rad); picBox.setBackground(pb);
         picBox.setClipToOutline(true);
+        if (nn && android.os.Build.VERSION.SDK_INT >= 33) picBox.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) {
+            android.graphics.Path cp = new android.graphics.Path();      // (Neon Grid: the picture cut to the same shape)
+            GlassPanel.Chamfer.shape(cp, 0, 0, v.getWidth(), v.getHeight(), Math.min(v.getHeight() * .3f, .8f * GlassPanel.rem));
+            o.setPath(cp);
+        } });
         pic = new ImageView(getContext()); pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
         picBox.addView(pic, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        wait = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_60); wait.setText("Getting the picture…");
+        wait = h.text(nn ? h.fMono : h.fMed, Ui.TEXT_S, nn ? 0xCC19E6FF : Ui.WHITE_60); wait.setText("Getting the picture…");
         picBox.addView(wait, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         card.addView(picBox, new LinearLayout.LayoutParams(h.px(24), h.px(13.5f)));
         LinearLayout line = new LinearLayout(getContext()); line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(h.px(.5f), 0, h.px(.5f), 0);
         View dot = new View(getContext());
-        GradientDrawable dd = GlassPanel.gd(); dd.setShape(GradientDrawable.OVAL); dd.setColor(0xFFFF453A); dot.setBackground(dd);
+        GradientDrawable dd = GlassPanel.gd(); dd.setShape(GradientDrawable.OVAL); dd.setColor(nn ? GlassPanel.NEON_MAGENTA : 0xFFFF453A); dot.setBackground(dd);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(h.px(.7f), h.px(.7f)); dl.rightMargin = h.px(.7f);
         line.addView(dot, dl);
         name = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE); name.setSingleLine(true); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         line.addView(name, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-        when = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_60);
+        when = h.text(nn ? h.fMono : h.fMed, Ui.TEXT_S, nn ? 0xCC19E6FF : Ui.WHITE_60);
         line.addView(when);
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT); ll.topMargin = h.px(.8f);
         card.addView(line, ll);
-        hint = h.text(h.fMed, Ui.TEXT_XS, Ui.WHITE_50);
+        hint = h.text(nn ? h.fMono : h.fMed, Ui.TEXT_XS, nn ? 0xCC19E6FF : Ui.WHITE_50);
         hint.setPadding(h.px(.5f), 0, h.px(.5f), 0);
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); il.topMargin = h.px(.35f);
         card.addView(hint, il);
@@ -91,19 +98,19 @@ final class Doorbell extends FrameLayout {
         full.addView(shade, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(10)));
         LinearLayout lab = new LinearLayout(getContext()); lab.setGravity(Gravity.CENTER_VERTICAL);
         liveDot = new View(getContext());
-        GradientDrawable ld = GlassPanel.gd(); ld.setShape(GradientDrawable.OVAL); ld.setColor(0xFFFF453A); liveDot.setBackground(ld);
+        GradientDrawable ld = GlassPanel.gd(); ld.setShape(GradientDrawable.OVAL); ld.setColor(nn ? GlassPanel.NEON_MAGENTA : 0xFFFF453A); liveDot.setBackground(ld);
         LinearLayout.LayoutParams ldl = new LinearLayout.LayoutParams(h.px(.8f), h.px(.8f)); ldl.rightMargin = h.px(.8f);
         lab.addView(liveDot, ldl);
         fullLabel = h.text(h.fSemi, Ui.TEXT_L, Color.WHITE);
         fullLabel.setShadowLayer(.8f * h.R, 0, .1f * h.R, Ui.BLACK_85);
         lab.addView(fullLabel);
-        status = h.text(h.fMed, Ui.TEXT_M, Ui.WHITE_85);
+        status = h.text(nn ? h.fMono : h.fMed, Ui.TEXT_M, Ui.WHITE_85);
         status.setShadowLayer(.8f * h.R, 0, .1f * h.R, Ui.BLACK_85);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl.leftMargin = h.px(1.4f);
         lab.addView(status, sl);
         LayoutParams fl = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT); fl.leftMargin = h.px(4); fl.topMargin = h.px(3);
         full.addView(lab, fl);
-        TextView fh = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_75); fh.setText("Back · Close"); fh.setShadowLayer(.8f * h.R, 0, .1f * h.R, Ui.BLACK_85);
+        TextView fh = h.text(nn ? h.fMono : h.fMed, Ui.TEXT_S, nn ? 0xCC19E6FF : Ui.WHITE_75); fh.setText(nn ? "[BACK] close" : "Back · Close"); fh.setShadowLayer(.8f * h.R, 0, .1f * h.R, Ui.BLACK_85);
         LayoutParams fhl = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT); fhl.rightMargin = h.px(4); fhl.bottomMargin = h.px(3);
         full.addView(fh, fhl);
         full.setVisibility(GONE);
@@ -121,7 +128,7 @@ final class Doorbell extends FrameLayout {
         String t = Reminders.time(h, System.currentTimeMillis());
         name.setText(device);
         when.setText(t);
-        hint.setText(canLive() ? "OK · Live video    Back · Close" : "OK · Full screen    Back · Close");
+        hint.setText(GlassPanel.neon() ? (canLive() ? "[OK] live video    [BACK] close" : "[OK] full screen    [BACK] close") : canLive() ? "OK · Live video    Back · Close" : "OK · Full screen    Back · Close");
         if (!isFull) { pic.setImageDrawable(null); big.setImageDrawable(null); wait.setText("Getting the picture…"); wait.setVisibility(VISIBLE); }
         if (!up) { isFull = false; full.setVisibility(GONE); card.setVisibility(VISIBLE); setVisibility(VISIBLE); card.setTranslationX(h.px(8)); card.setAlpha(0f); }
         up = true;

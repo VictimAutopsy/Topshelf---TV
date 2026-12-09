@@ -145,7 +145,7 @@ final class TileView extends FrameLayout {
         float tw = 19.4f * rem, th = tw * 9f / 16f;
         float sx = w / tw, sy = h / th;
         c.scale(sx, sy);
-        new TileRim(rem, .85f * rem).paint(c, new RectF(0, 0, tw, th));
+        if (!GlassPanel.neon()) new TileRim(rem, .85f * rem).paint(c, new RectF(0, 0, tw, th));      // (Neon Grid: no white glass edge; the cyan hairline is the edge)
         art.recycle();
         out.setHasAlpha(false);                  // fully solid: lets the chip skip what's hidden behind it
         return out;
@@ -163,7 +163,7 @@ final class TileView extends FrameLayout {
             card.animate().cancel(); gloss.animate().cancel(); label.animate().cancel(); shine.animate().cancel();
             card.setScaleX(f ? 1.12f : 1f); card.setScaleY(f ? 1.12f : 1f); card.setTranslationZ(f && shadowsOn ? 2.2f * R : 0f);
             card.setRotationX(0); card.setRotationY(0); card.setTranslationX(0); card.setTranslationY(0);     // (a tilt or nudge cut short)
-            gloss.setAlpha(f ? 1f : 0f);
+            gloss.setAlpha(f && !GlassPanel.neon() ? 1f : 0f);      // (Neon Grid: no white gloss; the lock-on is the focus)
             label.setAlpha(labelAlpha(f)); label.setTranslationY(f || restLabel > 0 ? 0f : -.5f * R);
             shine.setVisibility(INVISIBLE);
             setZ(f ? 10 : 0);
@@ -171,10 +171,10 @@ final class TileView extends FrameLayout {
         }
         long d = 260;
         card.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).translationZ(f && shadowsOn ? 2.2f * R : 0f).setDuration(d).setInterpolator(EASE).start();
-        gloss.animate().alpha(f ? 1f : 0f).setDuration(animate ? Ui.MOVE : 0).start();
+        gloss.animate().alpha(f && !GlassPanel.neon() ? 1f : 0f).setDuration(animate ? Ui.MOVE : 0).start();
         label.animate().alpha(labelAlpha(f)).translationY(f || restLabel > 0 ? 0f : -.5f * R).setDuration(animate ? Ui.FAST : 0).setInterpolator(EASE).start();
         setZ(f ? 10 : 0);
-        if (f && animate) {
+        if (f && animate && !GlassPanel.neon()) {      // (the white shine sweep: not in Neon Grid, whose lock-on has its own scan)
             float span = tw * 1.2f * 1.3f;
             shine.animate().cancel();
             shine.setTranslationX(reverse ? span : -span);

@@ -144,6 +144,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         upPlay.setPadding(h.px(1.6f), h.px(.7f), h.px(1.6f), h.px(.7f));
         ubtns.addView(upPlay);
         upCredits = h.text(h.fMed, Ui.TEXT_M, Ui.WHITE_85); upCredits.setText("Back · watch the credits");
+        if (GlassPanel.neon()) { upCredits.setText(NeonHome.keys("Back · watch the credits")); upCredits.setTypeface(h.fMono); upCredits.setTextColor(0xCC19E6FF); }      // (Neon Grid: the key in brackets, the terminal's face)
         LinearLayout.LayoutParams ucl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ucl.leftMargin = h.px(1.4f);
         ubtns.addView(upCredits, ucl);
         LinearLayout.LayoutParams ubl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ubl.topMargin = h.px(1.1f);
@@ -174,14 +175,15 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private String carryOnNote;               // (shown once the picture's up)
     private void buildOpening() {
         opening = new FrameLayout(getContext());
-        opening.setBackgroundColor(Color.BLACK);
+        final boolean nn = GlassPanel.neon();      // (Neon Grid: the violet-black ground, the name in the display face, the note and line the terminal's)
+        opening.setBackgroundColor(nn ? GlassPanel.NEON_VOID : Color.BLACK);
         opBg = new android.widget.ImageView(getContext()); opBg.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         opening.addView(opBg, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        View dim = new View(getContext()); dim.setBackgroundColor(Ui.BLACK_60);
+        View dim = new View(getContext()); dim.setBackgroundColor(nn ? 0x9907050F : Ui.BLACK_60);
         opening.addView(dim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         View vig = new View(getContext());
         GradientDrawable vg = GlassPanel.gd(); vg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        vg.setColors(new int[] { 0x00000000, Ui.BLACK_55 }); vg.setGradientRadius(h.px(78)); vig.setBackground(vg);
+        vg.setColors(new int[] { 0x00000000, nn ? 0x8C07050F : Ui.BLACK_55 }); vg.setGradientRadius(h.px(78)); vig.setBackground(vg);
         opening.addView(vig, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         LinearLayout col = new LinearLayout(getContext()); col.setOrientation(LinearLayout.VERTICAL); col.setGravity(Gravity.CENTER_HORIZONTAL);
         opLogo = new android.widget.ImageView(getContext()); opLogo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER); opLogo.setAdjustViewBounds(true);
@@ -189,6 +191,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         col.addView(opLogo, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         opName = h.text(h.fSemi, 4.2f, Color.WHITE); opName.setGravity(Gravity.CENTER); opName.setMaxLines(2); opName.setEllipsize(TextUtils.TruncateAt.END);
         opName.setLetterSpacing(-.02f); opName.setShadowLayer(R, 0, .1f * R, Ui.BLACK_60); opName.setMaxWidth(h.px(Math.min(70, h.SW - 10)));
+        if (nn) { opName.setTypeface(h.fDisp); opName.setAllCaps(true); opName.setLetterSpacing(.04f); opName.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 3.4f * R); }
         col.addView(opName, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         opEp = h.text(h.fSemi, Ui.TEXT_XL, Ui.WHITE_95); opEp.setGravity(Gravity.CENTER); opEp.setMaxLines(1); opEp.setEllipsize(TextUtils.TruncateAt.END);
         opEp.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60); opEp.setMaxWidth(h.px(Math.min(70, h.SW - 10)));
@@ -199,6 +202,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         col.addView(opLine, sl);
         opNote = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_60); opNote.setGravity(Gravity.CENTER); opNote.setMaxLines(1); opNote.setEllipsize(TextUtils.TruncateAt.END);
         opNote.setMaxWidth(h.px(Math.min(70, h.SW - 10)));
+        if (nn) { opNote.setTypeface(h.fMono); opNote.setTextColor(0xCC19E6FF); }
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); nl.topMargin = h.px(1.4f);
         col.addView(opNote, nl);
         opening.addView(col, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -261,12 +265,13 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         @Override protected void onDraw(Canvas c) {
             int w = getWidth(), hh = getHeight();
             float rad = hh / 2f;
-            p.setColor(Ui.WHITE_20); r.set(0, 0, w, hh); GlassPanel.rr(c, r, rad, rad, p);
+            boolean nn = GlassPanel.neon();      // (Neon Grid: a cyan track, the stretch magenta)
+            p.setColor(nn ? 0x3319E6FF : Ui.WHITE_20); r.set(0, 0, w, hh); GlassPanel.rr(c, r, rad, rad, p);
             if (!on) return;
             float f = ((SystemClock.uptimeMillis() - t0) % 1500) / 1500f;
             float e = f < .5f ? 2 * f * f : 1 - (float) Math.pow(-2 * f + 2, 2) / 2;     // (eases in and out)
             float seg = w * .35f, x = -seg + (w + seg) * e;
-            p.setColor(Color.WHITE); r.set(Math.max(0, x), 0, Math.min(w, x + seg), hh);
+            p.setColor(nn ? GlassPanel.NEON_MAGENTA : Color.WHITE); r.set(Math.max(0, x), 0, Math.min(w, x + seg), hh);
             if (r.width() > 0) GlassPanel.rr(c, r, rad, rad, p);
             postInvalidateOnAnimation();
         }
@@ -275,19 +280,23 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private void buildPauseInfo() {
         pauseInfo = new FrameLayout(getContext());
         View dim = new View(getContext());
-        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { Ui.BLACK_90, Ui.BLACK_70, 0x59000000 }));
+        final boolean nn = GlassPanel.neon();      // (Neon Grid: violet-black, [ PAUSED ] and the details in the terminal's face, the name in the display face)
+        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, nn ? new int[] { 0xE607050F, 0xB307050F, 0x5907050F } : new int[] { Ui.BLACK_90, Ui.BLACK_70, 0x59000000 }));
         pauseInfo.addView(dim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         LinearLayout col = new LinearLayout(getContext()); col.setOrientation(LinearLayout.VERTICAL);
         piKicker = h.text(h.fSemi, Ui.TEXT_S, Ui.WHITE_75); piKicker.setLetterSpacing(.16f); piKicker.setText("PAUSED");
+        if (nn) { piKicker.setText("[ PAUSED ]"); piKicker.setTypeface(h.fMono); piKicker.setTextColor(GlassPanel.NEON_CYAN); piKicker.setLetterSpacing(.1f); }
         col.addView(piKicker);
         piLogo = new android.widget.ImageView(getContext()); piLogo.setScaleType(android.widget.ImageView.ScaleType.FIT_START); piLogo.setAdjustViewBounds(true);
         piLogo.setMaxWidth(h.px(34)); piLogo.setMaxHeight(h.px(11));
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ll.topMargin = h.px(1.4f);
         col.addView(piLogo, ll);
         piName = h.text(h.fSemi, 4f, Color.WHITE); piName.setLetterSpacing(-.02f); piName.setMaxLines(2); piName.setEllipsize(TextUtils.TruncateAt.END);
+        if (nn) { piName.setTypeface(h.fDisp); piName.setAllCaps(true); piName.setLetterSpacing(.04f); piName.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 3.4f * R); }
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); nl.topMargin = h.px(1f);
         col.addView(piName, nl);
         piMeta = h.text(h.fMed, Ui.TEXT_L, Ui.WHITE_85);
+        if (nn) piMeta.setTypeface(h.fMono);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ml.topMargin = h.px(1.2f);
         col.addView(piMeta, ml);
         piEp = h.text(h.fSemi, 1.6f, Color.WHITE); piEp.setMaxLines(1); piEp.setEllipsize(TextUtils.TruncateAt.END);
@@ -297,6 +306,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(h.px(54), LayoutParams.WRAP_CONTENT); dl.topMargin = h.px(1.2f);
         col.addView(piDesc, dl);
         piHint = h.text(h.fMed, Ui.TEXT_M, Ui.WHITE_60); piHint.setText("OK · Play   ·   Back · Stop");
+        if (nn) { piHint.setText(NeonHome.keys("OK · Play   ·   Back · Stop")); piHint.setTypeface(h.fMono); piHint.setTextColor(0xCC19E6FF); }
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); hl.topMargin = h.px(2.6f);
         col.addView(piHint, hl);
         LayoutParams cl = new LayoutParams(h.px(Math.min(62, h.SW - 10)), LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.LEFT);
@@ -318,7 +328,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (!item.optString("rating").isEmpty() && !item.optString("rating").equals("0")) m.add("★ " + item.optString("rating"));
         JSONArray g = item.optJSONArray("genres");
         if (g != null) { List<String> gs = new ArrayList<>(); for (int i = 0; i < g.length() && i < 3; i++) gs.add(g.optString(i)); if (!gs.isEmpty()) m.add(TextUtils.join(", ", gs)); }
-        piMeta.setText(TextUtils.join("   ·   ", m)); piMeta.setVisibility(m.isEmpty() ? GONE : VISIBLE);
+        piMeta.setText(GlassPanel.neon() ? NeonHome.metaLine(TextUtils.join("   ·   ", m)) : TextUtils.join("   ·   ", m)); piMeta.setVisibility(m.isEmpty() ? GONE : VISIBLE);
         boolean series = "series".equals(item.optString("type"));
         piEp.setText(series ? label : ""); piEp.setVisibility(series && !label.isEmpty() ? VISIBLE : GONE);
         String d = item.optString("desc", item.optString("description"));
@@ -377,8 +387,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
                 : min < 0 ? "The player will stop at the end of this " + ("series".equals(item == null ? "" : item.optString("type")) ? "episode" : "movie") : "Sleep timer off");
     }
     private String sleepLabel() {
-        if (sleepEnd) return "Sleep timer · end of this " + ("series".equals(item.optString("type")) ? "episode" : "movie");
-        if (sleepAt > 0) return "Sleep timer · " + Math.max(1, Math.round((sleepAt - System.currentTimeMillis()) / 60000.0)) + " min left";
+        if (sleepEnd) return "Sleep timer" + sep() + "end of this " + ("series".equals(item.optString("type")) ? "episode" : "movie");
+        if (sleepAt > 0) return "Sleep timer" + sep() + Math.max(1, Math.round((sleepAt - System.currentTimeMillis()) / 60000.0)) + " min left";
         return "Sleep timer";
     }
     private void sleepMenu() {
@@ -422,7 +432,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (paused) { postDelayed(this, 1000); return; }
         upLeft--;
         if (upLeft <= 0) { goNext(); return; }
-        upPlay.setText("▶  Play now · " + upLeft);
+        upPlay.setText("▶  Play now" + sep() + upLeft);
         postDelayed(this, 1000);
     } };
     private long upAt() {
@@ -441,11 +451,12 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (upShown || upDismissed || pos < at) return;
         upShown = true;
         upLeft = 10;
-        upLab.setText("UP NEXT · S" + next.optInt("season") + " · E" + next.optInt("episode", next.optInt("number")));
+        upLab.setText("UP NEXT" + sep() + "S" + next.optInt("season") + sep() + "E" + next.optInt("episode", next.optInt("number")));
         upName.setText(next.optString("name", next.optString("title", "Next episode")));
-        upPlay.setText("▶  Play now · " + upLeft);
+        upPlay.setText("▶  Play now" + sep() + upLeft);
         hideSkip();
-        GradientDrawable ub = GlassPanel.gd(); ub.setCornerRadius(GlassPanel.corner(h.px(1.8f))); ub.setColor(0xE6141820); ub.setStroke(Math.max(1, h.px(.08f)), Ui.WHITE_20);
+        GradientDrawable ub = GlassPanel.gd(); ub.setCornerRadius(GlassPanel.corner(h.px(1.8f))); boolean nn = GlassPanel.neon();      // (Neon Grid: violet with a cyan hairline, cut)
+        ub.setColor(nn ? 0xF2120A26 : 0xE6141820); ub.setStroke(Math.max(1, h.px(.08f)), nn ? 0xB319E6FF : Ui.WHITE_20);
         upCard.setBackground(ub);
         btnOn = null; syncButtons();
         upCard.setVisibility(VISIBLE); upCard.bringToFront();
@@ -548,9 +559,17 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         boolean on = !barShown();
         if (btnOn != null && btnOn == on) return;
         btnOn = on;
-        if (skipBtn.getVisibility() == VISIBLE || segNow != null) GlassPanel.playerButton(skipBtn, on, h.px(2.4f), h.px(2.2f), h.px(1.1f));
-        if (upShown) GlassPanel.playerButton(upPlay, on, h.px(1.6f), h.px(1.6f), h.px(.7f));
+        if (skipBtn.getVisibility() == VISIBLE || segNow != null) { GlassPanel.playerButton(skipBtn, on, h.px(2.4f), h.px(2.2f), h.px(1.1f)); lockOn(skipBtn, on); }
+        if (upShown) { GlassPanel.playerButton(upPlay, on, h.px(1.6f), h.px(1.6f), h.px(.7f)); lockOn(upPlay, on); }
     }
+    /** Neon Grid: the lit button carries the lock-on's cyan brackets (snapping in once), none when it isn't lit */
+    private void lockOn(TextView b, boolean on) {
+        if (!GlassPanel.neon()) { if (b.getForeground() != null) b.setForeground(null); return; }
+        if (!on) { b.setForeground(null); return; }
+        GlassPanel.LockOn lk = new GlassPanel.LockOn(); b.setForeground(lk); lk.start();
+    }
+    /** the separator in labels: " · ", in Neon Grid " // " */
+    private static String sep() { return GlassPanel.neon() ? " // " : " · "; }
     private final Runnable syncLater = new Runnable() { @Override public void run() { syncButtons(); } };
     /** once the bar has finished coming or going */
     private void syncSoon() { removeCallbacks(syncLater); postDelayed(syncLater, Ui.MOVE + 50); }
@@ -605,6 +624,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         tTitle.setText(item.optString("name"));
         String bd = TextUtils.join(" ", TitleView.badges((stream.optString("name") + " " + stream.optString("title")).toUpperCase(Locale.US)));
         tSub.setText((label.isEmpty() ? "" : label + "   ·   ") + stream.optString("_addon") + (bd.isEmpty() ? "" : "   ·   " + bd));
+        if (GlassPanel.neon()) tSub.setText(NeonHome.slashes(tSub.getText().toString()));
         loading.setVisibility(GONE);
         cues.setVisibility(GONE);
         // only the picture and this bar: everything else of the app steps aside (it would cover the video)
@@ -1175,8 +1195,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (au != null && au.length() > 1) { l.add("Audio"); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { audioMenu(au); } }); } }); }
         l.add("From the start"); a.add(new Runnable() { @Override public void run() { if (np != null) np.seekMs(0); } });
         if (next != null) { final JSONObject nx = next; final TitleView tv = from;
-            l.add("Next episode · " + nx.optString("name", nx.optString("title"))); final JSONObject was = stream; a.add(new Runnable() { @Override public void run() { close(); if (tv != null) tv.afterEpisode(nx, was); } }); }
-        l.add("Playback speed · " + speedName(speed)); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { speedMenu(); } }); } });
+            l.add("Next episode" + sep() + nx.optString("name", nx.optString("title"))); final JSONObject was = stream; a.add(new Runnable() { @Override public void run() { close(); if (tv != null) tv.afterEpisode(nx, was); } }); }
+        l.add("Playback speed" + sep() + speedName(speed)); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { speedMenu(); } }); } });
         l.add(sleepLabel()); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { sleepMenu(); } }); } });
         l.add("Choose another stream"); a.add(new Runnable() { @Override public void run() { close(); } });
         /* sends the last few minutes and a picture of the screen as it is now, with the player and its controls
@@ -1226,11 +1246,11 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         for (final JSONObject x : mine) {
             if (n++ >= 15) break;
             String lang = x.optString("lang");
-            l.add(NativeLive.langName(lang.length() > 3 ? lang.substring(0, 3) : lang, lang) + "  ·  from " + x.optString("_addon"));
+            l.add(NativeLive.langName(lang.length() > 3 ? lang.substring(0, 3) : lang, lang) + (GlassPanel.neon() ? "  //  from " : "  ·  from ") + x.optString("_addon"));
             a.add(new Runnable() { @Override public void run() { useAddonSub(x); } });
         }
         if (l.size() == 1) { l.add(subsAsked ? "(none in this file, and no subtitle addon found any)" : "(still asking your subtitle addons…)"); a.add(new Runnable() { @Override public void run() { } }); }
-        else if (sideSub != null) { l.add("Subtitle timing · " + shiftName(subShift)); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { timingMenu(); } }); } }); }
+        else if (sideSub != null) { l.add("Subtitle timing" + sep() + shiftName(subShift)); a.add(new Runnable() { @Override public void run() { later(new Runnable() { @Override public void run() { timingMenu(); } }); } }); }
         h.showMenu(l, a, null, 1f, "Subtitles");
     }
     /* Subtitle timing (Subtitles › Subtitle timing, for a subtitle from your addons): an addon's subtitle made for another

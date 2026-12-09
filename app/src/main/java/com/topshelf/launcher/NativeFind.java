@@ -77,6 +77,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
            so the graphics chip only draws what's on it (a see-through pane this big was slow). */
         panel = new FrameLayout(c);
         ImageView back = new ImageView(c);
+        backV = back;
         back.setScaleType(ImageView.ScaleType.FIT_XY);
         back.setImageBitmap(backdrop(h.W, h.H));
         panel.addView(back, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -197,9 +198,12 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
     boolean typingNow() { return typing; }
     String kindNow() { return kind; }
 
+    private ImageView backV;
     void show() {
+        if (GlassPanel.neon() && !h.phone) h.shotLater("full-search", null);
         if (shown) return;
         shown = true;
+        backV.setImageBitmap(backdrop(h.W, h.H));      // (the look may have changed since: painted again only then)
         setVisibility(VISIBLE);
         panel.animate().cancel();
         panel.animate().alpha(1f).translationY(0).setDuration(Ui.MOVE).setInterpolator(TileView.EASE).start();
@@ -285,6 +289,12 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             t.setText(so.optString("title"));
             t.setPadding(h.px(padX), phn ? h.px(1) : 0, 0, phn ? h.px(.6f) : 0);
             if (phn) { t.setAllCaps(true); t.setLetterSpacing(.04f); }
+            if (GlassPanel.neon() && !phn) {      // Neon Grid: "— CHANNELS  ~/search/channels", a magenta dash, the folder in mono cyan
+                t.setText(NeonHome.heading(so.optString("title"), "~/search", h.fMono)); t.setLetterSpacing(.12f);
+                android.graphics.drawable.ColorDrawable dash = new android.graphics.drawable.ColorDrawable(GlassPanel.NEON_MAGENTA);
+                dash.setBounds(0, 0, h.px(1.4f), h.px(.3f));
+                t.setCompoundDrawables(dash, null, null, null); t.setCompoundDrawablePadding(h.px(.9f));
+            }
             v.addView(t);
             boolean vert = phn && (s.kind.equals("chan") || s.kind.equals("prog"));
             if (s.items.length() == 0) {
@@ -308,6 +318,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
                 if (vert) { s.in.setOrientation(LinearLayout.VERTICAL); s.in.setPadding(0, 0, 0, h.px(.6f)); }
                 for (int j = 0; j < s.items.length(); j++) {
                     View card = vert ? phoneRow(s.items.optJSONObject(j)) : item(s.items.optJSONObject(j));
+                    if (!vert && GlassPanel.neon() && ringOf.get(card) != null) ringOf.get(card).setForeground(new NeonHome.Hairline(0x4019E6FF));      // (Neon Grid: every result has its edge before you visit it)
                     LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(vert ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
                     if (j > 0 && !vert) cl.leftMargin = h.px(phn ? 1.2f : GAP);
                     s.in.addView(card, cl);
@@ -356,7 +367,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             int tint = 0xFF2A2A2E; try { tint = Color.parseColor(it.optString("tint")); } catch (Exception ignored) { }
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { shade(tint, .18f), shade(tint, -.25f) });
             g.setCornerRadius(R);
-            card.setBackground(g);
+            card.setBackground(GlassPanel.neon() ? new GlassPanel.Chamfer(shade(tint, -.25f), 0, 0) : g);      // (Neon Grid: cut, not rounded)
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             card.addView(iv, new LayoutParams(h.px(4.3f), h.px(4.3f), Gravity.CENTER));
@@ -373,7 +384,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             LinearLayout v = new LinearLayout(c); v.setOrientation(LinearLayout.VERTICAL);
             NativeVod.RoundFrame card = new NativeVod.RoundFrame(c, R);
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF34343C, 0xFF1C1C22 }); g.setCornerRadius(R);
-            card.setBackground(g);
+            card.setBackground(GlassPanel.neon() ? new GlassPanel.Chamfer(0xFF221640, 0, 0) : g);
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             card.addView(iv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -395,8 +406,9 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         if (t.equals("team")) {
             FrameLayout v = new FrameLayout(c);
             GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(1.4f * R);
-            g.setColor(on ? 0x3830D158 : Ui.WHITE_7);
-            if (on) g.setStroke(Math.max(2, h.px(.14f)), 0xFF30D158);
+            boolean nn = GlassPanel.neon();      // (Neon Grid: a chosen team cyan, not green)
+            g.setColor(on ? (nn ? 0x3319E6FF : 0x3830D158) : Ui.WHITE_7);
+            if (on) g.setStroke(Math.max(2, h.px(.14f)), nn ? GlassPanel.NEON_CYAN : 0xFF30D158);
             v.setBackground(g);
             LinearLayout col = new LinearLayout(c); col.setOrientation(LinearLayout.VERTICAL); col.setGravity(Gravity.CENTER_HORIZONTAL);
             col.setPadding(h.px(.6f), h.px(1), h.px(.6f), h.px(.9f));
@@ -410,8 +422,8 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             col.addView(l, ll);
             v.addView(col, new LayoutParams(h.px(11), h.px(8.6f)));
             if (on) {
-                TextView ck = h.text(h.fSemi, Ui.TEXT_XS, Color.WHITE); ck.setText("✓"); ck.setGravity(Gravity.CENTER);
-                GradientDrawable cb = GlassPanel.gd(); cb.setShape(GradientDrawable.OVAL); cb.setColor(0xFF30D158); ck.setBackground(cb);
+                TextView ck = h.text(h.fSemi, Ui.TEXT_XS, nn ? GlassPanel.NEON_VOID : Color.WHITE); ck.setText("✓"); ck.setGravity(Gravity.CENTER);
+                GradientDrawable cb = GlassPanel.gd(); cb.setShape(GradientDrawable.OVAL); cb.setColor(nn ? GlassPanel.NEON_CYAN : 0xFF30D158); ck.setBackground(cb);
                 LayoutParams kl = new LayoutParams(h.px(1.6f), h.px(1.6f), Gravity.END | Gravity.TOP); kl.topMargin = h.px(.5f); kl.rightMargin = h.px(.5f);
                 v.addView(ck, kl);
             }
@@ -436,9 +448,9 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         v.addView(lg, new LinearLayout.LayoutParams(h.px(4.6f), h.px(3.2f)));
         LinearLayout tx = new LinearLayout(c); tx.setOrientation(LinearLayout.VERTICAL);
         TextView b = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE);
-        b.setText(it.optBoolean("bell") ? HomeIcons.before(HomeIcons.BELL, 0xFFFFD60A, b.getTextSize() * 1.05f, it.optString("label")) : it.optString("label")); b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setText(it.optBoolean("bell") ? HomeIcons.before(HomeIcons.BELL, GlassPanel.neon() ? GlassPanel.NEON_CYAN : 0xFFFFD60A, b.getTextSize() * 1.05f, it.optString("label")) : it.optString("label")); b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
         tx.addView(b);
-        TextView sb = h.text(h.fReg, Ui.TEXT_XS, it.optBoolean("live") ? 0xFFFF6B60 : Ui.WHITE_60);
+        TextView sb = h.text(h.fReg, Ui.TEXT_XS, it.optBoolean("live") ? (GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xFFFF6B60) : Ui.WHITE_60);
         sb.setText(it.optString("sub")); sb.setSingleLine(true); sb.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl.topMargin = h.px(.2f);
         tx.addView(sb, sl);
@@ -517,7 +529,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         LinearLayout v = new LinearLayout(c); v.setOrientation(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER_HORIZONTAL);
         NativeVod.RoundFrame card = new NativeVod.RoundFrame(c, R);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF3A3A42, 0xFF202026 }); g.setCornerRadius(R);
-        card.setBackground(g);
+        card.setBackground(GlassPanel.neon() ? new GlassPanel.Chamfer(0xFF221640, 0, 0) : g);
         final int w = h.px(16), hh = Math.round(16 * 9 / 16f * R);
         final ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -557,14 +569,17 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
 
     /** dark, with a soft light from the top: painted once */
     private static Bitmap backdropCache;
+    private static String backdropLook;
     private static Bitmap backdrop(int w, int hh) {
-        if (backdropCache != null && backdropCache.getWidth() == w) return backdropCache;
+        if (backdropCache != null && backdropCache.getWidth() == w && GlassPanel.look.equals(backdropLook)) return backdropCache;
+        backdropLook = GlassPanel.look;
         Bitmap b = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888);
         android.graphics.Canvas c = new android.graphics.Canvas(b);
         android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new android.graphics.LinearGradient(0, 0, 0, hh, 0xFF17181D, 0xFF0B0B0E, android.graphics.Shader.TileMode.CLAMP));
+        boolean n = GlassPanel.neon();      // (Neon Grid: the violet-black ground with a soft magenta glow)
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, hh, n ? 0xFF07050F : 0xFF17181D, n ? 0xFF07050F : 0xFF0B0B0E, android.graphics.Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, hh, p);
-        p.setShader(new android.graphics.RadialGradient(w * .5f, -hh * .25f, w * .6f, 0x1F8FA8FF, 0x008FA8FF, android.graphics.Shader.TileMode.CLAMP));
+        p.setShader(new android.graphics.RadialGradient(w * .5f, -hh * .25f, w * .6f, n ? 0x1FFF2E97 : 0x1F8FA8FF, n ? 0x00FF2E97 : 0x008FA8FF, android.graphics.Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, hh, p);
         b.setHasAlpha(false);
         backdropCache = b;

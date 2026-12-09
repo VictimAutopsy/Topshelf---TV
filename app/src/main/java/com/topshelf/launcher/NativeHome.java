@@ -426,7 +426,7 @@ final class NativeHome extends FrameLayout {
         content.addView(dockCells, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         // a small handle under the dock: the app drawer is down there (Down opens it)
         hint = text(fMed, Ui.TEXT_XS, Ui.WHITE_75);
-        GradientDrawable hb = GlassPanel.gd(); hb.setColor(Ui.WHITE_60); hb.setCornerRadius(px(.3f));
+        GradientDrawable hb = GlassPanel.gd(); hb.setColor(GlassPanel.neon() ? 0xB319E6FF : Ui.WHITE_60); hb.setCornerRadius(px(.3f));
         hint.setBackground(hb);
         hint.setElevation(px(.2f));
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(px(5.2f), Math.max(3, px(.42f)), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -522,6 +522,7 @@ final class NativeHome extends FrameLayout {
         addView(topbar, new LayoutParams(1, 1));
         topbar.setVisibility(GONE);
         tip = text(fMed, Ui.TEXT_S, Color.WHITE);
+        neonTip();
         tip.setAlpha(0f);
         addView(tip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         } else if (!barStyle.equals("classic")) {
@@ -578,6 +579,7 @@ final class NativeHome extends FrameLayout {
         }
         tip = text(fMed, Ui.TEXT_S, Color.WHITE);
         tip.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
+        neonTip();
         tip.setAlpha(0f);
         addView(tip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         }
@@ -590,6 +592,10 @@ final class NativeHome extends FrameLayout {
         capTitle = text(fSemi, 3f, Color.WHITE); capTitle.setMaxLines(2); capTitle.setLetterSpacing(-.015f);
         capBy = text(fReg, Ui.TEXT_S, Ui.WHITE_60);
         for (TextView t : new TextView[] { capSub, capTitle, capBy }) t.setShadowLayer(R, 0, .1f * R, Ui.BLACK_55);
+        if (GlassPanel.neon()) {      // (Neon Grid: the photo's name in the display face, the rest in mono)
+            capTitle.setTypeface(fDisp); capTitle.setLetterSpacing(.04f);
+            capSub.setTypeface(fMono); capSub.setTextColor(0xCC19E6FF); capBy.setTypeface(fMono);
+        }
         caption.addView(capSub);
         LinearLayout.LayoutParams ct = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); ct.topMargin = px(.45f);
         caption.addView(capTitle, ct);
@@ -601,6 +607,7 @@ final class NativeHome extends FrameLayout {
         addView(caption, cl);
         shelfHint = text(fReg, Ui.TEXT_S, Ui.WHITE_60);
         shelfHint.setText("◀ ▶ browse photos  ·  OK pause  ·  ▼ or Back to return");
+        if (GlassPanel.neon()) { shelfHint.setTypeface(fMono); shelfHint.setTextColor(0xCC19E6FF); shelfHint.setText("[◀ ▶] browse photos    [OK] pause    [▼ / BACK] return"); }
         shelfHint.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
         shelfHint.setAlpha(0f);
         FrameLayout.LayoutParams sh = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
@@ -618,6 +625,7 @@ final class NativeHome extends FrameLayout {
         bcNext = text(fSemi, Ui.TEXT_XL, Color.WHITE);
         bcNext.setSingleLine(true); bcNext.setEllipsize(android.text.TextUtils.TruncateAt.END); bcNext.setMaxWidth(px(60));
         for (TextView t : new TextView[] { bcTime, bcDate, bcNext }) t.setShadowLayer(1.6f * R, 0, .2f * R, Ui.BLACK_55);
+        if (GlassPanel.neon()) { bcTime.setTypeface(fMono); bcTime.setShadowLayer(1.6f * R, 0, 0, 0x8019E6FF); bcDate.setTypeface(fMono); bcDate.setTextColor(0xCC19E6FF); bcNext.setTypeface(fMono); }      // (Neon Grid: readouts with a cyan glow)
         bigClock.addView(bcTime); bigClock.addView(bcDate);
         LinearLayout.LayoutParams bnl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); bnl.topMargin = px(1f);
         bigClock.addView(bcNext, bnl);
@@ -708,13 +716,15 @@ final class NativeHome extends FrameLayout {
         return d;
     }
 
+    /** Neon Grid: the buttons' name under them in the terminal's face, cyan */
+    private void neonTip() { if (GlassPanel.neon()) { tip.setTypeface(fMono); tip.setTextColor(GlassPanel.NEON_CYAN); } }
     /* the three newer looks for the bar across the top (see barStyle) */
     private void buildStyledBar(Context c) {
         boolean fl = barStyle.equals("float"), st = barStyle.equals("strip"), cap = barStyle.equals("capsule");
         if (fl) {
             // a soft shade behind the words so they read over a bright photo (not a box)
             barScrim = new View(c);
-            barScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x9906080E, 0x4706080E, 0x0006080E }));
+            barScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, GlassPanel.neon() ? new int[] { 0x9907050F, 0x4707050F, 0x0007050F } : new int[] { 0x9906080E, 0x4706080E, 0x0006080E }));
             addView(barScrim, new LayoutParams(LayoutParams.MATCH_PARENT, px(13)));
             barExtras.add(barScrim);
         }
@@ -744,6 +754,7 @@ final class NativeHome extends FrameLayout {
             FrameLayout row = new FrameLayout(c);
             TextView brand = text(fSemi, Ui.TEXT_XL, Color.WHITE);
             brand.setText("TopShelf");
+            if (GlassPanel.neon()) { brand.setTypeface(fDisp); brand.setAllCaps(true); brand.setLetterSpacing(.12f); brand.setShadowLayer(1f * R, 0, 0, 0x73FF2E97); }      // (Neon Grid: the name in the display face)
             FrameLayout.LayoutParams b = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
             b.leftMargin = px(4.6f);
             row.addView(brand, b);
@@ -763,7 +774,7 @@ final class NativeHome extends FrameLayout {
                 row.setPadding(px(.5f), px(.5f), px(.5f), px(.5f));
                 row.addView(tabsRow);
                 View div = new View(c);
-                div.setBackgroundColor(Ui.WHITE_20);
+                div.setBackgroundColor(GlassPanel.neon() ? 0x4019E6FF : Ui.WHITE_20);
                 LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Math.max(1, px(.1f)), px(2.2f));
                 dl.leftMargin = px(.9f); dl.rightMargin = px(.6f);
                 row.addView(div, dl);
@@ -798,6 +809,7 @@ final class NativeHome extends FrameLayout {
         }
         tip = text(fMed, Ui.TEXT_S, Color.WHITE);
         tip.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
+        neonTip();
         tip.setAlpha(0f);
         addView(tip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
     }
@@ -890,7 +902,7 @@ final class NativeHome extends FrameLayout {
         } else {
             if (st) {
                 View div = new View(getContext());
-                div.setBackgroundColor(Ui.WHITE_20);
+                div.setBackgroundColor(GlassPanel.neon() ? 0x4019E6FF : Ui.WHITE_20);
                 LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Math.max(1, px(.1f)), px(2f));
                 dl.leftMargin = px(1f); dl.rightMargin = px(.2f);
                 topRow.addView(div, dl);
@@ -921,6 +933,8 @@ final class NativeHome extends FrameLayout {
         clock.setFontFeatureSettings("tnum");
         wx = text(fMed, Ui.TEXT_L, Ui.WHITE_85);
         wx.setVisibility(GONE);
+        boolean nn = GlassPanel.neon();
+        if (nn) { clock.setTypeface(fMono); wx.setTypeface(fMono); wx.setTextColor(0xCC19E6FF); }      // (Neon Grid: the readouts in the terminal's face)
         if (card) {
             for (TextView t : new TextView[] { clock, wx }) t.setShadowLayer(.8f * R, 0, .1f * R, Ui.BLACK_60);
             hd.addView(clock);
@@ -935,11 +949,12 @@ final class NativeHome extends FrameLayout {
             hd.addView(wx);
             tabsRow.addView(hd, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         }
+        if (nn) clock.setShadowLayer(1f * R, 0, 0, 0x8019E6FF);      // (a cyan glow)
         int[] tabCol = { 0xFF5A5F6E, 0xFFC2792E, 0xFF2E7FC2, 0xFF2E9A5A, 0xFFC23A2E };
         String[] tabMark = { "⌂", "M", "TV", "S", "L" };
         tabViews = new TextView[TAB_IDS.length];
         for (int i = 0; i < TAB_IDS.length; i++) {
-            if (panel) tabViews[i] = menuRow(TAB_NAMES[i], new Mark(tabCol[i], tabMark[i]));
+            if (panel) tabViews[i] = menuRow(TAB_NAMES[i], nn ? new Mark(0xFF170C30, tabMark[i], GlassPanel.NEON_CYAN) : new Mark(tabCol[i], tabMark[i]));      // (Neon Grid: violet plates, cyan letters)
             else {
                 String id = TAB_IDS[i];
                 HomeIcons ic = new HomeIcons(id.equals("home") ? HomeIcons.HOME : id.equals("movies") ? HomeIcons.FILM : id.equals("series") ? HomeIcons.TV : id.equals("live") ? HomeIcons.LIVE : HomeIcons.TROPHY, 1.9f);
@@ -954,7 +969,7 @@ final class NativeHome extends FrameLayout {
             App ap = items.get(i);
             if (ap.special) continue;
             if (na == 0) {
-                if (panel) { TextView hl = text(fSemi, Ui.TEXT_S, Ui.WHITE_75); hl.setText("APPS"); hl.setLetterSpacing(.1f); hl.setPadding(px(1.1f), px(1.2f), 0, px(.3f)); tabsRow.addView(hl); }
+                if (panel) { TextView hl = text(nn ? fMono : fSemi, Ui.TEXT_S, nn ? 0xCC19E6FF : Ui.WHITE_75); hl.setText(nn ? "// APPS" : "APPS"); hl.setLetterSpacing(.1f); hl.setPadding(px(1.1f), px(1.2f), 0, px(.3f)); tabsRow.addView(hl); }
                 else divider(tabsRow);
             }
             TextView t = menuRow(ap.label, appMark(ap));
@@ -963,7 +978,7 @@ final class NativeHome extends FrameLayout {
         }
         // menu + what's on: your team's game and what you're watching, a press away
         if (glance) {
-            nowHead = text(fSemi, Ui.TEXT_S, Ui.WHITE_75); nowHead.setText("RIGHT NOW"); nowHead.setLetterSpacing(.12f); nowHead.setPadding(px(1.3f), px(2f), 0, px(.6f));
+            nowHead = text(nn ? fMono : fSemi, Ui.TEXT_S, nn ? 0xCC19E6FF : Ui.WHITE_75); nowHead.setText(nn ? "// RIGHT NOW" : "RIGHT NOW"); nowHead.setLetterSpacing(.12f); nowHead.setPadding(px(1.3f), px(2f), 0, px(.6f));
             tabsRow.addView(nowHead);
             nowGame = nowRow(); topItems.add(nowGame); topActs.add("now:game"); topLabels.add("");
             nowCw = nowRow(); topItems.add(nowCw); topActs.add("now:cw"); topLabels.add("");
@@ -1018,7 +1033,7 @@ final class NativeHome extends FrameLayout {
         tick();
     }
     private void divider(LinearLayout to) {
-        View div = new View(getContext()); div.setBackgroundColor(Ui.WHITE_12);
+        View div = new View(getContext()); div.setBackgroundColor(GlassPanel.neon() ? 0x4019E6FF : Ui.WHITE_12);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, Math.max(1, px(.08f))); dl.setMargins(px(1.1f), px(1f), px(1.1f), px(.8f));
         to.addView(div, dl);
     }
@@ -1138,13 +1153,14 @@ final class NativeHome extends FrameLayout {
 
     /** a tab's mark in the menu: a rounded square of its colour with a letter */
     private final class Mark extends android.graphics.drawable.Drawable {
-        private final int col; private final String s;
+        private final int col, tcol; private final String s;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Mark(int col, String s) { this.col = col; this.s = s; p.setTypeface(fSemi); p.setTextAlign(Paint.Align.CENTER); }
+        Mark(int col, String s) { this(col, s, Color.WHITE); }
+        Mark(int col, String s, int textCol) { this.col = col; this.s = s; tcol = textCol; p.setTypeface(fSemi); p.setTextAlign(Paint.Align.CENTER); }
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
             p.setColor(col); GlassPanel.rr(c, new android.graphics.RectF(b), b.width() * .28f, b.width() * .28f, p);
-            p.setColor(Color.WHITE); p.setTextSize(b.height() * (s.length() > 1 ? .4f : .5f));
+            p.setColor(tcol); p.setTextSize(b.height() * (s.length() > 1 ? .4f : .5f));
             c.drawText(s, b.exactCenterX(), b.exactCenterY() + p.getTextSize() * .36f, p);
         }
         @Override public void setAlpha(int a) { }
@@ -1256,7 +1272,7 @@ final class NativeHome extends FrameLayout {
             try { lk = new JSONObject().put("k", "pack").put("p", S.optString("iconPack")); } catch (Exception ignored) { }
         }
         final JSONObject look = lk;
-        final String key = "tile:" + a.id + ":" + (look == null ? "" : look.toString()) + ":" + a.banner;
+        final String key = "tile:" + a.id + ":" + (look == null ? "" : look.toString()) + ":" + a.banner + (GlassPanel.neon() ? ":n" : "");      // (Neon Grid's tiles are baked without the white rim)
         if (key.equals(t.artKey)) return;
         final int w = Math.round(TW * R * 1.12f), h = Math.round(TH * R * 1.12f);
         imgs.make(key, new HomeImages.Maker() { @Override public Bitmap make() {
@@ -1520,8 +1536,17 @@ final class NativeHome extends FrameLayout {
             boolean sel = top && i == topSel, active = i < TAB_IDS.length && TAB_IDS[i].equals(tab);
             boolean btn = rowStart >= 0 && i >= rowStart && t.getText().length() == 0, now = topActs.get(i).startsWith("now:");
             int fillC = sel ? GlassPanel.selFill() : active ? Ui.WHITE_20 : btn || now ? Ui.WHITE_7 : Color.TRANSPARENT;
+            if (GlassPanel.neon()) {      // (Neon Grid: cut boxes — magenta-outlined where you are, cyan for the tab you're in)
+                t.setBackground(sel ? new NeonHome.RowBox(0x40FF2E97, GlassPanel.NEON_MAGENTA) : active ? new NeonHome.RowBox(0x4019E6FF, 0) : btn || now ? new NeonHome.RowBox(0, 0x4019E6FF) : null);
+                int tc = sel ? Color.WHITE : active ? GlassPanel.NEON_CYAN : Color.WHITE;
+                t.setTextColor(tc);
+                t.setTypeface(sel || active ? fSemi : fMed);
+                if (t.getTag() instanceof HomeIcons) ((HomeIcons) t.getTag()).setColor(tc);
+                continue;
+            }
             if (GlassPanel.airLike()) t.setBackground(new GlassPanel.Cut(fillC));       // (On Air: bars with a cut end)
-            else ((GradientDrawable) t.getBackground()).setColor(fillC);
+            else if (t.getBackground() instanceof GradientDrawable) ((GradientDrawable) t.getBackground()).setColor(fillC);
+            else { GradientDrawable bg = GlassPanel.gd(); bg.setCornerRadius(1.2f * R); bg.setColor(fillC); t.setBackground(bg); }
             t.setTextColor(sel ? GlassPanel.selText() : Color.WHITE);
             t.setTypeface(sel || active ? fSemi : fMed);
             if (t.getTag() instanceof HomeIcons) ((HomeIcons) t.getTag()).setColor(sel ? GlassPanel.selText() : Color.WHITE);
@@ -2405,6 +2430,14 @@ final class NativeHome extends FrameLayout {
             fyUrl = text(fReg, Ui.TEXT_XS, Ui.WHITE_60);
             fyState = text(fMed, Ui.TEXT_S, 0xFFB9A8FF);
             TextView back = text(fReg, Ui.TEXT_XS, Ui.WHITE_50); back.setText("Back · close");
+            if (GlassPanel.neon()) {      // (Neon Grid: a violet panel with a cyan hairline, the title in the display face, readouts in mono)
+                fySetup.setBackgroundColor(0xF207050F);
+                cb.setColor(0xF2120A26); cb.setStroke(Math.max(1, px(.1f)), 0xB319E6FF);
+                t.setTypeface(fDisp); t.setAllCaps(true); t.setLetterSpacing(.06f);
+                fyUrl.setTypeface(fMono); fyUrl.setTextColor(0x9919E6FF);
+                fyState.setTypeface(fMono); fyState.setTextColor(GlassPanel.NEON_CYAN);
+                back.setTypeface(fMono); back.setTextColor(0xCC19E6FF); back.setText(NeonHome.keys("Back · close"));
+            }
             col.addView(t);
             LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); gl.topMargin = px(1.4f);
             col.addView(s1, gl);
@@ -2448,7 +2481,7 @@ final class NativeHome extends FrameLayout {
             boolean ok = st.optBoolean("connected");
             String s = st.optString("state");
             fyState.setText(ok ? "✓  Connected" + (st.optInt("doorbells") > 0 ? " · " + st.optString("name") : "") + (s.isEmpty() ? "" : " · " + s) : s.isEmpty() ? "Waiting for your phone…" : s + "…");
-            fyState.setTextColor(ok ? 0xFF3CCF7A : 0xFFB9A8FF);
+            fyState.setTextColor(suCol(ok));
             if (ok) page("typeof refreshSettings === 'function' && refreshSettings()");
             return;
         }
@@ -2469,7 +2502,7 @@ final class NativeHome extends FrameLayout {
             fyState.setText(ok ? "✓  Connected" + (st.optString("user").isEmpty() ? "" : " as " + st.optString("user"))
                     : !code.isEmpty() ? "Scan the code with your phone's camera, or go to " + act.trakt.verifyUrl.replace("https://", "") + " and enter   " + spaced(code)
                     : act.trakt.setupState.isEmpty() ? "Waiting for your phone…" : act.trakt.setupState + "…");
-            fyState.setTextColor(ok ? 0xFF3CCF7A : 0xFFB9A8FF);
+            fyState.setTextColor(suCol(ok));
             if (ok) page("typeof refreshSettings === 'function' && refreshSettings()");
             return;
         }
@@ -2481,7 +2514,7 @@ final class NativeHome extends FrameLayout {
             fyState.setText(ok ? "✓  Connected" + (st.optString("email").isEmpty() ? "" : " · " + st.optString("email"))
                     : !act.drive.userCode.isEmpty() ? "On your phone, go to " + act.drive.verifyUrl.replace("https://", "") + " and enter  " + act.drive.userCode
                     : s.isEmpty() ? "Waiting for your phone…" : s + "…");
-            fyState.setTextColor(ok ? 0xFF3CCF7A : 0xFFB9A8FF);
+            fyState.setTextColor(suCol(ok));
             if (ok) page("typeof refreshSettings === 'function' && refreshSettings()");
             return;
         }
@@ -2489,15 +2522,17 @@ final class NativeHome extends FrameLayout {
         if (setupKind.equals("players")) {
             int n = act.fantasy.mine().length();
             fyState.setText(n == 0 ? "Waiting for your phone…" : "✓  " + n + (n == 1 ? " player" : " players") + " · alerts are on");
-            fyState.setTextColor(n > 0 ? 0xFF3CCF7A : 0xFFB9A8FF);
+            fyState.setTextColor(suCol(n > 0));
             return;
         }
         JSONObject st = act.fantasy.status();
         String s = act.fantasy.setupState;
         fyState.setText(st.optBoolean("connected") ? "✓  Connected · " + st.optString("teams") : s.isEmpty() ? "Waiting for your phone…" : s + "…");
-        fyState.setTextColor(st.optBoolean("connected") ? 0xFF3CCF7A : 0xFFB9A8FF);
+        fyState.setTextColor(suCol(st.optBoolean("connected")));
         if (st.optBoolean("connected")) page("typeof refreshSettings === 'function' && refreshSettings()");
     }
+    /** the setup card's status colour: green once connected, else lilac (Neon Grid: magenta once connected, else cyan) */
+    private static int suCol(boolean ok) { return GlassPanel.neon() ? (ok ? GlassPanel.NEON_MAGENTA : GlassPanel.NEON_CYAN) : ok ? 0xFF3CCF7A : 0xFFB9A8FF; }
     private boolean fySetupOpen() { return fySetup != null && fySetup.getVisibility() == VISIBLE; }
     private void fySetupClose() { fySetup.animate().alpha(0f).setDuration(Ui.FAST).withEndAction(new Runnable() { @Override public void run() { fySetup.setVisibility(GONE); } }).start(); }
     static Bitmap qrBitmapOf(String text) { return qrBitmap(text); }
@@ -2980,6 +3015,7 @@ final class NativeHome extends FrameLayout {
         TextView name = text(fSemi, 3f, Color.WHITE); name.setText(title); name.setGravity(Gravity.CENTER);
         box.addView(name, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         TextView st = text(fMed, Ui.TEXT_L, Ui.WHITE_75); st.setText(sub);
+        launchNeon(name, st);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl.topMargin = px(.8f);
         box.addView(st, sl);
         launchOv.addView(box, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -3293,7 +3329,11 @@ final class NativeHome extends FrameLayout {
         big.setScaleType(ImageView.ScaleType.CENTER_CROP);
         if (t != null && t.art.getDrawable() != null) big.setImageDrawable(t.art.getDrawable().getConstantState() != null ? t.art.getDrawable().getConstantState().newDrawable() : t.art.getDrawable());
         final float rad = 1.6f * R;
-        big.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); } });
+        final boolean nn = GlassPanel.neon();
+        big.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) {
+            if (nn) { neonOutline(v, o); return; }      // (Neon Grid: the tile cut, not rounded)
+            o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); } });
+        if (nn) big.setForeground(new NeonHome.Hairline(0xB319E6FF));
         big.setClipToOutline(true);
         big.setElevation(3 * R);
         box.addView(big, new LinearLayout.LayoutParams(px(31), px(31 * 9 / 16f)));
@@ -3301,6 +3341,7 @@ final class NativeHome extends FrameLayout {
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); nl.topMargin = px(2.4f);
         box.addView(name, nl);
         TextView sub = text(fMed, Ui.TEXT_L, Ui.WHITE_60); sub.setText("Opening…");
+        launchNeon(name, sub);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl.topMargin = px(.6f);
         box.addView(sub, sl);
         launchOv.addView(box, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -3314,6 +3355,14 @@ final class NativeHome extends FrameLayout {
             if (!ok) { hideLaunch(); toast("Couldn't open " + a.label); }
         } }, 140);
         main.postDelayed(new Runnable() { @Override public void run() { hideLaunch(); } }, 6000);
+    }
+    /** Neon Grid: the opening screen's name in the display face, what's happening in mono cyan */
+    private void launchNeon(TextView name, TextView sub) {
+        launchOv.setBackgroundColor(GlassPanel.neon() ? 0xE607050F : Ui.BLACK_90);
+        if (!GlassPanel.neon()) return;
+        name.setTypeface(fDisp); name.setAllCaps(true); name.setLetterSpacing(.08f); name.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97);
+        sub.setTypeface(fMono); sub.setTextColor(0xCC19E6FF);
+        if (sub.getText().toString().equals("Opening…")) sub.setText("> opening…");
     }
     void hideLaunch() {
         if (launchOv == null || launchOv.getVisibility() != VISIBLE) return;
@@ -3379,16 +3428,25 @@ final class NativeHome extends FrameLayout {
 
     private final List<FrameLayout> tsCards = new ArrayList<>();
     private void buildTshelf() {
-        tsHead.setText(tsHeadText);
+        final boolean nn = GlassPanel.neon();
+        if (nn) {      // (Neon Grid: the heading in capitals with its folder, " // " between its parts)
+            int cut = tsHeadText.indexOf("   ·   ");
+            String first = cut > 0 ? tsHeadText.substring(0, cut) : tsHeadText, rest = cut > 0 ? tsHeadText.substring(cut + 7) : "";
+            android.text.SpannableStringBuilder hb = new android.text.SpannableStringBuilder(NeonHome.heading(first, "~/home", fMono));
+            if (!rest.isEmpty()) hb.append("   //   ").append(rest.toUpperCase(Locale.US));
+            tsHead.setText(hb); tsHead.setTextColor(Color.WHITE);
+        } else tsHead.setText(tsHeadText);
         tsStrip.removeAllViews(); tsCards.clear();
         float x = 3;
         for (int i = 0; i < tsItems.length(); i++) {
             final JSONObject m = tsItems.optJSONObject(i);
             final FrameLayout card = new FrameLayout(getContext());
             final float rad = 1.2f * R;
-            card.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); } });
+            card.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) {
+                if (nn) { neonOutline(v, o); return; }      // (Neon Grid: cut to the card's shape)
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); } });
             card.setClipToOutline(true);
-            card.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF34343C, 0xFF1C1C22 }));
+            card.setBackground(nn ? new GlassPanel.Chamfer(0xFF221640, 0, 0) : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF34343C, 0xFF1C1C22 }));
             card.setElevation(.8f * R);
             final ImageView iv = new ImageView(getContext());
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -3407,11 +3465,11 @@ final class NativeHome extends FrameLayout {
                 // how far in, and which episode
                 View track = new View(getContext()); track.setBackgroundColor(Ui.BLACK_55);
                 card.addView(track, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, px(.4f), Gravity.BOTTOM));
-                View fill = new View(getContext()); fill.setBackgroundColor(0xFFFF453A);
+                View fill = new View(getContext()); fill.setBackgroundColor(nn ? GlassPanel.NEON_MAGENTA : 0xFFFF453A);
                 card.addView(fill, new FrameLayout.LayoutParams(Math.round(px(22) * (float) m.optDouble("cwPct", 0)), px(.4f), Gravity.BOTTOM));
                 String lab = m.optString("cwLabel");
                 if (!lab.isEmpty()) {
-                    TextView ep = text(fSemi, Ui.TEXT_XS, Color.WHITE); ep.setText(lab); ep.setSingleLine(true); ep.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    TextView ep = text(nn ? fMono : fSemi, Ui.TEXT_XS, Color.WHITE); ep.setText(lab); ep.setSingleLine(true); ep.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     GradientDrawable eb = GlassPanel.gd(); eb.setCornerRadius(.4f * R); eb.setColor(Ui.BLACK_85); ep.setBackground(eb);
                     ep.setPadding(px(.5f), px(.2f), px(.5f), px(.2f));
                     FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
@@ -3422,6 +3480,7 @@ final class NativeHome extends FrameLayout {
             if (m != null && m.optBoolean("mine")) {
                 TextView mk = text(fSemi, Ui.TEXT_XS, 0xFF111111); mk.setText("✓"); mk.setGravity(Gravity.CENTER);
                 GradientDrawable mb = GlassPanel.gd(); mb.setShape(GradientDrawable.OVAL); mb.setColor(Ui.WHITE_95); mk.setBackground(mb);
+                if (nn) { mk.setBackground(new GlassPanel.Chamfer(GlassPanel.NEON_MAGENTA, 0, 0)); mk.setTextColor(Color.WHITE); }      // (Neon Grid: a magenta cut tag)
                 FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(px(1.8f), px(1.8f), Gravity.TOP | Gravity.RIGHT); ml.topMargin = px(.7f); ml.rightMargin = px(.7f);
                 card.addView(mk, ml);
             }
@@ -3459,7 +3518,10 @@ final class NativeHome extends FrameLayout {
             FrameLayout c = tsCards.get(i);
             boolean f = mode.equals("tshelf") && i == tsSel;
             c.animate().scaleX(f ? 1.08f : 1f).scaleY(f ? 1.08f : 1f).translationZ(f ? 1.6f * R : 0).setDuration(animate ? Ui.BASE : 0).setInterpolator(TileView.EASE).start();
-            c.setForeground(f ? ring() : null);
+            if (GlassPanel.neon()) {      // (Neon Grid: locked on where you are, a cyan hairline on the rest)
+                if (f && !(c.getForeground() instanceof GlassPanel.LockOn)) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); c.setForeground(lo); lo.start(); }
+                else if (!f && !(c.getForeground() instanceof NeonHome.Hairline)) c.setForeground(new NeonHome.Hairline(0x4019E6FF));
+            } else c.setForeground(f ? ring() : null);
             c.setZ(f ? 3 : 0);
         }
         if (mode.equals("tshelf") && tsSel < tsCards.size()) {
@@ -3469,6 +3531,15 @@ final class NativeHome extends FrameLayout {
             else if (left + 22 + 6 > sx + visible) sx = left + 22 + 6 - visible;
             tsStrip.animate().translationX(-px(sx)).setDuration(animate ? Ui.SLIDE : 0).setInterpolator(TileView.EASE).start();
         }
+    }
+    /** Neon Grid: a view's outline cut to its shape (two corners), so it clips that way (outlines clip to a path from
+        Android 13; before that, a square) */
+    private void neonOutline(View v, Outline o) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            android.graphics.Path cp = new android.graphics.Path();
+            GlassPanel.Chamfer.shape(cp, 0, 0, v.getWidth(), v.getHeight(), Math.min(v.getHeight() * .3f, .8f * R));
+            o.setPath(cp);
+        } else o.setRect(0, 0, v.getWidth(), v.getHeight());
     }
     private android.graphics.drawable.Drawable ring() {
         GradientDrawable g = GlassPanel.gd();
@@ -3840,6 +3911,10 @@ final class NativeHome extends FrameLayout {
         gNext = text(fSemi, 1.75f, Color.WHITE);
         gNext.setSingleLine(true); gNext.setEllipsize(android.text.TextUtils.TruncateAt.END); gNext.setMaxWidth(px(60));
         for (TextView t : new TextView[] { gTime, gDate, gNext }) t.setShadowLayer(1.2f * R, 0, .12f * R, Ui.BLACK_55);
+        if (GlassPanel.neon()) {      // (Neon Grid: the readouts in mono, the time with a cyan glow)
+            gTime.setTypeface(fMono); gTime.setLetterSpacing(0); gTime.setShadowLayer(1.6f * R, 0, 0, 0x8019E6FF);
+            gDate.setTypeface(fMono); gDate.setTextColor(0xCC19E6FF); gNext.setTypeface(fMono);
+        }
         gallery.addView(gTime);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); dl.topMargin = px(.2f);
         gallery.addView(gDate, dl);
@@ -3855,6 +3930,7 @@ final class NativeHome extends FrameLayout {
         galleryCap.setGravity(Gravity.RIGHT);
         gCapT = text(fSemi, Ui.TEXT_XL, Color.WHITE); gCapB = text(fReg, Ui.TEXT_M, Ui.WHITE_95);
         for (TextView t : new TextView[] { gCapT, gCapB }) { t.setShadowLayer(R, 0, .1f * R, Ui.BLACK_55); t.setGravity(Gravity.RIGHT); t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); t.setMaxWidth(px(44)); }
+        if (GlassPanel.neon()) { gCapT.setTypeface(fDisp); gCapB.setTypeface(fMono); gCapB.setTextColor(0xCC19E6FF); }
         galleryCap.addView(gCapT);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); bl.topMargin = px(.3f);
         galleryCap.addView(gCapB, bl);
@@ -3894,6 +3970,7 @@ final class NativeHome extends FrameLayout {
                 }
             }
         } catch (Throwable ignored) { }
+        if (line != null && GlassPanel.neon()) line = line.replace("  ·  ", "  //  ");
         nextLine = line;
         if (bcNext != null) { bcNext.setText(line == null ? "" : line); bcNext.setVisibility(line == null ? GONE : VISIBLE); }
         if (gNext == null) return;
@@ -3956,13 +4033,13 @@ final class NativeHome extends FrameLayout {
         if (gTime != null) {
             gTime.setText(t); gTime.setVisibility(mode12.equals("off") ? GONE : VISIBLE);
             String dd = new SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(d);
-            gDate.setText(wxLine.isEmpty() ? dd : dd + "  ·  " + wxLine);
+            gDate.setText(wxLine.isEmpty() ? dd : dd + (GlassPanel.neon() ? "  //  " : "  ·  ") + wxLine);
             galleryNext();
         }
         if (bcTime != null) {
             bcTime.setText(t);
             String dd = new SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(d);
-            bcDate.setText(wxLine.isEmpty() ? dd : dd + "  ·  " + wxLine);
+            bcDate.setText(wxLine.isEmpty() ? dd : dd + (GlassPanel.neon() ? "  //  " : "  ·  ") + wxLine);
             if (saver || gTime == null) galleryNext();           // (the screensaver's line: your game, a new episode…)
         }
         // screensaver
@@ -3985,6 +4062,7 @@ final class NativeHome extends FrameLayout {
         LinearLayout k = new LinearLayout(getContext());
         k.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(2f * R); g.setColor(0x8C14161E); g.setStroke(Math.max(1, px(.07f)), Ui.WHITE_12);
+        if (GlassPanel.neon()) { g.setColor(0xEE120A26); g.setStroke(Math.max(1, px(.08f)), 0xB319E6FF); }      // (Neon Grid: a violet panel with a cyan hairline, cut)
         k.setBackground(g);
         k.setPadding(px(2f), px(1.6f), px(2f), px(1.7f));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(wRem > 0 ? px(wRem) : LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT);
@@ -4007,6 +4085,8 @@ final class NativeHome extends FrameLayout {
         wClock.setMinimumWidth(px(20));
         wTime = wText(wClock, fSemi, 5.6f, Color.WHITE, 0); wTime.setLetterSpacing(-.03f); wTime.setFontFeatureSettings("tnum");
         wDate = wText(wClock, fMed, 1.45f, Ui.WHITE_95, .5f);
+        final boolean nn = GlassPanel.neon();
+        if (nn) { wTime.setTypeface(fMono); wTime.setLetterSpacing(0); wTime.setShadowLayer(1.2f * R, 0, 0, 0x8019E6FF); wDate.setTypeface(fMono); wDate.setTextColor(0xCC19E6FF); }      // (Neon Grid: the readout in the terminal's face, a cyan glow)
         // the weather: now, today's high and low, and the next five hours
         wWx = card(27);
         LinearLayout top = new LinearLayout(getContext()); top.setGravity(Gravity.CENTER_VERTICAL);
@@ -4015,7 +4095,7 @@ final class NativeHome extends FrameLayout {
         View gap = new View(getContext()); top.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
         LinearLayout rc = new LinearLayout(getContext()); rc.setOrientation(LinearLayout.VERTICAL); rc.setGravity(Gravity.RIGHT);
         wCond = text(fMed, Ui.TEXT_L, Ui.WHITE_95); wCond.setGravity(Gravity.RIGHT); rc.addView(wCond);
-        wHiLo = text(fMed, Ui.TEXT_M, Ui.WHITE_85); wHiLo.setGravity(Gravity.RIGHT); rc.addView(wHiLo);
+        wHiLo = text(nn ? fMono : fMed, Ui.TEXT_M, Ui.WHITE_85); wHiLo.setGravity(Gravity.RIGHT); rc.addView(wHiLo);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); rl.leftMargin = px(1.6f);
         top.addView(rc, rl);
         wHours = new LinearLayout(getContext());
@@ -4024,10 +4104,10 @@ final class NativeHome extends FrameLayout {
         wWx.setVisibility(GONE);
         // what's on next: your team's game, a new episode of a show you watch
         wNext = card(27);
-        wLabA = wText(wNext, fSemi, 1f, 0xFFFFC23D, 0); wLabA.setLetterSpacing(.1f);
+        wLabA = wText(wNext, nn ? fMono : fSemi, 1f, nn ? GlassPanel.NEON_CYAN : 0xFFFFC23D, 0); wLabA.setLetterSpacing(.1f);
         wNextA = wText(wNext, fSemi, 1.6f, Color.WHITE, .5f);
         wNextA2 = wText(wNext, fMed, 1.2f, Ui.WHITE_85, .3f);
-        wLabB = wText(wNext, fSemi, 1f, 0xFF9FD3FF, 1.2f); wLabB.setLetterSpacing(.1f);
+        wLabB = wText(wNext, nn ? fMono : fSemi, 1f, nn ? GlassPanel.NEON_CYAN : 0xFF9FD3FF, 1.2f); wLabB.setLetterSpacing(.1f);
         wNextB = wText(wNext, fSemi, 1.45f, Color.WHITE, .5f);
         wNextB2 = wText(wNext, fMed, 1.2f, Ui.WHITE_85, .3f);
         for (TextView t : new TextView[] { wNextA, wNextA2, wNextB, wNextB2 }) { t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); t.setMaxWidth(px(portrait ? SW - 10 : 23)); }
@@ -4054,7 +4134,7 @@ final class NativeHome extends FrameLayout {
         try { List<JSONObject> up = Upcoming.cached(); if (!up.isEmpty()) ep = up.get(0); } catch (Throwable ignored) { }
         boolean a = g != null, b = ep != null;
         wLabA.setVisibility(a ? VISIBLE : GONE); wNextA.setVisibility(a ? VISIBLE : GONE); wNextA2.setVisibility(a ? VISIBLE : GONE);
-        if (a) { wLabA.setText(g[0]); wLabA.setTextColor(g[0].startsWith("LIVE") ? 0xFFFF7A59 : 0xFFFFC23D); wNextA.setText(g[1]); wNextA2.setText(g[2]); }
+        if (a) { wLabA.setText(g[0]); wLabA.setTextColor(GlassPanel.neon() ? (g[0].startsWith("LIVE") ? GlassPanel.NEON_MAGENTA : GlassPanel.NEON_CYAN) : g[0].startsWith("LIVE") ? 0xFFFF7A59 : 0xFFFFC23D); wNextA.setText(g[1]); wNextA2.setText(g[2]); }
         wLabB.setVisibility(b ? VISIBLE : GONE); wNextB.setVisibility(b ? VISIBLE : GONE); wNextB2.setVisibility(b ? VISIBLE : GONE);
         LinearLayout.LayoutParams lb = (LinearLayout.LayoutParams) wLabB.getLayoutParams(); lb.topMargin = a ? px(1.2f) : 0; wLabB.setLayoutParams(lb);
         if (b) {
@@ -4101,7 +4181,7 @@ final class NativeHome extends FrameLayout {
         tick();
         wCond.setText(wxLabel(cur.optInt("weather_code"), cur.optInt("is_day", 1) == 1));
         JSONArray hi = daily == null ? null : daily.optJSONArray("temperature_2m_max"), lo = daily == null ? null : daily.optJSONArray("temperature_2m_min");
-        wHiLo.setText(hi != null && lo != null ? "H " + Math.round(hi.optDouble(0)) + "°  ·  L " + Math.round(lo.optDouble(0)) + "°" : "");
+        wHiLo.setText(hi != null && lo != null ? "H " + Math.round(hi.optDouble(0)) + "°" + (GlassPanel.neon() ? "  //  " : "  ·  ") + "L " + Math.round(lo.optDouble(0)) + "°" : "");
         wHours.removeAllViews();
         JSONArray ht = hourly == null ? null : hourly.optJSONArray("time"), hv = hourly == null ? null : hourly.optJSONArray("temperature_2m");
         String now = cur.optString("time");          // (local time, "2026-10-30T21:15")
@@ -4113,7 +4193,7 @@ final class NativeHome extends FrameLayout {
                 try { h24 = Integer.parseInt(hh.substring(11, 13)); } catch (Exception ignored) { }
                 String lab = "24".equals(S.optString("clock")) ? String.format(Locale.US, "%02d:00", h24) : (h24 % 12 == 0 ? 12 : h24 % 12) + (h24 < 12 ? " AM" : " PM");
                 LinearLayout col = new LinearLayout(getContext()); col.setOrientation(LinearLayout.VERTICAL); col.setGravity(Gravity.CENTER_HORIZONTAL);
-                TextView a = text(fMed, Ui.TEXT_S, Ui.WHITE_85); a.setText(lab); col.addView(a);
+                TextView a = text(GlassPanel.neon() ? fMono : fMed, Ui.TEXT_S, GlassPanel.neon() ? 0xCC19E6FF : Ui.WHITE_85); a.setText(lab); col.addView(a);
                 TextView b = text(fSemi, Ui.TEXT_L, Color.WHITE); b.setText(Math.round(hv.optDouble(i)) + "°");
                 LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); bl.topMargin = px(.35f);
                 col.addView(b, bl);
@@ -4532,13 +4612,15 @@ final class NativeHome extends FrameLayout {
     /** the soft light inside the dock that follows the focused app */
     static final class Glow extends android.graphics.drawable.Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int made;
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
             c.save();
             c.translate(b.exactCenterX(), b.exactCenterY());
             c.scale(b.width() / 2f, b.height() / 2f);
-            // (the same unit-circle light every time: made once, not on every frame the dock moves)
-            if (p.getShader() == null) p.setShader(new RadialGradient(0, 0, 1, new int[] { Ui.WHITE_25, 0x00FFFFFF }, new float[] { 0, .7f }, Shader.TileMode.CLAMP));
+            // (the same unit-circle light every time: made once, not on every frame the dock moves; Neon Grid's is magenta)
+            int col = GlassPanel.neon() ? 0x40FF2E97 : Ui.WHITE_25;
+            if (p.getShader() == null || made != col) { made = col; p.setShader(new RadialGradient(0, 0, 1, new int[] { col, col & 0x00FFFFFF }, new float[] { 0, .7f }, Shader.TileMode.CLAMP)); }
             c.drawCircle(0, 0, 1, p);
             c.restore();
         }

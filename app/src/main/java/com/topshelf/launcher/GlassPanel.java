@@ -407,7 +407,9 @@ final class GlassPanel extends FrameLayout {
     private static final android.graphics.Path rrPath = new android.graphics.Path();
     static void rr(Canvas c, RectF r, float rx, float ry, Paint p) { rr(c, r.left, r.top, r.right, r.bottom, rx, ry, p); }
     static void rr(Canvas c, float l, float t, float r, float b, float rx, float ry, Paint p) {
-        if (!neon() || rx <= 0 || (r - l) <= 0 || (b - t) <= 0) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }
+        if (!neon() || (r - l) <= 0 || (b - t) <= 0) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }
+        // (square boxes too — On Air's corner of 0 reached Neon Grid as plain squares — but not thin bars and lines)
+        if (rx <= 0 && Math.min(r - l, b - t) < 2.2f * rem) { c.drawRect(l, t, r, b, p); return; }
         float o = p.getStyle() == Paint.Style.STROKE ? p.getStrokeWidth() / 2 : 0;
         float hh = b - t, k = Math.min(hh * .3f, .8f * rem);
         if (rx * 2 >= Math.min(r - l, hh) * .98f && Math.abs((r - l) - hh) < 1.5f) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }      // (a round dot stays round)

@@ -77,7 +77,7 @@ final class AppsPage extends FrameLayout {
         setClipChildren(false);
         // the dark ground and what's on it, apart, so they can come in one after the other (show / hide)
         ground = new View(getContext());
-        ground.setBackgroundColor(0xF5090A0D);
+        ground.setBackgroundColor(GlassPanel.neon() ? 0xF507050F : 0xF5090A0D);      // (Neon Grid: violet-black)
         addView(ground, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         fore = new FrameLayout(getContext());
         fore.setClipChildren(false);
@@ -94,7 +94,7 @@ final class AppsPage extends FrameLayout {
         body.addView(recLabel, h.at(MX, .2f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         allLabel = label("EVERY APP");
         body.addView(allLabel, h.at(MX, .2f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        hint = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_60);
+        hint = h.text(GlassPanel.neon() ? h.fMono : h.fMed, Ui.TEXT_S, GlassPanel.neon() ? 0xCC19E6FF : Ui.WHITE_60);
         hint.setGravity(Gravity.END);
         body.addView(hint, h.at(h.SW - MX - 60, .2f, h.px(60), LayoutParams.WRAP_CONTENT));
         mark = new View(getContext());
@@ -108,7 +108,7 @@ final class AppsPage extends FrameLayout {
         tag.setText("ALL APPS");
         tag.setLetterSpacing(.08f);
         left.addView(tag, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        count = h.text(h.fSemi, Ui.TEXT_L, Ui.WHITE_75);
+        count = h.text(GlassPanel.neon() ? h.fMono : h.fSemi, Ui.TEXT_L, Ui.WHITE_75);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.leftMargin = h.px(1.4f);
         left.addView(count, cl);
         if (GlassPanel.neon()) {      // (Neon Grid: the terminal line beside the count, and the scan bar over the page)
@@ -123,7 +123,7 @@ final class AppsPage extends FrameLayout {
         LinearLayout right = new LinearLayout(getContext());
         right.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) {
-            TextView c = h.text(heavy, Ui.TEXT_M, Color.WHITE);
+            TextView c = h.text(GlassPanel.neon() ? h.fMono : heavy, Ui.TEXT_M, Color.WHITE);
             c.setText(SORT_NAMES[i].toUpperCase(Locale.US));
             c.setLetterSpacing(.06f);
             c.setPadding(h.px(1.3f), h.px(.6f), h.px(1.3f), h.px(.6f));
@@ -138,7 +138,7 @@ final class AppsPage extends FrameLayout {
     }
 
     private TextView label(String s) {
-        TextView t = h.text(heavy, Ui.TEXT_S, Ui.WHITE_75);
+        TextView t = h.text(GlassPanel.neon() ? h.fSemi : heavy, Ui.TEXT_S, Ui.WHITE_75);
         t.setText(s); t.setLetterSpacing(.14f);
         if (GlassPanel.neon()) {      // (Neon Grid: "— EVERY APP  ~/apps/every-app", a magenta dash, the folder in mono cyan)
             t.setText(NeonHome.heading(s, "~/apps", h.fMono)); t.setTextColor(Color.WHITE);
@@ -239,7 +239,9 @@ final class AppsPage extends FrameLayout {
         recLabel.setVisibility(recent.isEmpty() ? GONE : VISIBLE);
         allLabel.setY(h.px(gridTop() - 2.2f));
         hint.setY(h.px(gridTop() - 2.2f));
-        hint.setText(moving ? "◀ ▶ ▲ ▼ move it   ·   OK puts it here   ·   Back puts it back" : "Hold OK: Move · Change icon · Hide · App info");
+        String ht = moving ? "◀ ▶ ▲ ▼ move it   ·   OK puts it here   ·   Back puts it back" : "Hold OK: Move · Change icon · Hide · App info";
+        if (GlassPanel.neon()) ht = moving ? NeonHome.keys(ht) : "[HOLD OK] move // change icon // hide // app info";      // (Neon Grid: keys in brackets)
+        hint.setText(ht);
         for (int i = 0; i < recent.size(); i++) place(rTiles.get(recent.get(i).id), rx(i), RY, animate);
         for (int i = 0; i < grid.size(); i++) place(gTiles.get(grid.get(i).id), gx(i), gy(i), animate);
         styleHead();
@@ -252,7 +254,7 @@ final class AppsPage extends FrameLayout {
     }
 
     private void styleHead() {
-        boolean air = GlassPanel.airLike();
+        boolean air = GlassPanel.airLike() && !GlassPanel.neon();      // (room for On Air's slanted end; Neon Grid's cut plates are even)
         tag.setBackground(GlassPanel.buttonBg(true, .5f * R, Color.WHITE));
         tag.setTextColor(GlassPanel.buttonText(true));
         tag.setPadding(h.px(1.2f), h.px(.5f), h.px(1.2f + (air ? 1.4f : 0)), h.px(.5f));

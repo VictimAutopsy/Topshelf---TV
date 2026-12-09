@@ -116,7 +116,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         LayoutParams pl = new LayoutParams(pw, ph);
         pl.leftMargin = h.W - pw - inset; pl.topMargin = inset;
         addView(panel, pl);
-        if (full) { View solid = new View(c); solid.setBackgroundColor(phn ? 0xFF0A0E13 : 0xFF0B0B0D); panel.addView(solid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); }
+        if (full) { View solid = new View(c); solid.setBackgroundColor(phn ? 0xFF0A0E13 : GlassPanel.neon() ? 0xFF07050F : 0xFF0B0B0D); panel.addView(solid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); }
         if (pane) {
             leftBg = new View(c); if (air) leftBg.setBackgroundColor(0xFF101013);
             panel.addView(leftBg, new LayoutParams(lw, ph));
@@ -185,13 +185,14 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         fl.leftMargin = lw + h.px(4); fl.topMargin = ph - h.px(FOOT_H) + h.px(1.2f);
         panel.addView(foot, fl);
         if (phn) foot.setVisibility(GONE);          // (a phone: the version and the remote's keys aren't needed under a finger)
+        if (GlassPanel.neon() && !phn) foot.setTypeface(h.fMono);      // (Neon Grid: the foot in the terminal's face)
 
         if (pane) {
             // the detail panel (step 2): what the setting you're on does, and its choices
             int dx = lwRail + midW;
             detail = new LinearLayout(c); detail.setOrientation(LinearLayout.VERTICAL);
             detail.setPadding(h.px(5f), h.px(4.4f), h.px(5.5f), h.px(2f));
-            if (air) detail.setBackgroundColor(0xFF101013);        // (the other looks' panels have round corners: no plate to poke out of them)
+            if (air) detail.setBackgroundColor(GlassPanel.neon() ? 0xFF120A26 : 0xFF101013);        // (the other looks' panels have round corners: no plate to poke out of them)
             LayoutParams dtl = new LayoutParams(pw - dx, ph); dtl.leftMargin = dx;
             panel.addView(detail, dtl);
             dDiv = new View(c); dDiv.setBackgroundColor(air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_12);
@@ -199,7 +200,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             panel.addView(dDiv, ddl);
             dTitle = h.text(air ? SportsLook.heavy() : h.fSemi, air ? 2.75f : 2.2f, Color.WHITE);
             if (GlassPanel.neon()) { dTitle.setTypeface(h.fDisp); dTitle.setTextColor(GlassPanel.NEON_CYAN); dTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.1f * R); dTitle.setLetterSpacing(.12f); }      // (Neon Grid: the section's name cyan, in the display face)
-            if (air) { dTitle.setAllCaps(true); dTitle.setLetterSpacing(.03f); }
+            if (air) { dTitle.setAllCaps(true); if (!GlassPanel.neon()) dTitle.setLetterSpacing(.03f); }      // (Neon Grid keeps its own wider spacing)
             dTitle.setMaxLines(2);
             detail.addView(dTitle);
             dAbout = h.text(h.fReg, Ui.TEXT_XL, Ui.WHITE_75); dAbout.setLineSpacing(0, 1.4f);
@@ -387,7 +388,8 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         detailSig = sg;
         dTitle.setText(chLabel);
         dAbout.setText(chAbout); dAbout.setVisibility(chAbout.isEmpty() ? GONE : VISIBLE);
-        dNote.setText("OK to choose  ·  Back to close");
+        if (GlassPanel.neon()) { dNote.setTypeface(h.fMono); dNote.setTextColor(0xCC19E6FF); dNote.setText("[OK] choose    [BACK] close"); }      // (Neon Grid: the keys in brackets, in the terminal's face)
+        else dNote.setText("OK to choose  ·  Back to close");
         dPreview.setVisibility(GONE);
         dOpts.removeAllViews();
         int n = chOpts.length();
@@ -572,7 +574,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         back.setVisibility(b.isEmpty() || phn ? GONE : VISIBLE);
         topList = o.optInt("sec", -1) < 0;
         title.setText(o.optString("title"));
-        foot.setText(o.optString("foot"));
+        foot.setText(GlassPanel.neon() && !phn ? NeonHome.slashes(o.optString("foot")) : o.optString("foot"));
         data = o.optJSONArray("rows") == null ? new JSONArray() : o.optJSONArray("rows");
         StringBuilder s = new StringBuilder(o.optString("title")).append('|');
         for (int i = 0; i < data.length(); i++) { JSONObject r = data.optJSONObject(i); s.append(r.optString("label")).append(r.optBoolean("chev")).append(r.optBoolean("gap")).append('|'); }
@@ -937,6 +939,10 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         input.setPadding(h.px(.8f), h.px(.4f), h.px(.8f), h.px(.4f));
         GradientDrawable bg = GlassPanel.gd(); bg.setCornerRadius(.6f * R); bg.setColor(Color.WHITE); bg.setStroke(Math.max(2, h.px(.13f)), 0xFF0A84FF);
+        if (GlassPanel.neon()) {      // Neon Grid: a dark cut box with a magenta edge, typed in the terminal's face
+            bg.setColor(0xFF120A26); bg.setStroke(Math.max(2, h.px(.13f)), GlassPanel.NEON_MAGENTA);
+            input.setTypeface(h.fMono); input.setTextColor(Color.WHITE); input.setHintTextColor(0x73FFFFFF);
+        }
         input.setBackground(bg);
         input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int action, KeyEvent ev) {

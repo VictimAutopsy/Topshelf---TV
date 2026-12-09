@@ -48,6 +48,23 @@ final class SportsLook {
         GlassPanel.Chamfer.shape(cut, r.left, r.top, r.right, r.bottom, Math.min(r.height() * .3f, .8f * R));
         c.drawPath(cut, p);
     }
+    /** Neon Grid: the cyan hairline round a box, on the same cut shape rr()/cutRect() give it */
+    static final int HAIR = 0x4D19E6FF;
+    static void hair(Canvas c, Paint p, RectF r, float R) { hair(c, p, r, R, HAIR); }
+    static void hair(Canvas c, Paint p, RectF r, float R, int col) {
+        if (!GlassPanel.neon()) return;
+        int oc = p.getColor(); Paint.Style os = p.getStyle(); float ow = p.getStrokeWidth(); android.graphics.Shader sh = p.getShader();
+        p.setShader(null); p.setStyle(Paint.Style.STROKE); float w = Math.max(1, .08f * R); p.setStrokeWidth(w); p.setColor(col);
+        float o = w / 2;
+        GlassPanel.Chamfer.shape(cut, r.left + o, r.top + o, r.right - o, r.bottom - o, Math.min(r.height() * .3f, .8f * GlassPanel.rem));      // (the same cut GlassPanel.rr gives the box)
+        c.drawPath(cut, p);
+        p.setColor(oc); p.setStyle(os); p.setStrokeWidth(ow); p.setShader(sh);
+    }
+    /** Neon Grid: the cut shape of a box, for clipping what's drawn in it */
+    static android.graphics.Path cutPath(android.graphics.Path out, RectF r, float R) {
+        GlassPanel.Chamfer.shape(out, r.left, r.top, r.right, r.bottom, Math.min(r.height() * .3f, .8f * GlassPanel.rem));
+        return out;
+    }
     /** a team's badge behind its logo: a white disc, or in Neon Grid a white hexagon with a cyan edge */
     static void badge(Canvas c, Paint p, float cx, float cy, float rad, float R) {
         if (!GlassPanel.neon()) { p.setColor(Color.WHITE); c.drawCircle(cx, cy, rad, p); return; }

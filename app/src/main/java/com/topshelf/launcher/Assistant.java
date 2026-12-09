@@ -541,6 +541,22 @@ final class Assistant {
     private static LinearLayout card;
     private static TextView cardTitle, cardBody;
     private static final Runnable HIDE = new Runnable() { @Override public void run() { hideCard(); } };
+    /* the card in the look (set each time: the look can change in Settings) — Neon Grid's is a violet panel with a
+       cyan hairline and a magenta tab down its left, like its toasts, the title in mono cyan */
+    private static void cardLook(NativeHome h) {
+        if (GlassPanel.neon()) {
+            GradientDrawable nb = GlassPanel.gd(); nb.setColor(0xF2120A26); nb.setStroke(Math.max(1, h.px(.08f)), 0xB319E6FF);
+            GradientDrawable edge = new GradientDrawable(); edge.setColor(GlassPanel.NEON_MAGENTA);
+            android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { nb, edge });
+            ld.setLayerWidth(1, h.px(.32f)); ld.setLayerGravity(1, Gravity.LEFT | Gravity.FILL_VERTICAL); ld.setLayerInset(1, 0, h.px(.8f), 0, h.px(.8f));
+            card.setBackground(ld);
+            cardTitle.setTypeface(h.fMono); cardTitle.setTextColor(GlassPanel.NEON_CYAN);
+        } else {
+            GradientDrawable bg = GlassPanel.gd(); bg.setColor(0xF2121217); bg.setCornerRadius(1.6f * h.R); bg.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_12);
+            card.setBackground(bg);
+            cardTitle.setTypeface(h.fSemi); cardTitle.setTextColor(Ui.WHITE_75);
+        }
+    }
     static void card(NativeHome h, String title, String text) {
         if (card == null || card.getParent() != h) {
             if (card != null && card.getParent() != null) ((FrameLayout) card.getParent()).removeView(card);
@@ -560,6 +576,7 @@ final class Assistant {
             h.addView(card, lp);
             card.setVisibility(View.GONE);
         }
+        cardLook(h);
         cardTitle.setText(title);
         cardBody.setText(text);
         card.bringToFront();

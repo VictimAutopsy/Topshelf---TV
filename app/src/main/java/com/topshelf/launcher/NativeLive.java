@@ -269,7 +269,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         label.setShadowLayer(.8f * R, 0, .1f * R, Ui.BLACK_45);
         lab.addView(label);
         addView(lab, h.at(pvLeft ? PV_L + BIG_W + 3f : 5, 2.5f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        if (h.portrait) lab.setVisibility(GONE);
+        if (h.portrait || pvLeft) lab.setVisibility(GONE);      // (Neon Grid: the sketch has no name here; it sat under the top bar's tabs)
         if (GlassPanel.neon()) {      // Neon Grid: the name in the display face, a magenta dot, the terminal line beside it
             label.setTypeface(h.fDisp); label.setText("LIVE TV"); label.setLetterSpacing(.1f); label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.4f * R);
             dd.setColor(GlassPanel.NEON_MAGENTA);
@@ -405,6 +405,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         fs.addView(fsTune.box, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         fsErr = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_75);
         fsErr.setGravity(Gravity.CENTER); fsErr.setBackgroundColor(Ui.BLACK_60); fsErr.setLineSpacing(0, 1.3f); fsErr.setVisibility(GONE);
+        if (GlassPanel.neon()) { fsErr.setTypeface(h.fMono); fsErr.setBackgroundColor(0xCC07050F); }      // (Neon Grid: the terminal's face on the violet-black)
         fs.addView(fsErr, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         cues = h.text(h.fMed, 2.3f, Color.WHITE);
         cues.setGravity(Gravity.CENTER);
@@ -423,6 +424,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         statsBox = new LinearLayout(c);
         statsBox.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable sb = GlassPanel.gd(); sb.setCornerRadius(1.2f * R); sb.setColor(0xC70A0A0E);
+        if (GlassPanel.neon()) { sb.setColor(GlassPanel.NEON_PANEL); sb.setStroke(Math.max(1, h.px(.08f)), 0x8019E6FF); }      // (Neon Grid: a violet panel with a cyan hairline, cut)
         statsBox.setBackground(sb);
         statsBox.setPadding(h.px(1.7f), h.px(1.1f), h.px(1.7f), h.px(1.1f));
         statsBox.setVisibility(GONE);
@@ -1791,7 +1793,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         final String second = (x != null || "xc".equals(ch.cu)) ? CatchUp.url(ch.u, ch.cu, ch.cs, x, ch.sid, start, end, local, false) : null;
         stopPlayback();
         if (full) exitFull();
-        final String label = ch.n + "   ·   " + dayLabel(start) + " " + fmt(start) + " – " + fmt(end);
+        final String label = GlassPanel.neon() ? NeonHome.slashes(ch.n + "   ·   " + dayLabel(start) + " " + fmt(start) + " – " + fmt(end)) : ch.n + "   ·   " + dayLabel(start) + " " + fmt(start) + " – " + fmt(end);
         Diag.ev("live: catch-up " + ch.n + " " + dayLabel(start) + " " + fmt(start) + " (" + ch.cu + ")");
         try {
             final JSONObject item = new JSONObject().put("name", title == null || title.isEmpty() ? ch.n : title).put("type", "catchup").put("id", "").put("desc", desc == null ? "" : desc);
@@ -2345,6 +2347,15 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     /** the focused recording's details, at the top (where a channel's show is described) */
     private void drawRecInfo() {
         if (full) return;
+        drawRecInfo0();
+        if (GlassPanel.neon()) {      // Neon Grid: as the channel's details — keys in brackets, // between, the title in capitals
+            iHint.setText(NeonHome.keys(iHint.getText().toString()));
+            iChan.setText(NeonHome.slashes(iChan.getText().toString()));
+            iWhen.setText(NeonHome.slashes(iWhen.getText().toString()));
+            iTitle.setText(iTitle.getText().toString().toUpperCase(Locale.US));
+        }
+    }
+    private void drawRecInfo0() {
         JSONObject r = recView.focused();
         info.setVisibility(VISIBLE);
         iBar.setVisibility(GONE);
@@ -2367,7 +2378,8 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         }
         String st = r.optString("status");
         long s0 = r.optLong("start"), e0 = r.optLong("end");
-        iChan.setText((st.equals("recording") ? "● RECORDING NOW   " : st.equals("scheduled") ? "COMING UP   " : st.equals("failed") ? "FAILED   " : "RECORDED   ") + r.optString("n"));
+        if (GlassPanel.neon()) iChan.setText((st.equals("recording") ? "[● REC]" : st.equals("scheduled") ? "COMING UP" : st.equals("failed") ? "FAILED" : "RECORDED") + "  //  " + r.optString("n").toUpperCase(Locale.US));
+        else iChan.setText((st.equals("recording") ? "● RECORDING NOW   " : st.equals("scheduled") ? "COMING UP   " : st.equals("failed") ? "FAILED   " : "RECORDED   ") + r.optString("n"));
         String ep = r.optString("ep"); String[] ex = ep.split("\t", -1);
         String epName = (ex.length > 2 && !ex[2].isEmpty() ? ex[2] + "  " : "") + (ex.length > 1 ? ex[1] : "");
         iTitle.setText(r.optString("title"));
@@ -2401,7 +2413,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             tC.setTypeface(h.fSemi); tC.setTextSize(.92f * R); tC.setTextAlign(Paint.Align.CENTER);
             ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(Math.max(2, .14f * R)); ring.setColor(Ui.WHITE_85);
             raise.setColor(0xFF34333D);
-            if (GlassPanel.neon()) { raise.setColor(GlassPanel.NEON_MAGENTA); ring.setColor(GlassPanel.NEON_CYAN); ring.setStrokeWidth(Math.max(2.5f, .2f * R)); ring.setStrokeCap(Paint.Cap.SQUARE); tS.setTypeface(h.fMono); tH.setTypeface(h.fMono); tH.setColor(0xCC19E6FF); }      // (Neon Grid: the recording you're on magenta with brackets)
+            if (GlassPanel.neon()) { raise.setColor(GlassPanel.NEON_MAGENTA); ring.setColor(GlassPanel.NEON_CYAN); ring.setStrokeWidth(Math.max(2.5f, .2f * R)); ring.setStrokeCap(Paint.Cap.SQUARE); tS.setTypeface(h.fMono); tH.setTypeface(h.fMono); tH.setColor(0xCC19E6FF); tC.setTypeface(h.fMono); }      // (Neon Grid: the recording you're on magenta with brackets)
         }
         JSONObject focused() { return sel < items.size() && zone.equals("guide") ? items.get(sel) : null; }
         void rebuild() {
@@ -2539,8 +2551,8 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 boolean rule = r.has("mode");
                 String st = r.optString("status");
                 if (rule) { chip = r.optString("mode").equals("new") ? "NEW EPISODES" : "EVERY AIRING"; chipC = 0xFF8E7BFF; }
-                else if (st.equals("recording")) { chip = "● REC"; chipC = 0xFFFF453A; }
-                else if (st.equals("scheduled")) { chip = day(r.optLong("start")).toUpperCase(Locale.US) + " " + fmt(r.optLong("start")); chipC = 0xFFFFD60A; }
+                else if (st.equals("recording")) { chip = "● REC"; chipC = GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xFFFF453A; }
+                else if (st.equals("scheduled")) { chip = day(r.optLong("start")).toUpperCase(Locale.US) + " " + fmt(r.optLong("start")); chipC = GlassPanel.neon() ? GlassPanel.NEON_CYAN : 0xFFFFD60A; }
                 else if (!Recorder.hasData(r)) { chip = st.equals("failed") ? "FAILED" : "NOT HERE"; chipC = Ui.WHITE_50; }
                 else { chip = Math.max(1, r.optLong("secs") / 60) + " MIN"; chipC = Ui.WHITE_75; }
                 float cw = tC.measureText(chip) + 1.6f * R, ch2 = 1.9f * R;
@@ -2561,9 +2573,11 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                     if (Recorder.hasData(r) && r.optLong("pos") > r.optLong("from") + 30000 && r.optLong("to") > r.optLong("from")) {
                         // how far you've watched
                         float pr = Math.min(1, (r.optLong("pos") - r.optLong("from")) / (float) (r.optLong("to") - r.optLong("from")));
-                        fill.setColor(Ui.WHITE_20); c.drawRect(tx, rf.bottom - .55f * R, cr.left - 1.2f * R, rf.bottom - .35f * R, fill);
-                        fill.setColor(0xFFFF8A80); c.drawRect(tx, rf.bottom - .55f * R, tx + (cr.left - 1.2f * R - tx) * pr, rf.bottom - .35f * R, fill);
+                        boolean nn = GlassPanel.neon();      // (Neon Grid: magenta on a cyan track)
+                        fill.setColor(nn ? 0x3319E6FF : Ui.WHITE_20); c.drawRect(tx, rf.bottom - .55f * R, cr.left - 1.2f * R, rf.bottom - .35f * R, fill);
+                        fill.setColor(nn ? GlassPanel.NEON_MAGENTA : 0xFFFF8A80); c.drawRect(tx, rf.bottom - .55f * R, tx + (cr.left - 1.2f * R - tx) * pr, rf.bottom - .35f * R, fill);
                     }
+                    if (GlassPanel.neon()) sub = sub.replace("  ·  ", "  //  ");
                 }
                 tT.setColor(f || st.equals("recording") || rule || Recorder.hasData(r) || st.equals("scheduled") ? Color.WHITE : Ui.WHITE_60);
                 c.drawText(TextUtils.ellipsize(title, tT, Math.max(1, avail), TextUtils.TruncateAt.END).toString(), tx, rf.centerY() - .15f * R, tT);
@@ -2888,6 +2902,20 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             tPill.setTypeface(h.fSemi); tPill.setTextSize(1f * R); tPill.setTextAlign(Paint.Align.CENTER);
             st.setStyle(Paint.Style.STROKE); st.setStrokeCap(Paint.Cap.ROUND); st.setStrokeJoin(Paint.Join.ROUND);
         }
+        /** Neon Grid: round the cut box in `r` (its shape already in `path`), a cyan hairline, or the cyan brackets
+            just outside it when you're on it (`arm` long) */
+        private void neonEdge(Canvas c, boolean on, float k, float arm) {
+            Paint.Cap cap = st.getStrokeCap(); Paint.Join jn = st.getStrokeJoin();
+            if (on) {
+                st.setColor(GlassPanel.NEON_CYAN); st.setStrokeWidth(Math.max(2.5f, .2f * R)); st.setStrokeCap(Paint.Cap.SQUARE);
+                GlassPanel.brackets(c, r.left - .4f * R, r.top - .4f * R, r.right + .4f * R, r.bottom + .4f * R, k + .3f * R, arm, st, path);
+            } else {
+                float o = Math.max(1f, .08f * R);
+                st.setColor(0x6619E6FF); st.setStrokeWidth(o); st.setStrokeCap(Paint.Cap.BUTT); st.setStrokeJoin(Paint.Join.MITER);
+                GlassPanel.Chamfer.shape(path, r.left + o / 2, r.top + o / 2, r.right - o / 2, r.bottom - o / 2, Math.max(0, k - o / 2)); c.drawPath(path, st);
+            }
+            st.setStrokeCap(cap); st.setStrokeJoin(jn);
+        }
         @Override protected void onDraw(Canvas c) {
             Ch ch = playing; if (ch == null) return;
             int w = getWidth();
@@ -2903,24 +2931,26 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             p.setColor(Ui.WHITE_20); r.set(x0, ty, x1, ty + th); GlassPanel.rr(c, r, th, th, p);
             float liveX = x0 + (x1 - x0) * Math.min(1, (live - a) / span);
             float sx = recPlay != null ? x0 : shift != null && shift.hasData() ? x0 + (x1 - x0) * Math.max(0, (shift.startWall() - a) / span) : liveX;
-            p.setColor(Ui.WHITE_40); r.set(sx, ty, liveX, ty + th); GlassPanel.rr(c, r, th, th, p);
-            float posX = x0 + (x1 - x0) * Math.max(0, Math.min(1, (pos - a) / span));
             boolean nz = GlassPanel.neon();
-            if (nz) tTime.setTypeface(h.fMono);
+            p.setColor(nz ? 0x5919E6FF : Ui.WHITE_40); r.set(sx, ty, liveX, ty + th); GlassPanel.rr(c, r, th, th, p);
+            float posX = x0 + (x1 - x0) * Math.max(0, Math.min(1, (pos - a) / span));
+            if (nz) { tTime.setTypeface(h.fMono); tPill.setTypeface(h.fMono); }
             p.setColor(nz ? GlassPanel.NEON_MAGENTA : Color.WHITE); r.set(x0, ty, posX, ty + th); GlassPanel.rr(c, r, th, th, p);
             if (seekRow) {
                 long tw = scrubbing ? scrubWall : pos;
                 float kx = x0 + (x1 - x0) * Math.max(0, Math.min(1, (tw - a) / span));
-                if (scrubbing) { p.setColor(Ui.WHITE_50); r.set(Math.min(kx, posX), ty, Math.max(kx, posX), ty + th); c.drawRect(r, p); }
+                if (scrubbing) { p.setColor(nz ? 0x8019E6FF : Ui.WHITE_50); r.set(Math.min(kx, posX), ty, Math.max(kx, posX), ty + th); c.drawRect(r, p); }
                 if (nz) { float d = 1.05f * R, ky = ty + th / 2; path.reset(); path.moveTo(kx, ky - d); path.lineTo(kx + d, ky); path.lineTo(kx, ky + d); path.lineTo(kx - d, ky); path.close(); p.setColor(GlassPanel.NEON_CYAN); c.drawPath(path, p); }
                 else { p.setColor(Ui.WHITE_25); c.drawCircle(kx, ty + th / 2, 1.25f * R, p);
                 p.setColor(Color.WHITE); c.drawCircle(kx, ty + th / 2, .8f * R, p); }
                 // the time you'd jump to, in a bubble above the knob
-                String lab = recPlay != null ? clock(Math.max(0, tw - a)) : (live - tw < 5000 ? "LIVE" : fmt(tw) + "  ·  −" + clock(live - tw));
+                String lab = recPlay != null ? clock(Math.max(0, tw - a)) : (live - tw < 5000 ? "LIVE" : fmt(tw) + (nz ? "  //  −" : "  ·  −") + clock(live - tw));
                 float lw = tTime.measureText(lab) + 1.4f * R, lx = Math.max(x0, Math.min(x1 - lw, kx - lw / 2));
                 // (the bubble sits over the info row's bottom edge: drawn into the space above the line)
                 p.setColor(nz ? GlassPanel.NEON_MAGENTA : Ui.WHITE_95); r.set(lx, ty - 2.9f * R, lx + lw, ty - 1.05f * R); GlassPanel.rr(c, r, .5f * R, .5f * R, p);
                 tTime.setColor(nz ? Color.WHITE : 0xFF111111); tTime.setTextAlign(Paint.Align.CENTER); c.drawText(lab, lx + lw / 2, ty - 1.55f * R, tTime); tTime.setColor(Ui.WHITE_85);
+            } else if (barFocus && nz) {      // Neon Grid: a small cyan diamond where you are
+                float d = .7f * R, ky = ty + th / 2; path.reset(); path.moveTo(posX, ky - d); path.lineTo(posX + d, ky); path.lineTo(posX, ky + d); path.lineTo(posX - d, ky); path.close(); p.setColor(GlassPanel.NEON_CYAN); c.drawPath(path, p);
             } else if (barFocus) c.drawCircle(posX, ty + th / 2, .62f * R, p);
             // under it: where you are, and the end (or LIVE / how far behind)
             long lag = Math.max(0, live - pos);
@@ -2931,13 +2961,14 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             tTime.setTextAlign(Paint.Align.RIGHT);
             if (recPlay != null) {
                 boolean going = rec().capture(recPlay.optString("id")) != null;
-                c.drawText((going ? "● REC  " : "") + clock(Math.max(0, live - a)), x1, ly, tTime);
+                c.drawText((going ? (nz ? "[● REC]  " : "● REC  ") : "") + clock(Math.max(0, live - a)), x1, ly, tTime);
             } else if (atLive) {
                 // a red LIVE badge
-                float bw = tPill.measureText("LIVE") + 1.4f * R, bh = 1.7f * R;
+                String lv = nz ? "[● LIVE]" : "LIVE";      // (Neon Grid: the terminal's tag)
+                float bw = tPill.measureText(lv) + 1.4f * R, bh = 1.7f * R;
                 r.set(x1 - bw, ly - bh + .35f * R, x1, ly + .35f * R);
                 p.setColor(GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xFFE5322D); GlassPanel.rr(c, r, .4f * R, .4f * R, p);
-                tPill.setColor(Color.WHITE); c.drawText("LIVE", r.centerX(), r.centerY() + tPill.getTextSize() * .36f, tPill);
+                tPill.setColor(Color.WHITE); c.drawText(lv, r.centerX(), r.centerY() + tPill.getTextSize() * .36f, tPill);
             } else c.drawText("−" + clock(lag), x1, ly, tTime);
             // the buttons: back 10, play/pause, forward 30 in the middle; Go live and More on the right
             List<String[]> bs = buttons();
@@ -2951,10 +2982,15 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 else if (id.equals("fwd")) { x = mid + 6 * R; rad = 1.9f * R; }
                 else if (id.equals("more")) { x = x1 - 1.9f * R; rad = 1.9f * R; }
                 else {                                                     // Go live: a text button left of More
-                    float bw = tPill.measureText("Go live") + 2.6f * R, bh = 2.8f * R, rx = x1 - 3.8f * R - 1.2f * R;
+                    String gl = nz ? "GO LIVE" : "Go live";
+                    float bw = tPill.measureText(gl) + 2.6f * R, bh = 2.8f * R, rx = x1 - 3.8f * R - 1.2f * R;
                     r.set(rx - bw, cy - bh / 2, rx, cy + bh / 2);
-                    p.setColor(f ? (nz ? GlassPanel.NEON_MAGENTA : Color.WHITE) : Ui.WHITE_12); GlassPanel.rr(c, r, bh / 2, bh / 2, p);
-                    tPill.setColor(f && !nz ? 0xFF111111 : Color.WHITE); c.drawText("Go live", r.centerX(), r.centerY() + tPill.getTextSize() * .36f, tPill);
+                    if (nz) {      // Neon Grid: a cut box, violet with a cyan hairline, or magenta with the cyan brackets when you're on it
+                        float k = Math.min(bh * .3f, .8f * R);
+                        p.setColor(f ? GlassPanel.NEON_MAGENTA : 0xB3120A26); GlassPanel.Chamfer.shape(path, r.left, r.top, r.right, r.bottom, k); c.drawPath(path, p);
+                        neonEdge(c, f, k, Math.min(bw, bh) * .35f);
+                    } else { p.setColor(f ? Color.WHITE : Ui.WHITE_12); GlassPanel.rr(c, r, bh / 2, bh / 2, p); }
+                    tPill.setColor(f && !nz ? 0xFF111111 : Color.WHITE); c.drawText(gl, r.centerX(), r.centerY() + tPill.getTextSize() * .36f, tPill);
                     continue;
                 }
                 if (f && nz) {      // Neon Grid: the button you're on a magenta cut square with the cyan brackets
@@ -2963,6 +2999,10 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                     st.setColor(GlassPanel.NEON_CYAN); st.setStrokeWidth(Math.max(2.5f, .2f * R)); Paint.Cap cap = st.getStrokeCap(); Paint.Join jn = st.getStrokeJoin(); st.setStrokeCap(Paint.Cap.SQUARE);
                     GlassPanel.brackets(c, r.left - .4f * R, r.top - .4f * R, r.right + .4f * R, r.bottom + .4f * R, rad * .45f + .3f * R, rad * .55f, st, path);
                     st.setStrokeCap(cap); st.setStrokeJoin(jn);
+                } else if (nz) {      // Neon Grid: the others cut violet boxes with a cyan hairline (as the movie player's)
+                    r.set(x - rad, cy - rad, x + rad, cy + rad); p.setColor(0xB3120A26);
+                    GlassPanel.Chamfer.shape(path, r.left, r.top, r.right, r.bottom, rad * .45f); c.drawPath(path, p);
+                    neonEdge(c, false, rad * .45f, 0);
                 } else if (f) { p.setColor(Color.WHITE); c.drawCircle(x, cy, rad, p); }
                 int ic = f && !nz ? 0xFF111111 : Color.WHITE;
                 if (id.equals("play")) {
@@ -3003,7 +3043,8 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         oHint.setText(barFocus ? "◀ ▶ choose · OK select · ▲▼ channels · Back hide"
                 : "OK · controls · ▲▼ change channel" + (pv != null ? " · ◀ back to " + (pv.n.length() > 22 ? pv.n.substring(0, 21) + "…" : pv.n) : "") + " · Back for guide");
         String sl = sleepAt > 0 ? "   Sleep in " + Math.max(0, Math.round((sleepAt - now) / 60000.0)) + " min" : "";
-        oChan.setText(chNum(ch) + "   " + ch.n + (favs.contains(ch.u) ? "  ★" : "") + sl);
+        if (GlassPanel.neon()) oChan.setText("ch." + chNum(ch) + "  //  " + ch.n.toUpperCase(Locale.US) + (favs.contains(ch.u) ? "  ★" : "") + (sl.isEmpty() ? "" : "  //" + sl));      // (Neon Grid: the terminal's channel line)
+        else oChan.setText(chNum(ch) + "   " + ch.n + (favs.contains(ch.u) ? "  ★" : "") + sl);
         oTitle.setText(p != null ? (tx[0].isEmpty() ? "Untitled" : tx[0]) : "No guide information");
         if (p != null) {
             oWhen.setVisibility(VISIBLE);
@@ -3032,10 +3073,11 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     private void drawRecOsd() {
         final JSONObject r = recPlay; final Ch ch = playing;
         oHint.setText(barFocus ? "◀ ▶ choose · OK select · Back hide" : "OK · controls · Back for recordings");
-        oChan.setText("RECORDING  ·  " + r.optString("n"));
+        boolean nn = GlassPanel.neon();      // (Neon Grid: [● REC] and // between)
+        oChan.setText(nn ? "[● REC]  //  " + r.optString("n").toUpperCase(Locale.US) : "RECORDING  ·  " + r.optString("n"));
         oTitle.setText(r.optString("title"));
         oWhen.setVisibility(VISIBLE);
-        oWhen.setText(day(r.optLong("start")) + " · " + fmt(r.optLong("start")));
+        oWhen.setText(day(r.optLong("start")) + (nn ? " // " : " · ") + fmt(r.optLong("start")));
         oNext.setVisibility(GONE);
         oPh.setText(r.optString("n").isEmpty() ? "" : r.optString("n").substring(0, 1));
         oLogo.setImageDrawable(null); oPh.setVisibility(VISIBLE);
@@ -3252,6 +3294,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             h.page("lkSend({type:'open',what:'channel',u:" + JSONObject.quote(ch.u) + ",n:" + JSONObject.quote(ch.n) + "}).then(r=>{if(r)toast('Sent to '+lkTvName())})");
         } }); }
         l.add("Open in another player"); a.add(new Runnable() { @Override public void run() { h.bridge.openExternal(ch.u, ch.n); } });
+        if (GlassPanel.neon()) for (int i = 0; i < l.size(); i++) l.set(i, l.get(i).replace(" · ", " // "));      // (Neon Grid: // between)
         h.showMenu(l, a, null, 1f, ch.n);
     }
     private void later(Runnable r) { main().postDelayed(r, 60); }
@@ -3316,6 +3359,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         statsBox.removeAllViews();
         if (playing == null) return;
         TextView hd = h.text(h.fSemi, Ui.TEXT_M, Ui.WHITE_60); hd.setText("STREAM INFO"); hd.setLetterSpacing(.08f);
+        if (GlassPanel.neon()) { hd.setTypeface(h.fMono); hd.setTextColor(GlassPanel.NEON_CYAN); hd.setText("[ STREAM INFO ]"); hd.setLetterSpacing(.06f); }
         statsBox.addView(hd);
         JSONObject s; NativePlayer np = h.act.nativePlayer();
         try { s = np == null ? new JSONObject() : new JSONObject(np.stats()); } catch (Exception e) { s = new JSONObject(); }
@@ -3341,6 +3385,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     }
     private void statLine(String v) {
         TextView t = h.text(h.fReg, Ui.TEXT_S, Ui.WHITE_75); t.setText(v); t.setMaxLines(7);
+        if (GlassPanel.neon()) { t.setTypeface(h.fMono); t.setText(NeonHome.slashes(v)); }
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(h.px(28.8f), LayoutParams.WRAP_CONTENT); l.topMargin = h.px(.4f);
         statsBox.addView(t, l);
     }
@@ -3349,6 +3394,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         TextView a = h.text(h.fReg, Ui.TEXT_M, Ui.WHITE_60); a.setText(k);
         r.addView(a, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         TextView b = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE); b.setText(v); b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END); b.setMaxWidth(h.px(19)); b.setGravity(Gravity.RIGHT);
+        if (GlassPanel.neon()) { a.setTypeface(h.fMono); a.setTextColor(0xCC19E6FF); b.setTypeface(h.fMono); b.setText(NeonHome.slashes(v)); }      // (Neon Grid: a readout)
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); bl.leftMargin = h.px(2.4f);
         r.addView(b, bl);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(h.px(28.8f), LayoutParams.WRAP_CONTENT); rl.topMargin = h.px(.2f);
@@ -3441,6 +3487,8 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             box.setOrientation(LinearLayout.VERTICAL);
             box.setGravity(Gravity.CENTER);
             box.setBackgroundColor(0xFF000000);
+            final boolean nn = GlassPanel.neon();      // (Neon Grid: violet-black, the channel in the terminal's face, the show in the display face, a magenta dash on a cyan track)
+            if (nn) { if (pvLeft && k != 1f) box.setBackground(new GlassPanel.Chamfer(GlassPanel.NEON_VOID, 0, 0)); else box.setBackgroundColor(GlassPanel.NEON_VOID); }
             box.setVisibility(GONE);
             FrameLayout lb = new FrameLayout(getContext());
             logo = new ImageView(getContext()); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -3450,16 +3498,18 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             lb.addView(ph, new LayoutParams(h.px(15.6f * k), h.px(15.6f * k), Gravity.CENTER));
             box.addView(lb, new LinearLayout.LayoutParams(h.px(31.2f * k), h.px(15.6f * k)));
             chan = h.text(h.fSemi, 2.52f * k, Ui.WHITE_75);
+            if (nn) { chan.setTypeface(h.fMono); chan.setTextColor(GlassPanel.NEON_CYAN); }
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.topMargin = h.px(2f * k);
             box.addView(chan, cl);
             title = h.text(h.fSemi, 3.84f * k, Color.WHITE); title.setSingleLine(true); title.setEllipsize(TextUtils.TruncateAt.END); title.setMaxWidth(h.px(96 * k));
+            if (nn) { title.setTypeface(h.fDisp); title.setAllCaps(true); title.setLetterSpacing(.04f); title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 3.2f * k * R); }
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); tl.topMargin = h.px(.8f * k);
             box.addView(title, tl);
             FrameLayout bar = new FrameLayout(getContext());
-            GradientDrawable bb = GlassPanel.gd(); bb.setCornerRadius(R); bb.setColor(Ui.WHITE_12); bar.setBackground(bb);
+            GradientDrawable bb = GlassPanel.gd(); bb.setCornerRadius(R); bb.setColor(nn ? 0x3319E6FF : Ui.WHITE_12); bar.setBackground(bb);
             bar.setClipChildren(true);
             dash = new View(getContext());
-            GradientDrawable dd = GlassPanel.gd(); dd.setCornerRadius(R); dd.setColor(Ui.WHITE_85); dash.setBackground(dd);
+            GradientDrawable dd = GlassPanel.gd(); dd.setCornerRadius(R); dd.setColor(nn ? GlassPanel.NEON_MAGENTA : Ui.WHITE_85); dash.setBackground(dd);
             bar.addView(dash, new LayoutParams(h.px(6.5f * k), LayoutParams.MATCH_PARENT));
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(h.px(21.6f * k), Math.max(2, h.px(.54f * k))); bl.topMargin = h.px(2.2f * k);
             box.addView(bar, bl);
@@ -3474,7 +3524,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         private final ValueAnimator va;
         void showNow() { box.setVisibility(VISIBLE); if (!va.isRunning()) va.start(); }
         void set(final Ch ch, String prog) {
-            chan.setText(chNum(ch) + " · " + ch.n);
+            chan.setText(GlassPanel.neon() ? "ch." + chNum(ch) + "  //  " + ch.n.toUpperCase(Locale.US) : chNum(ch) + " · " + ch.n);
             title.setText(prog);
             title.setVisibility(prog.isEmpty() ? GONE : VISIBLE);
             ph.setText(ch.n.isEmpty() ? "" : ch.n.substring(0, 1));
@@ -4350,7 +4400,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                     c.drawText(TextUtils.ellipsize(pt, tProg, tw, TextUtils.TruncateAt.END).toString(), tx, cy + tProg.getTextSize() * .95f, tProg);
                     float pr = (now - p[0]) / (float) (p[1] - p[0]);
                     float by = cy + tProg.getTextSize() * 1.45f;
-                    fill.setColor(0x59808080); rf.set(tx, by, tx + 14.4f * R, by + .36f * R); GlassPanel.rr(c, rf, R, R, fill);
+                    fill.setColor(nz ? 0x3319E6FF : 0x59808080); rf.set(tx, by, tx + 14.4f * R, by + .36f * R); GlassPanel.rr(c, rf, R, R, fill);
                     fill.setColor(nz ? (f ? Color.WHITE : GlassPanel.NEON_MAGENTA) : f ? 0xFF111111 : Color.WHITE); rf.set(tx, by, tx + 14.4f * R * Math.max(0, Math.min(1, pr)), by + .36f * R); GlassPanel.rr(c, rf, R, R, fill);
                 }
             }

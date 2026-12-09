@@ -202,6 +202,18 @@ Quick compile check without building:
   with brackets, display-face title, Skip intro / Up next), Live TV full screen (controls, banner, channel list) and
   Recordings, Search (lock-on, wired box), pop-up menus (magenta box), dialogs' titles, toasts (wired, magenta tab),
   the floating bar's tabs and its clock/weather in mono, Settings' values in mono.
+  1.0.532, a second full audit (Chad: "go through the entire thing again meticulously"; four area audits, ~90
+  leftovers): `GlassPanel.rr` now cuts square boxes too (On Air's corner of 0 reached Neon Grid as plain squares; thin
+  bars stay square); `NeonHome.keys` brackets arrows and lone keys and keeps the words' case; `NeonHome.Hide` hides the
+  glow of letters not typed yet (the typing title showed as a magenta ghost). Fixed per area — player (Up next, pause
+  and opening screens, lit buttons' brackets, menus), Live full screen (tune-in card, stream info, toolbar's Go live
+  and buttons, recordings, banner), NativeStats, Multiview (looks.css `body.look-neon:not(.portrait)`), the title
+  page/streams/person page (cast, buttons, badges, reviews, about, stream labels), Movies & TV backdrops (cache keys
+  carry the look), side menu `RowBox`es, classic widgets, Top Shelf row, app tiles (no gloss/shine/rim), All apps,
+  Billboard shades/hint, Addons, Doorbell, Assistant, QR card, photo mode/screensaver, dialogs' tables, Search
+  (backdrop, headings, tiles, hairlines), Settings' grounds and text box, Sports (WATCH ON button, side cards,
+  edit/fantasy cards, mono times, violet grounds), GameView and Standings (hairlines `SportsLook.hair`, headings,
+  win-chance chart, chips), alerts' hint. Live TV's "LIVE TV" name is hidden in Neon Grid (it sat under the top bar).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

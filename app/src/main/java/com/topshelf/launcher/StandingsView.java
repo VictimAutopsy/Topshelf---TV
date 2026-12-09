@@ -1251,7 +1251,8 @@ final class StandingsView extends View {
         float x = pn.x, y = pn.y, w = pn.w, in = 1.3f * R;
         rf.set(x, y, x + w, y + pn.hh);
         p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
-        stroke(c, rf, SportsLook.card(1.2f * R), EDGE, Math.max(1, .07f * R));
+        if (GlassPanel.neon()) SportsLook.hair(c, p, rf, R);      // (Neon Grid: the panel's cut cyan hairline)
+        else stroke(c, rf, SportsLook.card(1.2f * R), EDGE, Math.max(1, .07f * R));
         float yy = y;
         if (!pn.title.isEmpty()) {
             text(c, pn.title, x + 1.4f * R, yy + 2.45f * R, fSemi, 1.7f, INK, Paint.Align.LEFT);
@@ -1266,7 +1267,7 @@ final class StandingsView extends View {
         if (keyK >= 0) { float kw = cols.get(fit[keyK]).w * R; p.setColor(0x09FFFFFF); c.drawRect(cx[keyK] - kw + .6f * R, yy + .4f * R, cx[keyK] + .5f * R, y + pn.hh - .5f * R, p); }
         boolean seeded = false; for (Block b : pn.blocks) if (b.seeded) seeded = true;
         if (seeded) text(c, "Seed", x + 1.1f * R, yy + 1.6f * R, fSemi, .95f, TER, Paint.Align.LEFT);
-        for (int k = 0; k < fit.length; k++) text(c, cols.get(fit[k]).label, cx[k], yy + 1.6f * R, fSemi, .95f, k == keyK ? SUB : TER, Paint.Align.RIGHT);
+        for (int k = 0; k < fit.length; k++) text(c, cols.get(fit[k]).label, cx[k], yy + 1.6f * R, GlassPanel.neon() ? h.fMono : fSemi, .95f, k == keyK ? SUB : TER, Paint.Align.RIGHT);      // (Neon Grid: the column names in the terminal's face)
         p.setColor(EDGE); c.drawRect(x, yy + 2.2f * R, x + w, yy + 2.2f * R + Math.max(1, .07f * R), p);
         int k0 = 0;
         for (Block b : pn.blocks) {
@@ -1301,7 +1302,7 @@ final class StandingsView extends View {
             // the playoff line (and the play-in's): a gap with its name in it
             if (lineAfter(b, i)) {
                 boolean playIn = b.cut2 > 0 && b.rank0 + i == b.cut2 - 1;
-                sep(c, x, w, ry + rowH + .75f * R, playIn ? "Play-in line" : "Playoff line", playIn ? 0xB3FFC23D : AMBER, playIn);
+                sep(c, x, w, ry + rowH + .75f * R, playIn ? "Play-in line" : "Playoff line", playIn ? (GlassPanel.neon() ? 0xB319E6FF : 0xB3FFC23D) : AMBER, playIn);
             }
         }
     }
@@ -1315,7 +1316,7 @@ final class StandingsView extends View {
         Row r = b.rows.get(i);
         float mid = ry + rowH / 2, base = mid + .46f * R;
         boolean fav = favs.contains(lg + ":" + r.id), out = r.clinch.equals("e");
-        if (fav && !chosen) { p.setColor(0x14FFC23D); c.drawRect(x + .3f * R, ry, x + w - .3f * R, ry + rowH, p); }
+        if (fav && !chosen) { p.setColor(GlassPanel.neon() ? 0x1419E6FF : 0x14FFC23D); c.drawRect(x + .3f * R, ry, x + w - .3f * R, ry + rowH, p); }
         if (!last && i < b.rows.size() - 1 && !lineAfter(b, i) && !chosen) { p.setColor(0x0BFFFFFF); c.drawRect(x + 1.3f * R, ry + rowH - Math.max(1, .06f * R), x + w - 1.3f * R, ry + rowH, p); }
         // the rail: where this team stands (one run per zone)
         int z = zone(b, i, lg);
@@ -1390,7 +1391,8 @@ final class StandingsView extends View {
             if (Math.abs(glow.top - tp) > .5f || Math.abs(glow.left - l) > .5f) anim = true; else glow.set(l, tp, rt, bt);
         }
         int col = lift(teamColor(pn.flat.get(ri)), .2);
-        p.setShader(new LinearGradient(glow.left, 0, glow.right, 0, new int[] { withA(col, 245), withA(col, 120), withA(col, 46) }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP));
+        if (GlassPanel.neon()) p.setShader(new LinearGradient(glow.left, 0, glow.right, 0, 0x40FF2E97, 0x00FF2E97, Shader.TileMode.CLAMP));      // (Neon Grid: a magenta tint, not the team's colour)
+        else p.setShader(new LinearGradient(glow.left, 0, glow.right, 0, new int[] { withA(col, 245), withA(col, 120), withA(col, 46) }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP));
         GlassPanel.rr(c, glow, .7f * R, .7f * R, p);
         p.setShader(null);
         if (!phone) SportsLook.ring(c, p, glow, .7f * R, R, 255);        // (a phone has no remote: the glow alone)
@@ -1445,7 +1447,8 @@ final class StandingsView extends View {
             } else text(c, s, pad, base, fMed, 1.2f, SUB, Paint.Align.LEFT);
         } else {
             String hint = focus == 0 ? "Left and right change the league. Down to choose a team." : "Left and right change the view. Down to choose a team.";
-            text(c, hint, pad, base, fMed, 1.1f, TER, Paint.Align.LEFT);
+            if (GlassPanel.neon()) text(c, NeonHome.keys(focus == 0 ? "◀ ▶ · league   ·   ▼ · choose a team" : "◀ ▶ · view   ·   ▼ · choose a team"), pad, base, h.fMono, 1.05f, 0xCC19E6FF, Paint.Align.LEFT);      // (Neon Grid: "[◀ ▶] league    [▼] choose a team")
+            else text(c, hint, pad, base, fMed, 1.1f, TER, Paint.Align.LEFT);
         }
     }
     /** a phone: what the marks mean on one line, then where the chosen team stands */
@@ -1483,7 +1486,7 @@ final class StandingsView extends View {
         float k = (float) (.5 + .5 * Math.sin(SystemClock.uptimeMillis() / 380.0));
         for (int pn = 0; pn < 2; pn++) {
             float x = pad + pn * (pw + gap);
-            rf.set(x, top, x + pw, top + 40 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            rf.set(x, top, x + pw, top + 40 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); SportsLook.hair(c, p, rf, R);
             for (int i = 0; i < 12; i++) {
                 float y = top + 3.2f * R + i * 3 * R;
                 p.setColor(TRACK); p.setAlpha((int) (150 + 80 * k));
@@ -1515,12 +1518,19 @@ final class StandingsView extends View {
         p.setShader(new LinearGradient(0, hy, 0, hy + hH, 0x0FFFFFFF, Ui.BLACK_25, Shader.TileMode.CLAMP));
         GlassPanel.rr(c, rf, SportsLook.card(1.4f * R), SportsLook.card(1.4f * R), p);
         p.setShader(null);
-        stroke(c, rf, SportsLook.card(1.4f * R), Ui.WHITE_7, Math.max(1, .07f * R));
+        if (GlassPanel.neon()) SportsLook.hair(c, p, rf, R, 0x8019E6FF);      // (Neon Grid: cut, with a cyan hairline)
+        else stroke(c, rf, SportsLook.card(1.4f * R), Ui.WHITE_7, Math.max(1, .07f * R));
         float ls = 8 * R, lx = pad + 2 * R;
         if (teamLogo != null) { rf.set(lx, hy + (hH - ls) / 2, lx + ls, hy + (hH + ls) / 2); c.drawBitmap(teamLogo, null, rf, p); }
         float nx = lx + ls + 2.2f * R;
+        if (GlassPanel.neon()) {      // Neon Grid: the name in the display face, capitals
+            t.setTypeface(h.fDisp); t.setTextSize(2.6f * R); t.setLetterSpacing(.06f);
+            text(c, TextUtils.ellipsize(r.full.toUpperCase(Locale.US), t, w * .5f, TextUtils.TruncateAt.END).toString(), nx, hy + 4.6f * R, h.fDisp, 2.6f, INK, Paint.Align.LEFT);
+            t.setLetterSpacing(0);
+        } else {
         t.setTypeface(fSemi); t.setTextSize(3 * R);
         text(c, TextUtils.ellipsize(r.full, t, w * .5f, TextUtils.TruncateAt.END).toString(), nx, hy + 4.6f * R, fSemi, 3f, INK, Paint.Align.LEFT);
+        }
         Group g = groupOf(r);
         String sub = td != null && !td.summary.isEmpty() ? td.summary : g != null ? g.name : "";
         text(c, sub, nx, hy + 6.6f * R, fMed, 1.3f, Ui.WHITE_75, Paint.Align.LEFT);
@@ -1550,7 +1560,7 @@ final class StandingsView extends View {
         if (td == null || td.loading) {
             text(c, "Getting " + r.name + "'s games…", pad, top + 1.2f * R, fSemi, 1.35f, SUB, Paint.Align.LEFT);
             float kk = (float) (.5 + .5 * Math.sin(SystemClock.uptimeMillis() / 380.0));
-            for (int i = 0; i < 3; i++) { float x = pad + i * 38 * R; rf.set(x, top + 2.4f * R, x + 35.6f * R, top + 12.9f * R); p.setColor(PANEL); p.setAlpha((int) (170 + 85 * kk)); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); p.setAlpha(255); }
+            for (int i = 0; i < 3; i++) { float x = pad + i * 38 * R; rf.set(x, top + 2.4f * R, x + 35.6f * R, top + 12.9f * R); p.setColor(PANEL); p.setAlpha((int) (170 + 85 * kk)); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); p.setAlpha(255); SportsLook.hair(c, p, rf, R); }
             anim = true;
             c.restoreToCount(save);
             return;
@@ -1559,15 +1569,15 @@ final class StandingsView extends View {
         float fy = top + 2.4f * R, fh = 10.5f * R;
         // the next game, large; the games after it
         List<SportsData.Ev> nx0 = teamList(0);
-        text(c, "Next game", ax, top + 1.2f * R, fSemi, 1.35f, INK, Paint.Align.LEFT);
+        headT(c, "Next game", ax, top + 1.2f * R);
         if (nx0.isEmpty()) {
-            rf.set(ax, fy, ax + aw, fy + 4 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            rf.set(ax, fy, ax + aw, fy + 4 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); SportsLook.hair(c, p, rf, R);
             text(c, td.err.isEmpty() ? "No games scheduled." : "ESPN didn't send the schedule (" + td.err + ").", ax + 1.4f * R, fy + 2.5f * R, fMed, 1.2f, SUB, Paint.Align.LEFT);
         } else {
             SportsData.Ev e = nx0.get(0);
             rf.set(ax, fy, ax + aw, fy + fh);
             teamHits.add(new Object[] { new RectF(rf), 0, 0 });
-            p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); SportsLook.hair(c, p, rf, R);
             if (tcol == 0 && tsel == 0) chosenFill(c, rf, SportsLook.card(1.2f * R), r);
             SportsData.Team opp = other(e, r.id), me = ours(e, r.id);
             if (featLogo != null && opp != null && opp.logo.equals(featFor)) { rf.set(ax + 2.4f * R, fy + (fh - 5 * R) / 2, ax + 7.4f * R, fy + (fh + 5 * R) / 2); c.drawBitmap(featLogo, null, rf, p); }
@@ -1578,7 +1588,12 @@ final class StandingsView extends View {
             float scoreW = 0;
             if (live && me != null && opp != null) { t.setTypeface(fSemi); t.setTextSize(2.4f * R); scoreW = t.measureText(me.score + "–" + opp.score) + 2 * R; t.setTextSize(2.1f * R); }
             text(c, TextUtils.ellipsize(vs, t, aw - 11 * R - scoreW, TextUtils.TruncateAt.END).toString(), tx, fy + 3.7f * R, fSemi, 2.1f, INK, Paint.Align.LEFT);
-            if (live) {
+            if (live && GlassPanel.neon()) {      // Neon Grid: a cut magenta "[● LIVE]" in the terminal's face
+                rf.set(tx, fy + 4.9f * R, tx + 6.6f * R, fy + 6.7f * R); p.setColor(SportsLook.LIVE); SportsLook.cutRect(c, rf, R, p);
+                text(c, "[● LIVE]", rf.centerX(), fy + 6.15f * R, h.fMono, 1f, Color.WHITE, Paint.Align.CENTER);
+                text(c, e.detail, tx + 7.4f * R, fy + 6.2f * R, fMed, 1.25f, SUB, Paint.Align.LEFT);
+                if (me != null && opp != null) text(c, me.score + "–" + opp.score, ax + aw - 1.6f * R, fy + 3.9f * R, fSemi, 2.4f, INK, Paint.Align.RIGHT);
+            } else if (live) {
                 rf.set(tx, fy + 4.9f * R, tx + 4.6f * R, fy + 6.7f * R); p.setColor(RED); GlassPanel.rr(c, rf, SportsLook.card(.9f * R), SportsLook.card(.9f * R), p);
                 text(c, "Live", rf.centerX(), fy + 6.15f * R, fSemi, 1.05f, Color.WHITE, Paint.Align.CENTER);
                 text(c, e.detail, tx + 5.4f * R, fy + 6.2f * R, fMed, 1.25f, SUB, Paint.Align.LEFT);
@@ -1589,7 +1604,7 @@ final class StandingsView extends View {
             }
             if (!e.nets.isEmpty()) text(c, SportsData.join(e.nets, 3, ", "), tx, fy + 8.1f * R, fSemi, 1.15f, TER, Paint.Align.LEFT);
             float gy = fy + fh + 3 * R;
-            if (nx0.size() > 1) text(c, "Coming up", ax, gy, fSemi, 1.35f, INK, Paint.Align.LEFT);
+            if (nx0.size() > 1) headT(c, "Coming up", ax, gy);
             for (int i = 1; i < nx0.size(); i++) {
                 float y = gy + 1.2f * R + (i - 1) * 3.4f * R;
                 teamHits.add(new Object[] { new RectF(ax, y, ax + aw, y + 3 * R), 0, i });
@@ -1598,8 +1613,8 @@ final class StandingsView extends View {
         }
         // results
         List<SportsData.Ev> ps = teamList(1);
-        text(c, "Results", bx, top + 1.2f * R, fSemi, 1.35f, INK, Paint.Align.LEFT);
-        if (ps.isEmpty()) { rf.set(bx, fy, bx + bw, fy + 4 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); text(c, "No results yet this season.", bx + 1.4f * R, fy + 2.5f * R, fMed, 1.2f, SUB, Paint.Align.LEFT); }
+        headT(c, "Results", bx, top + 1.2f * R);
+        if (ps.isEmpty()) { rf.set(bx, fy, bx + bw, fy + 4 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); SportsLook.hair(c, p, rf, R); text(c, "No results yet this season.", bx + 1.4f * R, fy + 2.5f * R, fMed, 1.2f, SUB, Paint.Align.LEFT); }
         for (int i = 0; i < ps.size(); i++) {
             float y = fy + i * 3.4f * R;
             teamHits.add(new Object[] { new RectF(bx, y, bx + bw, y + 3 * R), 1, i });
@@ -1607,7 +1622,7 @@ final class StandingsView extends View {
         }
         // leaders
         if (td.leaders != null && td.leaders.length() > 0 && cw > 18 * R) {
-            text(c, td.leadLabel, cx, top + 1.2f * R, fSemi, 1.35f, INK, Paint.Align.LEFT);
+            headT(c, td.leadLabel, cx, top + 1.2f * R);
             int shown = 0;
             for (int k = 0; k < td.leaders.length() && shown < 5; k++) {
                 JSONObject cat = td.leaders.optJSONObject(k);
@@ -1616,7 +1631,7 @@ final class StandingsView extends View {
                 if (one == null) continue;
                 JSONObject ath = one.optJSONObject("athlete");
                 float y = fy + shown * 4.8f * R;
-                rf.set(cx, y, cx + cw, y + 4.4f * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+                rf.set(cx, y, cx + cw, y + 4.4f * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p); SportsLook.hair(c, p, rf, R);
                 text(c, cat.optString("displayName"), cx + 1.2f * R, y + 1.7f * R, fMed, 1.05f, TER, Paint.Align.LEFT);
                 t.setTypeface(fMed); t.setTextSize(1.15f * R);
                 String val = TextUtils.ellipsize(one.optString("displayValue"), t, cw * .45f, TextUtils.TruncateAt.END).toString();
@@ -1630,8 +1645,13 @@ final class StandingsView extends View {
         // the footer
         float fty = footTop();
         p.setColor(EDGE); c.drawRect(pad, fty + .2f * R, w - pad, fty + .2f * R + Math.max(1, .07f * R), p);
+        if (GlassPanel.neon()) {      // (Neon Grid: the keys in brackets, in the terminal's face)
+            text(c, NeonHome.keys("OK · watch, remind me or the game page"), pad, fty + 2.05f * R, h.fMono, 1.05f, 0xCC19E6FF, Paint.Align.LEFT);
+            text(c, NeonHome.keys("Back · standings"), w - pad, fty + 2.05f * R, h.fMono, 1.05f, 0xCC19E6FF, Paint.Align.RIGHT);
+        } else {
         text(c, "OK on a game to watch it, set a reminder or open the game page", pad, fty + 2.05f * R, fMed, 1.1f, TER, Paint.Align.LEFT);
         text(c, "Back returns to the standings", w - pad, fty + 2.05f * R, fMed, 1.1f, TER, Paint.Align.RIGHT);
+        }
         c.restoreToCount(save);
     }
 
@@ -1846,7 +1866,8 @@ final class StandingsView extends View {
     /** the chosen game: the team's colour from the left and a white edge, like the board's chosen row */
     private void chosenFill(Canvas c, RectF box, float rad, Row r) {
         int gc = lift(teamColor(r), .2);
-        p.setShader(new LinearGradient(box.left, 0, box.right, 0, withA(gc, 150), withA(gc, 22), Shader.TileMode.CLAMP));
+        if (GlassPanel.neon()) p.setShader(new LinearGradient(box.left, 0, box.right, 0, 0x40FF2E97, 0x00FF2E97, Shader.TileMode.CLAMP));      // (Neon Grid: a magenta tint)
+        else p.setShader(new LinearGradient(box.left, 0, box.right, 0, withA(gc, 150), withA(gc, 22), Shader.TileMode.CLAMP));
         GlassPanel.rr(c, box, rad, rad, p); p.setShader(null);
         SportsLook.ring(c, p, box, rad, R, 255);
     }
@@ -1882,7 +1903,7 @@ final class StandingsView extends View {
     private void listRow(Canvas c, SportsData.Ev e, Row us, float x, float y, float w, boolean on, boolean result) {
         float rh = 3 * R, mid = y + rh / 2, base = mid + .45f * R;
         rf.set(x, y, x + w, y + rh);
-        p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+        p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p); SportsLook.hair(c, p, rf, R);
         if (on) chosenFill(c, new RectF(rf), SportsLook.card(.8f * R), us);
         SportsData.Team me = ours(e, us.id), them = other(e, us.id);
         if (me == null || them == null) return;
@@ -1921,6 +1942,17 @@ final class StandingsView extends View {
         t.setTypeface(tf); t.setTextSize(size * R); t.setColor(col); t.setTextAlign(al);
         c.drawText(s, x, y, t);
         t.setTextAlign(Paint.Align.LEFT);
+    }
+    /** a heading on the team page; Neon Grid: "— NEXT GAME  ~/standings/next-game", a magenta dash, the folder in mono cyan */
+    private void headT(Canvas c, String s, float x, float y) {
+        if (!GlassPanel.neon()) { text(c, s, x, y, fSemi, 1.35f, INK, Paint.Align.LEFT); return; }
+        p.setStyle(Paint.Style.FILL); p.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(x, y - .62f * R, x + 1.4f * R, y - .36f * R, p);
+        float tx = x + 2.2f * R;
+        String up = s.toUpperCase(Locale.US);
+        t.setTypeface(fSemi); t.setTextSize(1.35f * R); t.setLetterSpacing(.12f); float tw = t.measureText(up);
+        text(c, up, tx, y, fSemi, 1.35f, INK, Paint.Align.LEFT);
+        t.setLetterSpacing(0);
+        text(c, "   ~/standings/" + NeonHome.slug(s), tx + tw, y, h.fMono, .85f, 0xB319E6FF, Paint.Align.LEFT);
     }
     private void stroke(Canvas c, RectF r, float rad, int col, float wdt) {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(wdt); p.setColor(col);

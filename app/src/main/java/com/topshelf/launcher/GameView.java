@@ -309,7 +309,17 @@ final class GameView extends FrameLayout implements NativeHome.Free {
         }
         private float measure(String s, Typeface tf, float size) { tp.setTypeface(tf); tp.setTextSize(size * R); return tp.measureText(s); }
         private String ellip(String s, Typeface tf, float size, float max) { tp.setTypeface(tf); tp.setTextSize(size * R); return TextUtils.ellipsize(s, tp, Math.max(1, max), TextUtils.TruncateAt.END).toString(); }
-        private void head(Canvas c, String s, float x, float y) { text(c, s, heavy, 1.6f, Color.WHITE, x, y, Paint.Align.LEFT, .06f); }
+        private void head(Canvas c, String s, float x, float y) {
+            if (GlassPanel.neon()) {      // Neon Grid: "— BY QUARTER  ~/game/by-quarter", a magenta dash, the folder in mono cyan
+                p.setStyle(Paint.Style.FILL); p.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(x, y - .72f * R, x + 1.4f * R, y - .42f * R, p);
+                float tx = x + 2.3f * R;
+                tp.setTypeface(heavy); tp.setTextSize(1.6f * R); tp.setLetterSpacing(.14f); float tw = tp.measureText(s); tp.setLetterSpacing(0);
+                text(c, s, heavy, 1.6f, Color.WHITE, tx, y, Paint.Align.LEFT, .14f);
+                text(c, "   ~/game/" + NeonHome.slug(s), h.fMono, 1f, 0xB319E6FF, tx + tw, y, Paint.Align.LEFT, 0);
+                return;
+            }
+            text(c, s, heavy, 1.6f, Color.WHITE, x, y, Paint.Align.LEFT, .06f);
+        }
 
         @Override protected void onDraw(Canvas c) {
             int w = getWidth(), hh = getHeight();
@@ -339,7 +349,9 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             maxScroll = Math.max(0, y + 3 * R - hh);
             if (phone) { backBar(c, w, px); return; }
             // the foot
-            text(c, "◀ ▶ choose   ·   OK select   ·   ▲ ▼ move   ·   Back close", h.fMed, 1.1f, Ui.WHITE_60, px, hh - 1.6f * R, Paint.Align.LEFT, 0);
+            String foot = "◀ ▶ choose   ·   OK select   ·   ▲ ▼ move   ·   Back close";
+            if (GlassPanel.neon()) text(c, NeonHome.keys(foot), h.fMono, 1.05f, 0xCC19E6FF, px, hh - 1.6f * R, Paint.Align.LEFT, 0);      // (Neon Grid: "[◀ ▶] choose    [OK] select …")
+            else text(c, foot, h.fMed, 1.1f, Ui.WHITE_60, px, hh - 1.6f * R, Paint.Align.LEFT, 0);
         }
 
         /** a phone: the back arrow and the page's name, staying put at the top while the page slides under it */
@@ -463,7 +475,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             p.setColor(c0); c.drawRect(0, 0, w, hh, p);
             Path sp = new Path(); sp.moveTo(w * .54f, 0); sp.lineTo(w, 0); sp.lineTo(w, hh); sp.lineTo(w * .46f, hh); sp.close();
             p.setColor(c1); c.drawPath(sp, p);
-            p.setColor(0x6B04070A); c.drawRect(0, 0, w, hh, p);
+            p.setColor(GlassPanel.neon() ? 0x6B07050F : 0x6B04070A); c.drawRect(0, 0, w, hh, p);
             float cx = w / 2f, ly = 3.4f * R, d = 9 * R;
             String st = state();
             JSONObject cm = comp(), sto = cm == null ? null : cm.optJSONObject("status"), ty = sto == null ? null : sto.optJSONObject("type");
@@ -487,7 +499,10 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 }
             }
             text(c, detail.toUpperCase(Locale.US), heavy, 1.8f, live ? GOLD : Color.WHITE, cx, ly + 4.4f * R, Paint.Align.CENTER, .04f);
-            if (live) { p.setColor(LIVE_C); GlassPanel.rr(c, new RectF(cx - 2.6f * R, 1.2f * R, cx + 2.6f * R, 3.1f * R), .4f * R, .4f * R, p); text(c, "LIVE", heavy, 1.1f, SportsLook.ON_LIVE, cx, 2.55f * R, Paint.Align.CENTER, .1f); }
+            if (live && GlassPanel.neon()) {      // Neon Grid: "[● LIVE]" in the terminal's face on a magenta plate
+                p.setColor(LIVE_C); GlassPanel.rr(c, new RectF(cx - 3.8f * R, 1.2f * R, cx + 3.8f * R, 3.1f * R), .4f * R, .4f * R, p);
+                text(c, "[● LIVE]", h.fMono, 1.1f, Color.WHITE, cx, 2.55f * R, Paint.Align.CENTER, .06f);
+            } else if (live) { p.setColor(LIVE_C); GlassPanel.rr(c, new RectF(cx - 2.6f * R, 1.2f * R, cx + 2.6f * R, 3.1f * R), .4f * R, .4f * R, p); text(c, "LIVE", heavy, 1.1f, SportsLook.ON_LIVE, cx, 2.55f * R, Paint.Align.CENTER, .1f); }
             JSONObject gi = sum == null ? null : sum.optJSONObject("gameInfo"), v = gi == null ? null : gi.optJSONObject("venue");
             if (v != null) text(c, v.optString("fullName").toUpperCase(Locale.US), cond, 1.1f, Ui.WHITE_85, cx, hh - 1.4f * R, Paint.Align.CENTER, .1f);
             return hh;
@@ -504,6 +519,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             float top = y + 2.8f * R, rowH = 3.4f * R, nameW = 14 * R, colW = Math.min(5.2f * R, (cw - nameW - 6 * R) / (n + 1));
             RectF box = new RectF(x, top, x + nameW + colW * (n + 1) + 3 * R, top + rowH * 3 + R);
             p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            SportsLook.hair(c, p, box, R);      // (Neon Grid: the box's cyan hairline)
             for (int k = 0; k < n; k++) {
                 String lab = base ? String.valueOf(k + 1) : sport.equals("football") || sport.equals("basketball") ? (k < 4 ? String.valueOf(k + 1) : "OT" + (k > 4 ? (k - 3) : "")) : String.valueOf(k + 1);
                 text(c, lab, cond, 1.2f, DIM, x + nameW + colW * k + colW / 2, top + 2.3f * R, Paint.Align.CENTER, 0);
@@ -528,6 +544,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             float top = y + 2.8f * R, gh = 13 * R;
             RectF box = new RectF(x, top, x + cw, top + gh + 2 * R);
             p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            SportsLook.hair(c, p, box, R);      // (Neon Grid: the box's cyan hairline)
             float gx0 = x + 9 * R, gx1 = x + cw - 2 * R, gy0 = top + R, gy1 = top + gh + R, mid = (gy0 + gy1) / 2;
             int n = wp.length();
             Path line = new Path(), upper = new Path(), lower = new Path();
@@ -538,11 +555,12 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 line.lineTo(px0, py); upper.lineTo(px0, Math.min(py, mid)); lower.lineTo(px0, Math.max(py, mid));
             }
             upper.lineTo(gx1, mid); upper.close(); lower.lineTo(gx1, mid); lower.close();
-            p.setColor((teamCol(1) & 0xFFFFFF) | Ui.BLACK_55); c.drawPath(upper, p);        // (home winning: above the middle)
-            p.setColor((teamCol(0) & 0xFFFFFF) | Ui.BLACK_55); c.drawPath(lower, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(Ui.WHITE_25);
+            boolean nn = GlassPanel.neon();      // (Neon Grid: a cyan line over a cyan and a magenta tint)
+            p.setColor(nn ? 0x3319E6FF : (teamCol(1) & 0xFFFFFF) | Ui.BLACK_55); c.drawPath(upper, p);        // (home winning: above the middle)
+            p.setColor(nn ? 0x33FF2E97 : (teamCol(0) & 0xFFFFFF) | Ui.BLACK_55); c.drawPath(lower, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(nn ? 0x4019E6FF : Ui.WHITE_25);
             p.setPathEffect(new DashPathEffect(new float[] { .5f * R, .4f * R }, 0)); c.drawLine(gx0, mid, gx1, mid, p); p.setPathEffect(null);
-            p.setStrokeWidth(Math.max(2, .16f * R)); p.setColor(Color.WHITE); c.drawPath(line, p);
+            p.setStrokeWidth(Math.max(2, .16f * R)); p.setColor(nn ? GlassPanel.NEON_CYAN : Color.WHITE); c.drawPath(line, p);
             p.setStyle(Paint.Style.FILL);
             double last = wp.optJSONObject(n - 1) == null ? .5 : wp.optJSONObject(n - 1).optDouble("homeWinPercentage", .5);
             String a0 = teams.get(0).optString("abbr"), a1 = teams.get(1).optString("abbr");
@@ -569,6 +587,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 int rows = cats == null ? 0 : Math.min(4, cats.length());
                 RectF box = new RectF(cx0, top, cx0 + colW, top + rows * rowH + 3.4f * R);
                 p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+                SportsLook.hair(c, p, box, R);
                 p.setColor(teamCol(side)); c.drawRect(cx0, top + 1.2f * R, cx0 + .4f * R, top + 2.6f * R, p);
                 text(c, tm == null ? "" : tm.optString("displayName", tm.optString("abbreviation")), heavy, 1.5f, Color.WHITE, cx0 + 1.4f * R, top + 2.4f * R, Paint.Align.LEFT, 0);
                 for (int k = 0; k < rows; k++) {
@@ -596,6 +615,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             int n = Math.min(12, sp.length());
             RectF box = new RectF(x, top, x + cw, top + n * rowH + R);
             p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            SportsLook.hair(c, p, box, R);      // (Neon Grid: the box's cyan hairline)
             for (int k = 0; k < n; k++) {
                 JSONObject pl = sp.optJSONObject(sp.length() - 1 - k);
                 if (pl == null) continue;
@@ -605,7 +625,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 p.setColor(teamCol(side)); c.drawCircle(x + 1.8f * R, ry - .5f * R, .45f * R, p);
                 String when = (per == null ? "" : "Q" + per.optInt("number")) + (clk == null ? "" : " " + clk.optString("displayValue"));
                 if (!sport.equals("football") && !sport.equals("basketball")) when = per == null ? "" : String.valueOf(per.optInt("number"));
-                text(c, when, cond, 1.2f, DIM, x + 3.2f * R, ry, Paint.Align.LEFT, 0);
+                text(c, when, GlassPanel.neon() ? h.fMono : cond, GlassPanel.neon() ? 1.1f : 1.2f, DIM, x + 3.2f * R, ry, Paint.Align.LEFT, 0);
                 String score = pl.optString("awayScore") + "–" + pl.optString("homeScore");
                 float sw = measure(score, heavy, 1.4f);
                 text(c, score, heavy, 1.4f, Color.WHITE, x + cw - 1.6f * R, ry, Paint.Align.RIGHT, 0);
@@ -629,6 +649,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             int n = Math.min(14, Math.min(s0.length(), s1.length()));
             RectF box = new RectF(x, top, x + cw, top + n * rowH + R);
             p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            SportsLook.hair(c, p, box, R);      // (Neon Grid: the box's cyan hairline)
             float mid = x + cw / 2;
             for (int k = 0; k < n; k++) {
                 JSONObject a = s0.optJSONObject(k), b = s1.optJSONObject(k);

@@ -104,7 +104,7 @@ final class Billboard extends FrameLayout {
         h = home;
         heavy = Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.SANS_SERIF, 800, false) : Typeface.DEFAULT_BOLD;
         setClipChildren(false);
-        setBackgroundColor(0xFF0B0C10);      // (its own dark ground: the photo slideshow isn't shown under it)
+        setBackgroundColor(neon ? 0xFF07050F : 0xFF0B0C10);      // (its own dark ground: the photo slideshow isn't shown under it)
         for (int i = 0; i < 2; i++) {
             bg[i] = new ImageView(getContext());
             bg[i].setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -130,7 +130,7 @@ final class Billboard extends FrameLayout {
         fightArt = new FrameLayout(getContext());
         fightArt.setAlpha(0f);
         fightArt.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF0A0204, 0xFF3A0A12, 0xFF120306 }));
-        vs = h.text(heavy, 18f, Ui.WHITE_12);
+        vs = h.text(neon ? h.fDisp : heavy, 18f, Ui.WHITE_12);
         vs.setText("VS");
         FrameLayout.LayoutParams vl = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
         vl.leftMargin = Math.round(h.W * .6f);
@@ -148,13 +148,14 @@ final class Billboard extends FrameLayout {
         ambient = new AmbientBars(getContext());
         // the shade that keeps the words readable: from the left, and from the bottom
         View sl = new View(getContext());
-        sl.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { Ui.BLACK_90, Ui.BLACK_70, Ui.BLACK_25, 0x00000000 }));
+        // (Neon Grid: the shades are violet-black, not black)
+        sl.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, neon ? new int[] { 0xE607050F, 0xB307050F, 0x4007050F, 0x0007050F } : new int[] { Ui.BLACK_90, Ui.BLACK_70, Ui.BLACK_25, 0x00000000 }));
         addView(sl, new LayoutParams(Math.round(h.W * .72f), LayoutParams.MATCH_PARENT));
         View sb = new View(getContext());
-        sb.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x00000000, Ui.BLACK_60, Ui.BLACK_85 }));
+        sb.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, neon ? new int[] { 0x0007050F, 0x9907050F, 0xD907050F } : new int[] { 0x00000000, Ui.BLACK_60, Ui.BLACK_85 }));
         addView(sb, new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(h.H * .4f), Gravity.BOTTOM));
         View st = new View(getContext());
-        st.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Ui.BLACK_55, 0x00000000 }));
+        st.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, neon ? new int[] { 0x8C07050F, 0x0007050F } : new int[] { Ui.BLACK_55, 0x00000000 }));
         addView(st, new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(h.H * .22f)));
         if (neon) {
             addView(new NeonHome.Corners(getContext(), h.R), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -220,7 +221,7 @@ final class Billboard extends FrameLayout {
         scoreRow.setGravity(Gravity.CENTER_VERTICAL);
         sLogoA = new ImageView(getContext()); sLogoB = new ImageView(getContext());
         for (ImageView v : new ImageView[] { sLogoA, sLogoB }) v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        scoreText = h.text(heavy, 4.4f, Color.WHITE);
+        scoreText = h.text(neon ? h.fDisp : heavy, 4.4f, Color.WHITE);
         scoreText.setFontFeatureSettings("tnum");
         scoreRow.addView(sLogoA, new LinearLayout.LayoutParams(h.px(6), h.px(6)));
         LinearLayout.LayoutParams sl2 = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl2.leftMargin = h.px(1.6f); sl2.rightMargin = h.px(1.6f);
@@ -279,7 +280,7 @@ final class Billboard extends FrameLayout {
                 livePulse.setDuration(1200); livePulse.setRepeatMode(android.animation.ValueAnimator.REVERSE); livePulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
             }
         }
-        hint = h.text(h.fReg, Ui.TEXT_M, Ui.WHITE_85);
+        hint = h.text(neon ? h.fMono : h.fReg, Ui.TEXT_M, neon ? 0xCC19E6FF : Ui.WHITE_85);
         hint.setShadowLayer(.6f * h.R, 0, .1f * h.R, Ui.BLACK_60);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
         hl.rightMargin = h.px(6); hl.bottomMargin = h.px(8.6f);
@@ -298,7 +299,7 @@ final class Billboard extends FrameLayout {
         TextView b = h.text(h.fSemi, Ui.TEXT_XL, Color.WHITE);
         b.setPadding(h.px(2.2f), h.px(1f), h.px(2.2f), h.px(1f));
         b.setBackground(GlassPanel.buttonBg(false, 1.3f * h.R, Ui.WHITE_20));
-        if (GlassPanel.airLike()) { b.setAllCaps(true); b.setLetterSpacing(.06f); b.setPadding(h.px(2.2f), h.px(1f), h.px(3.2f), h.px(1f)); }
+        if (GlassPanel.airLike()) { b.setAllCaps(true); b.setLetterSpacing(.06f); if (!GlassPanel.neon()) b.setPadding(h.px(2.2f), h.px(1f), h.px(3.2f), h.px(1f)); }      // (room for On Air's slanted end; Neon Grid's cut buttons are even)
         if (GlassPanel.neon()) b.setTypeface(h.fMono);
         return b;
     }
@@ -568,7 +569,7 @@ final class Billboard extends FrameLayout {
         for (int k = 1; k < Math.min(deck.size(), 6); k++) {
             int i = (cur + k) % deck.size();
             Slide o = deck.get(i);
-            if (b.length() > 0) b.append("  ·  ");
+            if (b.length() > 0) b.append("  //  ");
             b.append(String.format(Locale.US, "%02d ", i + 1)).append(o.strip.toUpperCase(Locale.US));
             if (o.live) {
                 int st = b.length();
@@ -722,7 +723,7 @@ final class Billboard extends FrameLayout {
         style(bGo, on && btn == 0); style(bMore, on && btn == 1);
         strip.setAlpha(row == 1 ? 1f : .8f);
         if (logBox != null) { logBox.setVisibility(row == 1 ? INVISIBLE : VISIBLE); strip.setVisibility(row == 1 ? VISIBLE : INVISIBLE); }
-        hint.setText(deck.isEmpty() || row == 0 ? "" : "◀ ▶ jump to one   ·   ▲ back");
+        hint.setText(deck.isEmpty() || row == 0 ? "" : neon ? NeonHome.keys("◀ ▶ jump to one   ·   ▲ back") : "◀ ▶ jump to one   ·   ▲ back");
         drawStrip();
     }
     private void style(TextView b, boolean f) {

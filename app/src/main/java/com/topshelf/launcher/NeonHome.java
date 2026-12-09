@@ -86,7 +86,7 @@ final class NeonHome {
         private void paint() {
             // the whole title plus one space for the cursor at the end, always: the layout never changes
             SpannableString sp = new SpannableString(text + " ");
-            if (shown < text.length()) sp.setSpan(new ForegroundColorSpan(Color.TRANSPARENT), shown, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (shown < text.length()) sp.setSpan(new Hide(), shown, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             boolean cursor = blinks < 99 && (shown < text.length() || blinks % 2 == 0);
             if (cursor) {
                 int at = Math.min(shown, text.length());
@@ -221,13 +221,21 @@ final class NeonHome {
 
     /** a hint as keys in brackets: "OK · Preview  ·  hold OK · More" → "[OK] preview   [HOLD OK] more" */
     static String keys(String hint) {
+        /* "OK · Open in Nuvio   ·   hold OK · More   ·   ◀ ▶ choose   ·   Back · The Dark Knight" →
+           "[OK] Open in Nuvio    [HOLD OK] More    [◀ ▶] choose    [BACK] The Dark Knight": the key in capitals in
+           brackets, the words as they were (names keep their case); a lone key ("OK") is just "[OK]" */
         StringBuilder b = new StringBuilder();
         for (String part : hint.split("\\s{2,}·\\s{2,}")) {
             part = part.trim();
-            int d = part.indexOf(" · ");
+            if (part.isEmpty()) continue;
             if (b.length() > 0) b.append("    ");
-            if (d < 0) { b.append(part.toLowerCase(java.util.Locale.US)); continue; }
-            b.append('[').append(part.substring(0, d).toUpperCase(java.util.Locale.US)).append("] ").append(part.substring(d + 3).toLowerCase(java.util.Locale.US));
+            java.util.regex.Matcher ar = java.util.regex.Pattern.compile("^([◀▶▲▼←→↑↓]+(?:\\s*[◀▶▲▼←→↑↓]+)*)\\s*(?:·\\s*)?(.*)$").matcher(part);
+            if (ar.find() && !ar.group(1).isEmpty()) { b.append('[').append(ar.group(1).trim()).append(']'); if (!ar.group(2).isEmpty()) b.append(' ').append(ar.group(2)); continue; }
+            int d = part.indexOf(" · ");
+            if (d > 0 && part.substring(0, d).matches("(?i)hold OK|OK|Back|Menu|Play|Pause|Play/Pause|Hold|Home")) { b.append('[').append(part.substring(0, d).toUpperCase(java.util.Locale.US)).append("] ").append(part.substring(d + 3)); continue; }
+            java.util.regex.Matcher k = java.util.regex.Pattern.compile("^(hold OK|OK|Back|BACK|Menu)\\b\\s*(.*)$").matcher(part);
+            if (k.find()) { b.append('[').append(k.group(1).toUpperCase(java.util.Locale.US)).append(']'); if (!k.group(2).isEmpty()) b.append(' ').append(k.group(2)); continue; }
+            b.append(part);
         }
         return b.toString();
     }
@@ -262,5 +270,10 @@ final class NeonHome {
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    /** letters not typed yet: see-through, and without the title's glow (it showed the whole title as a ghost) */
+    static final class Hide extends android.text.style.CharacterStyle {
+        @Override public void updateDrawState(android.text.TextPaint tp) { tp.setColor(Color.TRANSPARENT); tp.clearShadowLayer(); }
     }
 }

@@ -29,6 +29,57 @@ body.look-neon .mi.sel, body.look-neon .srow.sel, body.look-neon .tab.sel, body.
 body.look-neon .srow.sel .val { color: rgba(255,255,255,.8); }
 body.look-neon .tab.active { border-radius: 0; }
 
+/* ---- Neon Grid's Multiview (the TV's Live TV › Multiview): the violet-black ground with a soft magenta glow, the
+   tiles cut at two corners (top left, bottom right) with a cyan hairline, the one you're on with cyan brackets
+   (drawn inside the tile: its cut shape clips anything outside it), details in the terminal's face; not on a phone held upright */
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-SemiBold.ttf"); font-weight: 600; }
+body.look-neon:not(.portrait) #player.mv { background: radial-gradient(ellipse at 50% 42%, rgba(255,46,151,.16), rgba(255,46,151,0) 62%), #07050F; }
+body.look-neon:not(.portrait) .mvt, body.look-neon:not(.portrait) .mvadd {
+  --cut: 1.3cqw; --wire: rgba(25,230,255,.45); --lw: .1cqw;
+  border-radius: 0; box-shadow: none; background: #07050F;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+/* the hairline: a border (clipped at the two cut corners) and the two diagonals across them */
+body.look-neon:not(.portrait) .mvt::after, body.look-neon:not(.portrait) .mvadd::after {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; box-sizing: border-box;
+  border: var(--lw) solid var(--wire);
+  background:
+    linear-gradient(to bottom right, transparent calc(50% - var(--lw)), var(--wire) calc(50% - var(--lw)), var(--wire) 50%, transparent 50%) left top / var(--cut) var(--cut) no-repeat,
+    linear-gradient(to bottom right, transparent 50%, var(--wire) 50%, var(--wire) calc(50% + var(--lw)), transparent calc(50% + var(--lw))) right bottom / var(--cut) var(--cut) no-repeat;
+}
+body.look-neon:not(.portrait) .mvt.f, body.look-neon:not(.portrait) .mvadd.f { box-shadow: none; --wire: #19E6FF; --lw: .14cqw; }
+/* the one you're on: cyan brackets at the two square corners and along the two cut ones */
+body.look-neon:not(.portrait) .mvt.f::before, body.look-neon:not(.portrait) .mvadd.f::before {
+  content: ""; position: absolute; inset: .35cqw; z-index: 5; pointer-events: none;
+  --arm: 2.4cqw; --bw: .28cqw; --c2: calc(var(--cut) * .75);
+  background:
+    linear-gradient(#19E6FF, #19E6FF) right top / var(--arm) var(--bw) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) right top / var(--bw) var(--arm) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) left bottom / var(--arm) var(--bw) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) left bottom / var(--bw) var(--arm) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) calc(var(--c2)) top / var(--arm) var(--bw) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) left calc(var(--c2)) / var(--bw) var(--arm) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) right calc(var(--c2)) bottom / var(--arm) var(--bw) no-repeat,
+    linear-gradient(#19E6FF, #19E6FF) right bottom calc(var(--c2)) / var(--bw) var(--arm) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--bw)), #19E6FF calc(50% - var(--bw)), #19E6FF 50%, transparent 50%) left top / var(--c2) var(--c2) no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #19E6FF 50%, #19E6FF calc(50% + var(--bw)), transparent calc(50% + var(--bw))) right bottom / var(--c2) var(--c2) no-repeat;
+}
+body.look-neon:not(.portrait) .mvt video { background: #07050F; }
+body.look-neon:not(.portrait) .mvl { background: linear-gradient(rgba(7,5,15,0), rgba(7,5,15,.88)); }
+body.look-neon:not(.portrait) .mvl b { text-transform: uppercase; letter-spacing: .04em; }
+body.look-neon:not(.portrait) .mvl i, body.look-neon:not(.portrait) .mve { font-family: "JetBrains Mono", monospace; }
+body.look-neon:not(.portrait) .mvl i { color: rgba(25,230,255,.8); }
+body.look-neon:not(.portrait) .mve { background: rgba(7,5,15,.78); }
+body.look-neon:not(.portrait) .mve b { font-family: "Chakra Petch", Inter, sans-serif; text-transform: uppercase; }
+body.look-neon:not(.portrait) .mvs i { border-color: rgba(25,230,255,.2); border-top-color: #19E6FF; }
+body.look-neon:not(.portrait) .mvsnd { border-radius: 0; background: rgba(7,5,15,.75); color: #19E6FF; box-shadow: inset 0 0 0 .1cqw rgba(25,230,255,.6);
+  clip-path: polygon(.5cqw 0, 100% 0, 100% calc(100% - .5cqw), calc(100% - .5cqw) 100%, 0 100%, 0 .5cqw); }
+body.look-neon:not(.portrait) .mvadd { border: none; background: rgba(18,10,38,.72); color: rgba(25,230,255,.85);
+  font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; }
+body.look-neon:not(.portrait) #mvgrid.n1 .mvadd, body.look-neon:not(.portrait) #mvgrid.n2 .mvadd { border-radius: 0; --cut: 1cqw; }
+body.look-neon:not(.portrait) .mvadd.f, body.look-neon:not(.portrait) #mvgrid.n1 .mvadd.f, body.look-neon:not(.portrait) #mvgrid.n2 .mvadd.f { background: #FF2E97; color: #fff; border-color: transparent; }
+
 /* ---- Backlit Shelf: the shelf's light as the highlight, dark words on it */
 body.look-shelf .mi.sel, body.look-shelf .srow.sel, body.look-shelf .tab.sel, body.look-shelf .tb.sel {
   background: var(--look-light, #FFC983) !important; color: #1A1410 !important;
