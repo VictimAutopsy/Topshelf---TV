@@ -978,11 +978,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private void placeLit() {
         if (!GlassPanel.neon()) return;
         if (neonLit == null) {
-            neonLit = h.text(h.fMono, Ui.TEXT_S, Color.WHITE);
+            // plain magenta text, no plate (Chad, 1.0.536); a soft glow keeps it readable over a backdrop
+            neonLit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA);
             neonLit.setSingleLine(true); neonLit.setEllipsize(TextUtils.TruncateAt.END);
             neonLit.setLetterSpacing(.04f);
-            neonLit.setBackgroundColor(GlassPanel.NEON_MAGENTA);
-            neonLit.setPadding(h.px(.7f), h.px(.25f), h.px(.7f), h.px(.25f));
+            neonLit.setPadding(0, h.px(.25f), 0, h.px(.25f));
+            neonLit.setShadowLayer(h.px(.5f), 0, 0, 0xB307050F);
         }
         if (neonLit.getParent() != null) ((FrameLayout) neonLit.getParent()).removeView(neonLit);
         PosterView p = focused;
