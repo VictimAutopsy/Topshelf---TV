@@ -70,7 +70,9 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private static float cardH(Row x) { return x.kind.equals("wide") ? WH : x.kind.equals("tile") ? TH : PH; }
     private static float lead(Row x) { return x.kind.equals("top") && !GlassPanel.neon() ? NUM : 0; }      // (Neon Grid: the number sits on the poster)
     private static float pitch(Row x) { return lead(x) + cardW(x) + (x.kind.equals("wide") ? 2f : GAP); }
-    private static float rowH(Row x) { return x.kind.equals("wide") ? 24.2f : x.kind.equals("tile") ? 18.6f : ROW_H; }
+    // (Neon Grid: poster rows 1.6 rem taller, room for the lit name under the poster — it ran into the next row's
+    // heading once it was made larger, 1.0.572)
+    private static float rowH(Row x) { return x.kind.equals("wide") ? 24.2f : x.kind.equals("tile") ? 18.6f : ROW_H + (GlassPanel.neon() ? 1.6f : 0); }
     /** where a card starts in its row (rem): Top 10's tenth card leaves room for a two-digit number as big as the rest */
     private static final float TEN_EXTRA = 4.2f;
     private static float cellX(Row x, int c) { return PAD + lead(x) + c * pitch(x) + (x.kind.equals("top") && c >= 9 && !GlassPanel.neon() ? TEN_EXTRA : 0); }
