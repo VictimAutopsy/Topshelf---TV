@@ -522,7 +522,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
     boolean editingNow() { return editing >= 0; }
 
     void show() {
-        if (GlassPanel.neon() && !phn) h.shotLater("full-settings", null);
+        if (GlassPanel.neon() && !phn) h.shotLater("full-settings", null, new NativeHome.Still() { @Override public boolean now() { return shown; } });
         if (shown) return;
         shown = true;
         setVisibility(VISIBLE);
@@ -574,7 +574,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         back.setVisibility(b.isEmpty() || phn ? GONE : VISIBLE);
         topList = o.optInt("sec", -1) < 0;
         title.setText(o.optString("title"));
-        foot.setText(GlassPanel.neon() && !phn ? NeonHome.slashes(o.optString("foot")) : o.optString("foot"));
+        foot.setText(GlassPanel.neon() && !phn ? NeonHome.keyWords(NeonHome.slashes(o.optString("foot"))) : o.optString("foot"));
         data = o.optJSONArray("rows") == null ? new JSONArray() : o.optJSONArray("rows");
         StringBuilder s = new StringBuilder(o.optString("title")).append('|');
         for (int i = 0; i < data.length(); i++) { JSONObject r = data.optJSONObject(i); s.append(r.optString("label")).append(r.optBoolean("chev")).append(r.optBoolean("gap")).append('|'); }

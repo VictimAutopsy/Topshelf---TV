@@ -927,7 +927,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
         else if (!on) untuck();
     }
-    private boolean tucked;
+    private boolean tucked, barsDown;
+    /** Neon Grid: the terminal line beside the page's name runs under the tabs, so it steps aside while the top bar
+       is down (the name stays) and comes back when the bar goes */
+    void barsHidden(boolean hide) {
+        barsDown = !hide;
+        if (neonPrompt == null || tucked) return;
+        neonPrompt.animate().cancel(); neonPrompt.animate().alpha(hide ? 1f : 0f).setDuration(hide ? Ui.MOVE : Ui.FAST).start();
+    }
     /** the rows come back up (the first press after they tucked away does only this) */
     private boolean untuck() {
         if (!tucked && rowsBox.getTranslationY() == 0) return false;
@@ -935,7 +942,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         tucked = false;
         trBgShade.animate().cancel(); trBgShade.animate().alpha(1f).setDuration(Ui.SLIDE).start();
         label.animate().cancel(); label.animate().alpha(1f).setDuration(Ui.MOVE).start();
-        if (neonPrompt != null) { neonPrompt.animate().cancel(); neonPrompt.animate().alpha(1f).setDuration(Ui.MOVE).start(); }
+        if (neonPrompt != null) { neonPrompt.animate().cancel(); neonPrompt.animate().alpha(barsDown ? 0f : 1f).setDuration(Ui.MOVE).start(); }
         rowsBox.animate().cancel();
         rowsBox.animate().translationY(0).setDuration(Ui.SLIDE).setInterpolator(TileView.EASE).start();
         return was;

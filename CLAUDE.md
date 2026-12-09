@@ -167,7 +167,7 @@ Quick compile check without building:
   face with `~/live $`, the details panel in mono/Orbitron, a cut cyan frame and `[● LIVE]` on the preview (no melting
   edges), `>206` in pink, the live score in pink mono, a hairline under the times; Sports — Chakra Petch everywhere
   (`SportsLook.neonHeavy/neonCond`), SPORTS title, cyan tab you're in, row headings with folders, cut cards with
-  hairlines, a bar down your teams' cards, the side ahead in cyan, `[● LIVE]`, the lit plate under the card; alerts,
+  hairlines, a bar down your teams' cards, the side ahead in cyan, `[● LIVE]`, the lit name under the card (plain text since 1.0.540); alerts,
   Settings' surfaces and section names, app tiles (lock-on / hairline) and loading shapes too. Not done on purpose:
   scanlines and the clock readouts over Home (trailers; the bar has the clock).
   1.0.520: the top bar's tabs and buttons cut, not round (`NativeHome.neonCut` in `pill`/`TabBg`/the round buttons;
@@ -222,6 +222,11 @@ Quick compile check without building:
   it), the rotation log names what comes next (not just MOVIE / TV SHOW), playlist group names without emoji
   (`NeonHome.plain`), the guide's favourite stars pink and bells cyan, "[OK] twice for full screen". More snapshots:
   `neon-full-player`, `-live-bar`, `-menu`, `-dialog`, `-search`.
+  1.0.540 (Chad: take the plate off Sports too, "continue to refine and upgrade"): Sports' lit name under the card
+  is plain magenta text like Movies & TV's (`litChip`); on Movies & TV the terminal line beside the page's name fades
+  while the top bar is down (it ran under the tabs: `NativeVod.barsHidden`); dialog buttons "> INSTALL NOW" /
+  "[ LATER ]"; Settings' foot names keys in brackets (`NeonHome.keyWords`); snapshots skip a screen already gone
+  (`NativeHome.Still`) and put video holes on the dark ground (they came out white).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

@@ -53,6 +53,16 @@ final class NeonHome {
     }
 
     /** "A   ·   B" → "A  //  B" */
+    /** a key named in running words ("OK on “Photos” to reload", "hold OK on a channel") in brackets, as the hints
+        have it: "[OK] on “Photos” to reload", "[HOLD OK] on a channel" */
+    static String keyWords(String s) {
+        if (s == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![\\[\\w])((?:[Hh]old )?OK|Back)(?= (?:on|to|puts|and|again)\\b)").matcher(s);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) m.appendReplacement(b, "[" + m.group(1).toUpperCase(java.util.Locale.US) + "]");
+        m.appendTail(b);
+        return b.toString();
+    }
     static String slashes(String meta) { return meta == null ? "" : meta.replace("   ·   ", "  //  ").replace(" · ", " // "); }
 
     /** a title typing itself in, then its cursor blinking a few times and going */

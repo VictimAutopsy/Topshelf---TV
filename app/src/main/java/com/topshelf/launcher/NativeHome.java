@@ -213,7 +213,7 @@ final class NativeHome extends FrameLayout {
     private NativeVod vodFor(String id) {
         if (id.equals("home") && vodH != null) return vodH;
         if (!id.equals("series")) return vodM;
-        if (vodS == null) { vodS = new NativeVod(this); vodS.setVisibility(INVISIBLE); addView(vodS, indexOfChild(vodM) + 1, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); }
+        if (vodS == null) { vodS = new NativeVod(this); vodS.setVisibility(INVISIBLE); addView(vodS, indexOfChild(vodM) + 1, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); vodS.barsHidden(barsHiddenNow()); }
         return vodS;
     }
     private NativeFind find;
@@ -472,6 +472,7 @@ final class NativeHome extends FrameLayout {
 
         // --- Movies & TV Shows (over Home's layers, under the bars)
         vod = vodM = new NativeVod(this);
+        vodM.barsHidden(barsHiddenNow());
         vodS = null; vodH = null;
         if (phone) { vodH = new NativeVod(this, true); vodH.setVisibility(INVISIBLE); }
         // Continue watching changed (you watched something, Trakt synced): the rows and the top shelf again
@@ -2146,13 +2147,22 @@ final class NativeHome extends FrameLayout {
     }
     /* Neon Grid: one half-size picture of the whole screen (bars and all) per version and screen, sent with the
        reports, so the look can be checked against the sketches off the TV (video isn't in it) */
-    void shotLater(final String name, final String onTab) {
+    /** is the screen a snapshot was asked for still the one showing? */
+    interface Still { boolean now(); }
+    void shotLater(final String name, final String onTab) { shotLater(name, onTab, null); }
+    void shotLater(final String name, final String onTab, final Still still) {
         postDelayed(new Runnable() { @Override public void run() {
             if (onTab != null && !onTab.equals(tab)) return;
+            if (still != null && !still.now()) return;      // (gone already: the picture would be of another screen)
             String nm = appsWanted ? "full-apps" : name;
             View root = act.getWindow().getDecorView();
             if (root.getWidth() <= 0) return;
-            try { Bitmap b = Bitmap.createBitmap(root.getWidth() / 2, root.getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(0xFF07050F); c.scale(.5f, .5f); root.draw(c); bridge.reportPic("neon-" + nm, b); } catch (Throwable ignored) { }
+            try {
+                Bitmap b = Bitmap.createBitmap(root.getWidth() / 2, root.getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); root.draw(c);
+                // (a video's place is a hole in the window — it came out white — so the picture goes on the dark ground)
+                Bitmap g = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); new Canvas(g).drawColor(0xFF07050F); new Canvas(g).drawBitmap(b, 0, 0, null); b.recycle();
+                bridge.reportPic("neon-" + nm, g);
+            } catch (Throwable ignored) { }
         } }, 3500);
     }
 
@@ -2224,6 +2234,8 @@ final class NativeHome extends FrameLayout {
         setBarsHidden(hide);
         if (live != null) live.barsHidden(hide);
         if (sports != null) sports.barsHidden(hide);
+        if (vodM != null) vodM.barsHidden(hide);
+        if (vodS != null) vodS.barsHidden(hide);
     }
     private void setBarsHiddenTop(boolean hide) {
         Diag.ev(hide ? "top bars hidden" : "top bars shown");

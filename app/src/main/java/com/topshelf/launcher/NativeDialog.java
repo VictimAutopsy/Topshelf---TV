@@ -99,6 +99,10 @@ final class NativeDialog extends FrameLayout {
         if (bs != null) for (int i = 0; i < bs.length(); i++) {
             TextView b = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE);
             b.setText(bs.optString(i));
+            if (GlassPanel.neon()) {      // (Neon Grid: the buttons as on Home — "> INSTALL NOW", "[ LATER ]")
+                String w = bs.optString(i).toUpperCase(java.util.Locale.US);
+                b.setText(i == 0 ? "> " + w : "[ " + w + " ]"); b.setLetterSpacing(.1f);
+            }
             b.setPadding(h.px(1.8f), h.px(.85f), h.px(1.8f), h.px(.85f));
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
             if (i > 0) l.leftMargin = h.px(1);

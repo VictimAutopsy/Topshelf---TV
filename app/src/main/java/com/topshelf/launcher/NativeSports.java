@@ -1277,12 +1277,13 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         litChip(zone.equals("grid") && to != null && focused != null ? to : null);
     }
     private TextView lit;
-    /** Neon Grid: under the game card you're on, "> RANGERS v HURRICANES · OK to watch" on a magenta plate */
+    /** Neon Grid: under the game card you're on, "> RANGERS v HURRICANES // [OK] watch" in plain magenta text, no
+        plate (Chad took the plate off Movies & TV in 1.0.536 and here in 1.0.540); a soft dark glow keeps it readable */
     private void litChip(RectF under) {
         if (!GlassPanel.neon() || thumb) return;
         if (lit == null) {
-            lit = h.text(h.fMono, Ui.TEXT_S, Color.WHITE); lit.setSingleLine(true); lit.setEllipsize(TextUtils.TruncateAt.END);
-            lit.setBackgroundColor(GlassPanel.NEON_MAGENTA); lit.setPadding(h.px(.7f), h.px(.25f), h.px(.7f), h.px(.25f));
+            lit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA); lit.setSingleLine(true); lit.setEllipsize(TextUtils.TruncateAt.END);
+            lit.setLetterSpacing(.04f); lit.setIncludeFontPadding(false); lit.setShadowLayer(h.px(.5f), 0, 0, 0xB307050F);
             lit.setMaxWidth(h.px(CW * 1.6f));
             addView(lit, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         }
@@ -1292,7 +1293,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         String what = ts != null && ts.length() == 2 ? (ts.optJSONObject(0).optString("name") + " v " + ts.optJSONObject(1).optString("name")) : it.optString("name", it.optString("title"));
         if (what.trim().isEmpty()) { lit.setVisibility(INVISIBLE); return; }
         lit.setText("> " + what.toUpperCase(java.util.Locale.US) + (ts != null && !"post".equals(it.optString("state")) ? "  //  [OK] watch" : ""));
-        lit.setTranslationX(under.left); lit.setTranslationY(under.bottom + .7f * R);
+        lit.setTranslationX(under.left); lit.setTranslationY(under.bottom + .5f * R);
         lit.setVisibility(VISIBLE);
     }
     private final Runnable heroLater = new Runnable() { @Override public void run() {

@@ -376,7 +376,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         if (curAsk != null) curAsk.cancel();          // (the addons still answering for the last one stop being waited for)
         final Addons.Ask ask = curAsk = new Addons.Ask();
         videoId = vid; streamsFor = vid; streams.clear(); asked.clear(); strSel = 0; panel.revealStr();
-        if (GlassPanel.neon() && !h.phone) h.shotLater("full-streams", null);
+        if (GlassPanel.neon() && !h.phone) h.shotLater("full-streams", null, new NativeHome.Still() { @Override public boolean now() { return shownNow() && streamsScreen(); } });
         for (JSONObject o : Addons.get(getContext()).enabled())
             if (Addons.offers(o.optJSONObject("manifest"), "stream", item.optString("type"), vid)) asked.put(o.optJSONObject("manifest").optString("name"), "…");
         if (asked.isEmpty()) asked.put("Addons", "none of your addons offer streams for this");
