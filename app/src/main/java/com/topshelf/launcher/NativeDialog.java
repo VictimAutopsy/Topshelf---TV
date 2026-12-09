@@ -51,6 +51,7 @@ final class NativeDialog extends FrameLayout {
         col.setPadding(h.px(3), h.px(2.8f), h.px(3), h.px(2.6f));
         title = h.text(h.fSemi, 2f, Color.WHITE);
         title.setLetterSpacing(-.01f);
+        if (GlassPanel.neon()) { title.setTypeface(h.fDisp); title.setAllCaps(true); title.setLetterSpacing(.06f); title.setTextColor(GlassPanel.NEON_CYAN); title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.8f * R); }      // (Neon Grid)
         col.addView(title);
         bodyClip = new FrameLayout(c);
         bodyClip.setClipChildren(true);
@@ -127,7 +128,7 @@ final class NativeDialog extends FrameLayout {
         int toneCol = "good".equals(tone) ? 0xFF30D158 : "ok".equals(tone) ? 0xFFFF9F0A : "slow".equals(tone) ? 0xFFFF453A : 0;
         if (!head) {
             View dot = new View(getContext());
-            GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(toneCol == 0 ? Ui.WHITE_20 : toneCol); dot.setBackground(d);
+            GradientDrawable d = GlassPanel.gd(); d.setShape(GradientDrawable.OVAL); d.setColor(toneCol == 0 ? Ui.WHITE_20 : toneCol); dot.setBackground(d);
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(h.px(.6f), h.px(.6f)); dl.rightMargin = h.px(.7f);
             r.addView(dot, dl);
         } else {
@@ -143,7 +144,7 @@ final class NativeDialog extends FrameLayout {
             r.addView(c, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, i == 0 ? 3.2f : 1f));
         }
         if (!head) {
-            GradientDrawable line = new GradientDrawable(); line.setColor(0x0FFFFFFF);
+            GradientDrawable line = GlassPanel.gd(); line.setColor(0x0FFFFFFF);
             r.setBackground(null);
         }
         return r;

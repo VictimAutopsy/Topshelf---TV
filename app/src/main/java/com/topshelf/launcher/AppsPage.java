@@ -262,7 +262,7 @@ final class AppsPage extends FrameLayout {
             boolean on = zone == 0 && i == chipSel, picked = i == chosen;
             if (on) { c.setBackground(GlassPanel.buttonBg(true, .5f * R, Color.WHITE)); c.setTextColor(GlassPanel.buttonText(true)); }
             else {
-                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                android.graphics.drawable.GradientDrawable g = GlassPanel.gd();
                 g.setCornerRadius(GlassPanel.corner(.5f * R));
                 g.setColor(picked ? Ui.WHITE_95 : Ui.WHITE_12);
                 c.setBackground(g);

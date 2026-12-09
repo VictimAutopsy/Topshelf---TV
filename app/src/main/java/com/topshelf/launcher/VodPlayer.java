@@ -89,6 +89,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         tSub = h.text(h.fMed, Ui.TEXT_S, Ui.WHITE_75); tSub.setSingleLine(true); tSub.setEllipsize(TextUtils.TruncateAt.END);
         tTitle = h.text(h.fSemi, 2.3f, Color.WHITE); tTitle.setSingleLine(true); tTitle.setEllipsize(TextUtils.TruncateAt.END);
         tTitle.setShadowLayer(.8f * R, 0, .1f * R, Ui.BLACK_60); tSub.setShadowLayer(.6f * R, 0, .1f * R, Ui.BLACK_60);
+        if (GlassPanel.neon()) { tTitle.setTypeface(h.fDisp); tTitle.setAllCaps(true); tTitle.setLetterSpacing(.04f); tTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2f * R); tSub.setTypeface(h.fMono); tSub.setTextColor(0xCC19E6FF); }      // (Neon Grid: the title in the display face, what it is in the terminal's)
         col.addView(tSub);
         LinearLayout.LayoutParams ttl = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT); ttl.topMargin = h.px(.3f);
         col.addView(tTitle, ttl);
@@ -117,7 +118,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         buildPauseInfo();
         buildOpening();
         skipBtn = h.text(h.fSemi, Ui.TEXT_XL, 0xFF111111);
-        GradientDrawable sb = new GradientDrawable(); sb.setCornerRadius(h.px(2.4f)); sb.setColor(Ui.WHITE_95); skipBtn.setBackground(sb);
+        GradientDrawable sb = GlassPanel.gd(); sb.setCornerRadius(h.px(2.4f)); sb.setColor(Ui.WHITE_95); skipBtn.setBackground(sb);
+        if (GlassPanel.neon()) { sb.setColor(GlassPanel.NEON_MAGENTA); skipBtn.setTextColor(Color.WHITE); skipBtn.setAllCaps(true); skipBtn.setLetterSpacing(.12f); }      // (Neon Grid)
         skipBtn.setPadding(h.px(2.2f), h.px(1.1f), h.px(2.2f), h.px(1.1f));
         skipBtn.setElevation(h.px(.6f));
         LayoutParams kl = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
@@ -127,7 +129,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         skipBtn.setAlpha(0f); skipBtn.setVisibility(GONE);
         // Up next: the next episode, counting down to it
         upCard = new LinearLayout(getContext()); upCard.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable ub = new GradientDrawable(); ub.setCornerRadius(h.px(1.8f)); ub.setColor(0xE6141820); ub.setStroke(Math.max(1, h.px(.08f)), Ui.WHITE_20);
+        GradientDrawable ub = GlassPanel.gd(); ub.setCornerRadius(h.px(1.8f)); ub.setColor(GlassPanel.neon() ? 0xF2120A26 : 0xE6141820); ub.setStroke(Math.max(1, h.px(.08f)), GlassPanel.neon() ? 0xB319E6FF : Ui.WHITE_20);
         upCard.setBackground(ub);
         upCard.setPadding(h.px(2f), h.px(1.6f), h.px(2f), h.px(1.6f));
         upCard.setElevation(h.px(.8f));
@@ -137,7 +139,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         upCard.addView(upName, unl);
         LinearLayout ubtns = new LinearLayout(getContext()); ubtns.setGravity(Gravity.CENTER_VERTICAL);
         upPlay = h.text(h.fSemi, Ui.TEXT_L, 0xFF111111);
-        GradientDrawable pb = new GradientDrawable(); pb.setCornerRadius(h.px(1.6f)); pb.setColor(Color.WHITE); upPlay.setBackground(pb);
+        GradientDrawable pb = GlassPanel.gd(); pb.setCornerRadius(h.px(1.6f)); pb.setColor(Color.WHITE); upPlay.setBackground(pb);
+        if (GlassPanel.neon()) { pb.setColor(GlassPanel.NEON_MAGENTA); upPlay.setTextColor(Color.WHITE); upLab.setTypeface(h.fMono); upLab.setTextColor(GlassPanel.NEON_CYAN); }
         upPlay.setPadding(h.px(1.6f), h.px(.7f), h.px(1.6f), h.px(.7f));
         ubtns.addView(upPlay);
         upCredits = h.text(h.fMed, Ui.TEXT_M, Ui.WHITE_85); upCredits.setText("Back · watch the credits");
@@ -177,7 +180,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         View dim = new View(getContext()); dim.setBackgroundColor(Ui.BLACK_60);
         opening.addView(dim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         View vig = new View(getContext());
-        GradientDrawable vg = new GradientDrawable(); vg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        GradientDrawable vg = GlassPanel.gd(); vg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         vg.setColors(new int[] { 0x00000000, Ui.BLACK_55 }); vg.setGradientRadius(h.px(78)); vig.setBackground(vg);
         opening.addView(vig, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         LinearLayout col = new LinearLayout(getContext()); col.setOrientation(LinearLayout.VERTICAL); col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -258,13 +261,13 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         @Override protected void onDraw(Canvas c) {
             int w = getWidth(), hh = getHeight();
             float rad = hh / 2f;
-            p.setColor(Ui.WHITE_20); r.set(0, 0, w, hh); c.drawRoundRect(r, rad, rad, p);
+            p.setColor(Ui.WHITE_20); r.set(0, 0, w, hh); GlassPanel.rr(c, r, rad, rad, p);
             if (!on) return;
             float f = ((SystemClock.uptimeMillis() - t0) % 1500) / 1500f;
             float e = f < .5f ? 2 * f * f : 1 - (float) Math.pow(-2 * f + 2, 2) / 2;     // (eases in and out)
             float seg = w * .35f, x = -seg + (w + seg) * e;
             p.setColor(Color.WHITE); r.set(Math.max(0, x), 0, Math.min(w, x + seg), hh);
-            if (r.width() > 0) c.drawRoundRect(r, rad, rad, p);
+            if (r.width() > 0) GlassPanel.rr(c, r, rad, rad, p);
             postInvalidateOnAnimation();
         }
     }
@@ -442,7 +445,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         upName.setText(next.optString("name", next.optString("title", "Next episode")));
         upPlay.setText("▶  Play now · " + upLeft);
         hideSkip();
-        GradientDrawable ub = new GradientDrawable(); ub.setCornerRadius(GlassPanel.corner(h.px(1.8f))); ub.setColor(0xE6141820); ub.setStroke(Math.max(1, h.px(.08f)), Ui.WHITE_20);
+        GradientDrawable ub = GlassPanel.gd(); ub.setCornerRadius(GlassPanel.corner(h.px(1.8f))); ub.setColor(0xE6141820); ub.setStroke(Math.max(1, h.px(.08f)), Ui.WHITE_20);
         upCard.setBackground(ub);
         btnOn = null; syncButtons();
         upCard.setVisibility(VISIBLE); upCard.bringToFront();
@@ -1061,7 +1064,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private void flash(int side) {
         if (flashT == null) {
             flashT = h.text(h.fSemi, 1.8f, Color.WHITE); flashT.setGravity(Gravity.CENTER);
-            GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(0x66000000); flashT.setBackground(g);
+            GradientDrawable g = GlassPanel.gd(); g.setShape(GradientDrawable.OVAL); g.setColor(0x66000000); flashT.setBackground(g);
             addView(flashT, new LayoutParams(h.px(11), h.px(11), Gravity.CENTER_VERTICAL));
         }
         int n = side < 0 ? 10 : 30;
@@ -1318,9 +1321,10 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         private final RectF r = new RectF();
         private final Path path = new Path();
         float[] bx = new float[0]; float by, ty, tx0, tx1;        // (where things are: for a finger)
+        private final android.graphics.Path nb = new android.graphics.Path(), nb2 = new android.graphics.Path();
         Bar(android.content.Context c) {
             super(c);
-            tTime.setTypeface(h.fMed); tTime.setTextSize(1.1f * R); tTime.setColor(Ui.WHITE_85); tTime.setFontFeatureSettings("tnum");
+            tTime.setTypeface(GlassPanel.neon() ? h.fMono : h.fMed); tTime.setTextSize(1.1f * R); tTime.setColor(Ui.WHITE_85); tTime.setFontFeatureSettings("tnum");
             tNum.setTypeface(h.fSemi); tNum.setTextSize(.74f * R); tNum.setTextAlign(Paint.Align.CENTER);
             st.setStyle(Paint.Style.STROKE); st.setStrokeCap(Paint.Cap.ROUND); st.setStrokeJoin(Paint.Join.ROUND);
         }
@@ -1343,11 +1347,17 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             tTime.setTextAlign(Paint.Align.LEFT); c.drawText(left, pad, base, tTime);
             tTime.setTextAlign(Paint.Align.RIGHT); c.drawText(right, w - pad, base, tTime);
             float th = (seekRow ? .62f : .44f) * R, len = tx1 - tx0;
-            p.setColor(Ui.WHITE_20); r.set(tx0, ty - th / 2, tx1, ty + th / 2); c.drawRoundRect(r, th, th, p);
-            p.setColor(0x52FFFFFF); r.set(tx0, ty - th / 2, tx0 + len * Math.min(1, buf / span), ty + th / 2); c.drawRoundRect(r, th, th, p);
+            p.setColor(Ui.WHITE_20); r.set(tx0, ty - th / 2, tx1, ty + th / 2); GlassPanel.rr(c, r, th, th, p);
+            boolean nn = GlassPanel.neon();
+            p.setColor(nn ? 0x5919E6FF : 0x52FFFFFF); r.set(tx0, ty - th / 2, tx0 + len * Math.min(1, buf / span), ty + th / 2); GlassPanel.rr(c, r, th, th, p);
             float posX = tx0 + len * Math.min(1, pos / span), kx = tx0 + len * Math.min(1, tw / span);
-            p.setColor(Color.WHITE); r.set(tx0, ty - th / 2, posX, ty + th / 2); c.drawRoundRect(r, th, th, p);
-            if (seekRow) {
+            p.setColor(nn ? GlassPanel.NEON_MAGENTA : Color.WHITE); r.set(tx0, ty - th / 2, posX, ty + th / 2); GlassPanel.rr(c, r, th, th, p);
+            if (nn) {      // Neon Grid: a cyan diamond for where you are on the timeline
+                float d = (seekRow ? 1.05f : .7f) * R;
+                android.graphics.Path dm = new android.graphics.Path(); float kxx = seekRow ? kx : posX;
+                dm.moveTo(kxx, ty - d); dm.lineTo(kxx + d, ty); dm.lineTo(kxx, ty + d); dm.lineTo(kxx - d, ty); dm.close();
+                p.setColor(GlassPanel.NEON_CYAN); c.drawPath(dm, p);
+            } else if (seekRow) {
                 p.setColor(Ui.WHITE_25); c.drawCircle(kx, ty, 1.25f * R, p);
                 p.setColor(Color.WHITE); c.drawCircle(kx, ty, .8f * R, p);
             } else c.drawCircle(posX, ty, .62f * R, p);
@@ -1375,6 +1385,15 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
                 String id = bs.get(i);
                 boolean f = row == 1 && i == sel;
                 float x = bx[i], rad = id.equals("play") ? 3f * R : id.equals("back") || id.equals("fwd") ? 2.5f * R : small;
+                if (GlassPanel.neon()) {      // Neon Grid: cut square buttons, the one you're on magenta with the cyan brackets
+                    r.set(x - rad, by - rad, x + rad, by + rad);
+                    p.setColor(f ? GlassPanel.NEON_MAGENTA : 0xB3120A26); GlassPanel.Chamfer.shape(nb, r.left, r.top, r.right, r.bottom, rad * .45f); c.drawPath(nb, p);
+                    if (!f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, .08f * R)); p.setColor(0x6619E6FF); c.drawPath(nb, p); p.setStyle(Paint.Style.FILL); }
+                    else { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2.5f, .2f * R)); p.setColor(GlassPanel.NEON_CYAN); p.setStrokeCap(Paint.Cap.SQUARE);
+                        GlassPanel.brackets(c, r.left - .4f * R, r.top - .4f * R, r.right + .4f * R, r.bottom + .4f * R, rad * .45f + .3f * R, rad * .55f, p, nb2); p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL); }
+                    icon(c, id, x, by, Color.WHITE);
+                    continue;
+                }
                 p.setColor(f ? Color.WHITE : 0x17FFFFFF); c.drawCircle(x, by, rad, p);
                 icon(c, id, x, by, f ? 0xFF111418 : Color.WHITE);
             }
@@ -1461,7 +1480,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             float u = R * .085f;      // (a 24-unit icon box, centred)
             if (id.equals("play")) {
                 if (paused) { path.reset(); float k = 1.05f * R; path.moveTo(x - k * .65f, y - k); path.lineTo(x + k, y); path.lineTo(x - k * .65f, y + k); path.close(); c.drawPath(path, p); }
-                else { float bw = .42f * R, bh = 2f * R; r.set(x - .8f * R, y - bh / 2, x - .8f * R + bw, y + bh / 2); c.drawRoundRect(r, .12f * R, .12f * R, p); r.offset(1.6f * R - bw, 0); c.drawRoundRect(r, .12f * R, .12f * R, p); }
+                else { float bw = .42f * R, bh = 2f * R; r.set(x - .8f * R, y - bh / 2, x - .8f * R + bw, y + bh / 2); GlassPanel.rr(c, r, .12f * R, .12f * R, p); r.offset(1.6f * R - bw, 0); GlassPanel.rr(c, r, .12f * R, .12f * R, p); }
             } else if (id.equals("back") || id.equals("fwd")) {
                 boolean cw = id.equals("fwd");
                 float ar = 1.1f * R;
@@ -1484,7 +1503,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             } else if (id.equals("episodes")) {
                 c.drawLine(x - 8 * u, y - 6 * u, x + 8 * u, y - 6 * u, st); c.drawLine(x - 8 * u, y, x + 8 * u, y, st); c.drawLine(x - 8 * u, y + 6 * u, x + 3 * u, y + 6 * u, st);
             } else if (id.equals("subs")) {
-                r.set(x - 9 * u, y - 6.5f * u, x + 9 * u, y + 6.5f * u); c.drawRoundRect(r, 2 * u, 2 * u, st);
+                r.set(x - 9 * u, y - 6.5f * u, x + 9 * u, y + 6.5f * u); GlassPanel.rr(c, r, 2 * u, 2 * u, st);
                 c.drawLine(x - 5 * u, y + 1.5f * u, x - 1 * u, y + 1.5f * u, st); c.drawLine(x + 1.5f * u, y + 1.5f * u, x + 5 * u, y + 1.5f * u, st);
                 c.drawLine(x - 5 * u, y - 2.5f * u, x + 5 * u, y - 2.5f * u, st);
             } else if (id.equals("audio")) {

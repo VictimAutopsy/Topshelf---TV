@@ -109,7 +109,7 @@ final class RedditLogin extends FrameLayout {
         bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(24), 0, dp(24), 0);
-        GradientDrawable g = new GradientDrawable(); g.setColor(0xFF1C1D24);
+        GradientDrawable g = GlassPanel.gd(); g.setColor(0xFF1C1D24);
         bar.setBackground(g);
         addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, top));
         wv.loadUrl(LOGIN);

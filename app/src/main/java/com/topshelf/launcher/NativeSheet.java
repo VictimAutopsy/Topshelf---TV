@@ -341,9 +341,9 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             row.setPadding(h.px(2.4f), 0, h.px(2.4f), 0);
             if (set) row.setBackgroundColor(0xFF1B2430);
             FrameLayout mark = new FrameLayout(c);
-            GradientDrawable mg = new GradientDrawable(); mg.setCornerRadius(GlassPanel.corner(.5f * R)); mg.setStroke(Math.max(2, h.px(.24f)), set ? hl : 0xFF4A5563);
+            GradientDrawable mg = GlassPanel.gd(); mg.setCornerRadius(GlassPanel.corner(.5f * R)); mg.setStroke(Math.max(2, h.px(.24f)), set ? hl : 0xFF4A5563);
             mark.setBackground(mg);
-            if (set) { View dot = new View(c); GradientDrawable dg = new GradientDrawable(); dg.setCornerRadius(GlassPanel.corner(.3f * R)); dg.setColor(hl); dot.setBackground(dg); mark.addView(dot, new LayoutParams(h.px(1.2f), h.px(1.2f), Gravity.CENTER)); }
+            if (set) { View dot = new View(c); GradientDrawable dg = GlassPanel.gd(); dg.setCornerRadius(GlassPanel.corner(.3f * R)); dg.setColor(hl); dot.setBackground(dg); mark.addView(dot, new LayoutParams(h.px(1.2f), h.px(1.2f), Gravity.CENTER)); }
             row.addView(mark, new LinearLayout.LayoutParams(h.px(2.35f), h.px(2.35f)));
             TextView nm = h.text(set ? h.fSemi : h.fMed, 1.9f, Color.WHITE); nm.setText(o.optString("l")); nm.setSingleLine(true); nm.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1); nl.leftMargin = h.px(1.6f);
@@ -403,9 +403,9 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             if (GlassPanel.neon()) row.setBackground(on ? new NeonHome.RowBox(GlassPanel.NEON_MAGENTA, 0) : new NeonHome.RowBox(0x99120A26, 0x5919E6FF));      // (Neon Grid: boxes, the one you're on filled magenta)
             else if (!on) row.setBackground(new RowBg(0, line, Math.max(1, h.px(.1f))));
             else if (air) row.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
-            else { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); row.setBackground(g); }
+            else { GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); row.setBackground(g); }
             View mark = new View(getContext());
-            GradientDrawable mg = new GradientDrawable(); mg.setCornerRadius(GlassPanel.corner(.7f * R));
+            GradientDrawable mg = GlassPanel.gd(); mg.setCornerRadius(GlassPanel.corner(.7f * R));
             if (set) mg.setColor(on ? st : GlassPanel.selFill()); else mg.setStroke(Math.max(1, h.px(.16f)), on ? st : Ui.WHITE_50);
             mark.setBackground(mg);
             row.addView(mark, new LinearLayout.LayoutParams(h.px(1.4f), h.px(1.4f)));
@@ -484,13 +484,13 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 // choosing a section: the look's highlight
                 if (GlassPanel.neon()) v.setBackground(new NeonHome.RowBox(0x40FF2E97, GlassPanel.NEON_MAGENTA));      // (Neon Grid: a magenta box, not On Air's slanted bar)
                 else if (air) v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
-                else { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); v.setBackground(g); }
+                else { GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); v.setBackground(g); }
             } else if (GlassPanel.neon()) {
                 v.setBackground(new NeonHome.RowBox(0x1FFF2E97, 0x99FF2E97));
             } else {
                 // inside it: a quiet plate with the highlight's colour down its edge
-                GradientDrawable plate = new GradientDrawable(); plate.setColor(air ? (GlassPanel.neon() ? 0xFF1A1034 : 0xFF17171B) : Ui.WHITE_12);
-                GradientDrawable edge = new GradientDrawable(); edge.setColor(GlassPanel.selFill());
+                GradientDrawable plate = GlassPanel.gd(); plate.setColor(air ? (GlassPanel.neon() ? 0xFF1A1034 : 0xFF17171B) : Ui.WHITE_12);
+                GradientDrawable edge = GlassPanel.gd(); edge.setColor(GlassPanel.selFill());
                 android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { plate, edge });
                 ld.setLayerWidth(1, h.px(.4f)); ld.setLayerGravity(1, Gravity.LEFT | Gravity.FILL_VERTICAL);
                 v.setBackground(ld);
@@ -624,6 +624,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             l.setSingleLine(true); l.setEllipsize(TextUtils.TruncateAt.END);
             v.addView(l, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
             TextView val = h.text(h.fMed, sec ? 1.05f : pane ? 1.5f : 1.35f, Ui.WHITE_60);
+            if (GlassPanel.neon() && pane && !sec) { val.setTypeface(h.fMono); val.setAllCaps(true); val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.3f * R); }      // (Neon Grid: values in the terminal's face, capitals)
             val.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             /* a value may take up to 62% of its row (it was held to a narrow column made for the small sheet: on the
                full-screen Settings long values were cut off with half the row empty beside them) */
@@ -658,7 +659,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 updRow = i;
                 updCard = new LinearLayout(c); updCard.setGravity(Gravity.CENTER_VERTICAL);
                 updCard.setPadding(h.px(1.6f), h.px(1.4f), h.px(1.2f), h.px(1.4f));
-                GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.corner(1.2f * R)); g.setColor(0xFF131A23); g.setStroke(lh, 0xFF222C38);
+                GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(GlassPanel.corner(1.2f * R)); g.setColor(0xFF131A23); g.setStroke(lh, 0xFF222C38);
                 updCard.setBackground(g);
                 TextView tag = h.text(SportsLook.cond(), 1.5f, GlassPanel.selText()); tag.setText("UPDATE"); tag.setLetterSpacing(.08f);
                 GlassPanel.onButton(tag, GlassPanel.corner(.5f * R), h.px(.9f), h.px(.3f));
@@ -669,7 +670,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 updCard.addView(t, tl);
                 TextView go = h.text(h.fSemi, 1.55f, Color.WHITE); go.setText("Open");
                 go.setPadding(h.px(1.6f), h.px(.9f), h.px(1.6f), h.px(.9f));
-                GradientDrawable gb = new GradientDrawable(); gb.setCornerRadius(GlassPanel.corner(.6f * R)); gb.setStroke(lh, 0xFF2A3442); go.setBackground(gb);
+                GradientDrawable gb = GlassPanel.gd(); gb.setCornerRadius(GlassPanel.corner(.6f * R)); gb.setStroke(lh, 0xFF2A3442); go.setBackground(gb);
                 updCard.addView(go);
                 LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
                 ul.leftMargin = ul.rightMargin = h.px(1.9f); ul.topMargin = h.px(1); ul.bottomMargin = h.px(1);
@@ -699,7 +700,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 v.setPadding(h.px(1.9f), 0, h.px(1.4f), 0);
                 v.setMinimumHeight(h.px(8.5f));
                 FrameLayout box = new FrameLayout(c);
-                GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(GlassPanel.corner(.8f * R)); bg.setColor(0xFF131A23); bg.setStroke(lh, 0xFF222C38); box.setBackground(bg);
+                GradientDrawable bg = GlassPanel.gd(); bg.setCornerRadius(GlassPanel.corner(.8f * R)); bg.setColor(0xFF131A23); bg.setStroke(lh, 0xFF222C38); box.setBackground(bg);
                 View ic = new View(c); HomeIcons hi = new HomeIcons(iconFor(d.optString("label")), 1.9f); hi.setColor(Color.WHITE); ic.setBackground(hi);
                 box.addView(ic, new LayoutParams(h.px(2.4f), h.px(2.4f), Gravity.CENTER));
                 v.addView(box, new LinearLayout.LayoutParams(h.px(4.7f), h.px(4.7f)));
@@ -783,7 +784,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 return;
             }
             if (on && GlassPanel.airLike()) r.v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
-            else if (on) { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); r.v.setBackground(g); }
+            else if (on) { GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); r.v.setBackground(g); }
             else if (pane) r.v.setBackground(new RowBg(air ? (GlassPanel.neon() ? 0xFF150C2C : 0xFF141418) : Ui.WHITE_7, firstInCard(i) ? 0 : air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_7, Math.max(1, h.px(.1f))));
             else r.v.setBackground(null);
             r.label.setTextColor(on ? st : Color.WHITE);
@@ -935,7 +936,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         input.setInputType(type);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         input.setPadding(h.px(.8f), h.px(.4f), h.px(.8f), h.px(.4f));
-        GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(.6f * R); bg.setColor(Color.WHITE); bg.setStroke(Math.max(2, h.px(.13f)), 0xFF0A84FF);
+        GradientDrawable bg = GlassPanel.gd(); bg.setCornerRadius(.6f * R); bg.setColor(Color.WHITE); bg.setStroke(Math.max(2, h.px(.13f)), 0xFF0A84FF);
         input.setBackground(bg);
         input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int action, KeyEvent ev) {

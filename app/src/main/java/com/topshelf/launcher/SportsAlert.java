@@ -88,7 +88,7 @@ final class SportsAlert extends FrameLayout {
         boolean air = GlassPanel.airLike();
         // the bar and its tag follow the look (set each time: the look can change in Settings)
         final float rad = GlassPanel.corner(1.95f * h.R);
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(air ? 0xFF0B0B0D : 0xFA0B0D12); bg.setCornerRadius(rad);
+        GradientDrawable bg = GlassPanel.gd(); bg.setColor(air ? 0xFF0B0B0D : 0xFA0B0D12); bg.setCornerRadius(rad);
         card.setBackground(bg);
         card.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); }
@@ -109,7 +109,7 @@ final class SportsAlert extends FrameLayout {
         setLogo(logoA, a); setLogo(logoB, b);
         setHint(hintText, ok);
         if (GlassPanel.neon()) {      // Neon Grid: violet-black with a cyan hairline, the score in the look's face, the detail and OK in the terminal's
-            GradientDrawable nb = new GradientDrawable(); nb.setColor(0xF2120A26); nb.setStroke(Math.max(1, h.px(.08f)), 0xB319E6FF);
+            GradientDrawable nb = GlassPanel.gd(); nb.setColor(0xF2120A26); nb.setStroke(Math.max(1, h.px(.08f)), 0xB319E6FF);
             card.setBackground(nb);
             tag.setBackground(new GlassPanel.Cut(GlassPanel.NEON_MAGENTA)); tag.setPadding(h.px(1.1f), 0, h.px(2f), 0); tag.setLetterSpacing(.18f);
             headline.setTypeface(SportsLook.heavy()); headline.setLetterSpacing(.02f);

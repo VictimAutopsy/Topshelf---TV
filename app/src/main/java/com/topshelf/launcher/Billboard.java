@@ -178,7 +178,7 @@ final class Billboard extends FrameLayout {
         eyebrow.setGravity(Gravity.CENTER_VERTICAL);
         chip = h.text(h.fSemi, Ui.TEXT_S, Color.WHITE);
         chip.setText("LIVE"); chip.setLetterSpacing(.08f);
-        GradientDrawable cb = new GradientDrawable(); cb.setColor(0xFFE5484D); cb.setCornerRadius(GlassPanel.airLike() ? 0 : .5f * h.R);
+        GradientDrawable cb = GlassPanel.gd(); cb.setColor(0xFFE5484D); cb.setCornerRadius(GlassPanel.airLike() ? 0 : .5f * h.R);
         chip.setBackground(neon ? new GlassPanel.Chamfer(GlassPanel.NEON_MAGENTA, 0, 0) : cb); chip.setPadding(h.px(.75f), h.px(.25f), h.px(.75f), h.px(.25f));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); cl.rightMargin = h.px(1f);
         eyebrow.addView(chip, cl);
@@ -337,9 +337,9 @@ final class Billboard extends FrameLayout {
                 }
             } else if (lk.equals("shelf")) {
                 int light = GlassPanel.shelfLight();
-                p.setColor(Ui.WHITE_20); r.set(0, 0, w, hgt); c.drawRoundRect(r, rr, rr, p);
+                p.setColor(Ui.WHITE_20); r.set(0, 0, w, hgt); GlassPanel.rr(c, r, rr, rr, p);
                 if (f > 0) {
-                    p.setColor(light); r.set(0, 0, w * f, hgt); c.drawRoundRect(r, rr, rr, p);
+                    p.setColor(light); r.set(0, 0, w * f, hgt); GlassPanel.rr(c, r, rr, rr, p);
                 }
             } else if (lk.equals("ink")) {
                 float o = Math.max(1f, hgt * .45f);
@@ -347,8 +347,8 @@ final class Billboard extends FrameLayout {
                 p.setColor(GlassPanel.inkColor | 0xFF000000); c.drawRect(0, 0, w - o, hgt - o, p);
                 if (f > 0) { p.setColor(GlassPanel.inkPaper()); c.drawRect(0, 0, (w - o) * f, hgt - o, p); }
             } else {
-                p.setColor(on ? Ui.WHITE_40 : Ui.WHITE_25); r.set(0, 0, w, hgt); c.drawRoundRect(r, rr, rr, p);
-                if (f > 0) { p.setColor(Color.WHITE); r.set(0, 0, w * f, hgt); c.drawRoundRect(r, rr, rr, p); }
+                p.setColor(on ? Ui.WHITE_40 : Ui.WHITE_25); r.set(0, 0, w, hgt); GlassPanel.rr(c, r, rr, rr, p);
+                if (f > 0) { p.setColor(Color.WHITE); r.set(0, 0, w * f, hgt); GlassPanel.rr(c, r, rr, rr, p); }
             }
         }
     }

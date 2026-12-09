@@ -196,6 +196,12 @@ Quick compile check without building:
   a dash and folder, seasons magenta/cyan, the streams panel with a cyan wire, magenta tab, `~/streams $` line, cut
   stream cards with hairlines, `[ BEST PICK ]` magenta, the addon's words in mono; the guide's playlist list
   (`CatView`) cut rows with the magenta raised group and brackets. Snapshots: `neon-full-title`, `neon-full-streams`.
+  1.0.530, a sweep of every screen (Chad: "go through the entire thing again"): every rounded box drawn on a canvas
+  goes through `GlassPanel.rr` and every plain shape drawable is `GlassPanel.gd()` — both cut in Neon Grid (round
+  dots stay round), so no screen keeps round corners; the movie player (magenta timeline, cyan diamond, cut buttons
+  with brackets, display-face title, Skip intro / Up next), Live TV full screen (controls, banner, channel list) and
+  Recordings, Search (lock-on, wired box), pop-up menus (magenta box), dialogs' titles, toasts (wired, magenta tab),
+  the floating bar's tabs and its clock/weather in mono, Settings' values in mono.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

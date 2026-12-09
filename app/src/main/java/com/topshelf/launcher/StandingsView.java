@@ -1250,7 +1250,7 @@ final class StandingsView extends View {
     private float[] paneBack(Canvas c, Pane pn) {
         float x = pn.x, y = pn.y, w = pn.w, in = 1.3f * R;
         rf.set(x, y, x + w, y + pn.hh);
-        p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+        p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
         stroke(c, rf, SportsLook.card(1.2f * R), EDGE, Math.max(1, .07f * R));
         float yy = y;
         if (!pn.title.isEmpty()) {
@@ -1357,11 +1357,11 @@ final class StandingsView extends View {
         double d = numOf(v);
         float bw = 3f * R, cxm = right - colW + 1.5f * R + bw / 2;     // (clear of the column before it)
         rf.set(cxm - bw / 2, mid - .22f * R, cxm + bw / 2, mid + .22f * R);
-        p.setColor(chosen ? Ui.WHITE_20 : 0x0FFFFFFF); c.drawRoundRect(rf, .22f * R, .22f * R, p);
+        p.setColor(chosen ? Ui.WHITE_20 : 0x0FFFFFFF); GlassPanel.rr(c, rf, .22f * R, .22f * R, p);
         float len = (float) Math.min(1, Math.abs(d) / diffMax) * bw / 2;
         if (len > .5f) {
             rf.set(d >= 0 ? cxm : cxm - len, mid - .22f * R, d >= 0 ? cxm + len : cxm, mid + .22f * R);
-            p.setColor(chosen ? Color.WHITE : d >= 0 ? IN : RED); p.setAlpha(Math.min(dimA, chosen ? 235 : 215)); c.drawRoundRect(rf, .22f * R, .22f * R, p); p.setAlpha(255);
+            p.setColor(chosen ? Color.WHITE : d >= 0 ? IN : RED); p.setAlpha(Math.min(dimA, chosen ? 235 : 215)); GlassPanel.rr(c, rf, .22f * R, .22f * R, p); p.setAlpha(255);
         }
         p.setColor(chosen ? Ui.WHITE_50 : Ui.WHITE_20); float hw = Math.max(.5f, .03f * R); c.drawRect(cxm - hw, mid - .45f * R, cxm + hw, mid + .45f * R, p);
         String s = v.isEmpty() ? "" : d > 0 && !v.startsWith("+") ? "+" + v : v.replace("-", "−");
@@ -1391,7 +1391,7 @@ final class StandingsView extends View {
         }
         int col = lift(teamColor(pn.flat.get(ri)), .2);
         p.setShader(new LinearGradient(glow.left, 0, glow.right, 0, new int[] { withA(col, 245), withA(col, 120), withA(col, 46) }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP));
-        c.drawRoundRect(glow, .7f * R, .7f * R, p);
+        GlassPanel.rr(c, glow, .7f * R, .7f * R, p);
         p.setShader(null);
         if (!phone) SportsLook.ring(c, p, glow, .7f * R, R, 255);        // (a phone has no remote: the glow alone)
     }
@@ -1483,13 +1483,13 @@ final class StandingsView extends View {
         float k = (float) (.5 + .5 * Math.sin(SystemClock.uptimeMillis() / 380.0));
         for (int pn = 0; pn < 2; pn++) {
             float x = pad + pn * (pw + gap);
-            rf.set(x, top, x + pw, top + 40 * R); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            rf.set(x, top, x + pw, top + 40 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             for (int i = 0; i < 12; i++) {
                 float y = top + 3.2f * R + i * 3 * R;
                 p.setColor(TRACK); p.setAlpha((int) (150 + 80 * k));
                 rf.set(x + 3 * R, y, x + 5.1f * R, y + 2.1f * R); c.drawOval(rf, p);
-                rf.set(x + 6 * R, y + .6f * R, x + 6 * R + (8 + (i * 7 % 5)) * R, y + 1.5f * R); c.drawRoundRect(rf, .45f * R, .45f * R, p);
-                rf.set(x + pw - 22 * R, y + .6f * R, x + pw - 1.4f * R, y + 1.5f * R); c.drawRoundRect(rf, .45f * R, .45f * R, p);
+                rf.set(x + 6 * R, y + .6f * R, x + 6 * R + (8 + (i * 7 % 5)) * R, y + 1.5f * R); GlassPanel.rr(c, rf, .45f * R, .45f * R, p);
+                rf.set(x + pw - 22 * R, y + .6f * R, x + pw - 1.4f * R, y + 1.5f * R); GlassPanel.rr(c, rf, .45f * R, .45f * R, p);
                 p.setAlpha(255);
             }
         }
@@ -1511,9 +1511,9 @@ final class StandingsView extends View {
         int col = lift(teamColor(r), .14);
         rf.set(pad, hy, w - pad, hy + hH);
         p.setShader(new LinearGradient(pad, 0, w - pad, 0, new int[] { withA(col, 255), withA(col, 95), PANEL }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP));
-        c.drawRoundRect(rf, SportsLook.card(1.4f * R), SportsLook.card(1.4f * R), p);
+        GlassPanel.rr(c, rf, SportsLook.card(1.4f * R), SportsLook.card(1.4f * R), p);
         p.setShader(new LinearGradient(0, hy, 0, hy + hH, 0x0FFFFFFF, Ui.BLACK_25, Shader.TileMode.CLAMP));
-        c.drawRoundRect(rf, SportsLook.card(1.4f * R), SportsLook.card(1.4f * R), p);
+        GlassPanel.rr(c, rf, SportsLook.card(1.4f * R), SportsLook.card(1.4f * R), p);
         p.setShader(null);
         stroke(c, rf, SportsLook.card(1.4f * R), Ui.WHITE_7, Math.max(1, .07f * R));
         float ls = 8 * R, lx = pad + 2 * R;
@@ -1542,7 +1542,7 @@ final class StandingsView extends View {
             for (int i = 0; i < n; i++) {
                 int res = result(td.past.get(n - 1 - i), r.id);
                 rf.set(x0 + i * (d + gp), hy + 5.4f * R, x0 + i * (d + gp) + d, hy + 5.4f * R + d);
-                p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); p.setAlpha(235); c.drawRoundRect(rf, .4f * R, .4f * R, p); p.setAlpha(255);
+                p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); p.setAlpha(235); GlassPanel.rr(c, rf, .4f * R, .4f * R, p); p.setAlpha(255);
                 text(c, res > 0 ? "W" : res < 0 ? "L" : soccer ? "D" : "T", rf.centerX(), rf.top + 1.15f * R, fSemi, .9f, BG, Paint.Align.CENTER);
             }
         }
@@ -1550,7 +1550,7 @@ final class StandingsView extends View {
         if (td == null || td.loading) {
             text(c, "Getting " + r.name + "'s games…", pad, top + 1.2f * R, fSemi, 1.35f, SUB, Paint.Align.LEFT);
             float kk = (float) (.5 + .5 * Math.sin(SystemClock.uptimeMillis() / 380.0));
-            for (int i = 0; i < 3; i++) { float x = pad + i * 38 * R; rf.set(x, top + 2.4f * R, x + 35.6f * R, top + 12.9f * R); p.setColor(PANEL); p.setAlpha((int) (170 + 85 * kk)); c.drawRoundRect(rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); p.setAlpha(255); }
+            for (int i = 0; i < 3; i++) { float x = pad + i * 38 * R; rf.set(x, top + 2.4f * R, x + 35.6f * R, top + 12.9f * R); p.setColor(PANEL); p.setAlpha((int) (170 + 85 * kk)); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); p.setAlpha(255); }
             anim = true;
             c.restoreToCount(save);
             return;
@@ -1561,13 +1561,13 @@ final class StandingsView extends View {
         List<SportsData.Ev> nx0 = teamList(0);
         text(c, "Next game", ax, top + 1.2f * R, fSemi, 1.35f, INK, Paint.Align.LEFT);
         if (nx0.isEmpty()) {
-            rf.set(ax, fy, ax + aw, fy + 4 * R); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            rf.set(ax, fy, ax + aw, fy + 4 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             text(c, td.err.isEmpty() ? "No games scheduled." : "ESPN didn't send the schedule (" + td.err + ").", ax + 1.4f * R, fy + 2.5f * R, fMed, 1.2f, SUB, Paint.Align.LEFT);
         } else {
             SportsData.Ev e = nx0.get(0);
             rf.set(ax, fy, ax + aw, fy + fh);
             teamHits.add(new Object[] { new RectF(rf), 0, 0 });
-            p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             if (tcol == 0 && tsel == 0) chosenFill(c, rf, SportsLook.card(1.2f * R), r);
             SportsData.Team opp = other(e, r.id), me = ours(e, r.id);
             if (featLogo != null && opp != null && opp.logo.equals(featFor)) { rf.set(ax + 2.4f * R, fy + (fh - 5 * R) / 2, ax + 7.4f * R, fy + (fh + 5 * R) / 2); c.drawBitmap(featLogo, null, rf, p); }
@@ -1579,7 +1579,7 @@ final class StandingsView extends View {
             if (live && me != null && opp != null) { t.setTypeface(fSemi); t.setTextSize(2.4f * R); scoreW = t.measureText(me.score + "–" + opp.score) + 2 * R; t.setTextSize(2.1f * R); }
             text(c, TextUtils.ellipsize(vs, t, aw - 11 * R - scoreW, TextUtils.TruncateAt.END).toString(), tx, fy + 3.7f * R, fSemi, 2.1f, INK, Paint.Align.LEFT);
             if (live) {
-                rf.set(tx, fy + 4.9f * R, tx + 4.6f * R, fy + 6.7f * R); p.setColor(RED); c.drawRoundRect(rf, SportsLook.card(.9f * R), SportsLook.card(.9f * R), p);
+                rf.set(tx, fy + 4.9f * R, tx + 4.6f * R, fy + 6.7f * R); p.setColor(RED); GlassPanel.rr(c, rf, SportsLook.card(.9f * R), SportsLook.card(.9f * R), p);
                 text(c, "Live", rf.centerX(), fy + 6.15f * R, fSemi, 1.05f, Color.WHITE, Paint.Align.CENTER);
                 text(c, e.detail, tx + 5.4f * R, fy + 6.2f * R, fMed, 1.25f, SUB, Paint.Align.LEFT);
                 if (me != null && opp != null) text(c, me.score + "–" + opp.score, ax + aw - 1.6f * R, fy + 3.9f * R, fSemi, 2.4f, INK, Paint.Align.RIGHT);
@@ -1599,7 +1599,7 @@ final class StandingsView extends View {
         // results
         List<SportsData.Ev> ps = teamList(1);
         text(c, "Results", bx, top + 1.2f * R, fSemi, 1.35f, INK, Paint.Align.LEFT);
-        if (ps.isEmpty()) { rf.set(bx, fy, bx + bw, fy + 4 * R); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); text(c, "No results yet this season.", bx + 1.4f * R, fy + 2.5f * R, fMed, 1.2f, SUB, Paint.Align.LEFT); }
+        if (ps.isEmpty()) { rf.set(bx, fy, bx + bw, fy + 4 * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p); text(c, "No results yet this season.", bx + 1.4f * R, fy + 2.5f * R, fMed, 1.2f, SUB, Paint.Align.LEFT); }
         for (int i = 0; i < ps.size(); i++) {
             float y = fy + i * 3.4f * R;
             teamHits.add(new Object[] { new RectF(bx, y, bx + bw, y + 3 * R), 1, i });
@@ -1616,7 +1616,7 @@ final class StandingsView extends View {
                 if (one == null) continue;
                 JSONObject ath = one.optJSONObject("athlete");
                 float y = fy + shown * 4.8f * R;
-                rf.set(cx, y, cx + cw, y + 4.4f * R); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+                rf.set(cx, y, cx + cw, y + 4.4f * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
                 text(c, cat.optString("displayName"), cx + 1.2f * R, y + 1.7f * R, fMed, 1.05f, TER, Paint.Align.LEFT);
                 t.setTypeface(fMed); t.setTextSize(1.15f * R);
                 String val = TextUtils.ellipsize(one.optString("displayValue"), t, cw * .45f, TextUtils.TruncateAt.END).toString();
@@ -1687,7 +1687,7 @@ final class StandingsView extends View {
             for (int i = 0; i < n; i++) {
                 int res = result(td.past.get(n - 1 - i), r.id);
                 rf.set(x0 + i * (d + gp), fy, x0 + i * (d + gp) + d, fy + d);
-                p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); c.drawRoundRect(rf, SportsLook.card(.35f * R), SportsLook.card(.35f * R), p);
+                p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); GlassPanel.rr(c, rf, SportsLook.card(.35f * R), SportsLook.card(.35f * R), p);
                 text(c, res > 0 ? "W" : res < 0 ? "L" : soccer ? "D" : "T", rf.centerX(), rf.top + 1.08f * R, fSemi, .85f, BG, Paint.Align.CENTER);
             }
         }
@@ -1716,7 +1716,7 @@ final class StandingsView extends View {
             for (int i = 0; i < lead.size(); i++) {
                 JSONObject cat = lead.get(i)[0], one = lead.get(i)[1], ath = one.optJSONObject("athlete");
                 float bx = pad + i * (bw + gp), iw = bw - 2 * R;
-                rf.set(bx, by0, bx + bw, by0 + bh); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+                rf.set(bx, by0, bx + bw, by0 + bh); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
                 String cn = cat.optString("shortDisplayName", cat.optString("displayName"));
                 if (cn.isEmpty()) cn = cat.optString("displayName");
                 t.setTypeface(fSemi); t.setTextSize(.85f * R); t.setLetterSpacing(.08f);
@@ -1750,7 +1750,7 @@ final class StandingsView extends View {
         if (start > 0) {
             float rh = 3.8f * R;
             y += .6f * R;
-            rf.set(pad, y, pad + cw, y + rh); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+            rf.set(pad, y, pad + cw, y + rh); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
             text(c, "Earlier this season", pad + 1.2f * R, y + rh / 2 + .42f * R, fSemi, 1.15f, INK, Paint.Align.LEFT);
             text(c, start + (start == 1 ? " game" : " games"), pad + cw - 3.2f * R, y + rh / 2 + .42f * R, fMed, 1.05f, SUB, Paint.Align.RIGHT);
             float vx = pad + cw - 1.6f * R, vy = y + rh / 2;
@@ -1790,7 +1790,7 @@ final class StandingsView extends View {
         SportsData.Team me = ours(e, us.id), them = other(e, us.id);
         boolean live = e.state.equals("in");
         if (next) {
-            rf.set(x, y + .2f * R, x + w, y + rh - .2f * R); p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+            rf.set(x, y + .2f * R, x + w, y + rh - .2f * R); p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
             p.setColor(GlassPanel.raiseFill()); c.drawRect(x, y + .2f * R, x + .28f * R, y + rh - .2f * R, p);
         } else { p.setColor(TRACK); c.drawRect(x, y + rh - Math.max(1, .07f * R), x + w, y + rh, p); }
         if (me == null || them == null) return;
@@ -1813,12 +1813,12 @@ final class StandingsView extends View {
                 int res = result(e, us.id);
                 float d = 1.6f * R;
                 rf.set(rx - d, mid - d / 2, rx, mid + d / 2);
-                p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); c.drawRoundRect(rf, SportsLook.card(.35f * R), SportsLook.card(.35f * R), p);
+                p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); GlassPanel.rr(c, rf, SportsLook.card(.35f * R), SportsLook.card(.35f * R), p);
                 text(c, res > 0 ? "W" : res < 0 ? "L" : teamLg[1].equals("soccer") ? "D" : "T", rf.centerX(), mid + .38f * R, fSemi, .9f, BG, Paint.Align.CENTER);
                 left = rx - d - .7f * R;
             } else {
                 t.setTypeface(fSemi); t.setTextSize(.85f * R); float lw = t.measureText("LIVE") + R;
-                rf.set(rx - lw, mid - .8f * R, rx, mid + .8f * R); p.setColor(RED); c.drawRoundRect(rf, SportsLook.card(.4f * R), SportsLook.card(.4f * R), p);
+                rf.set(rx - lw, mid - .8f * R, rx, mid + .8f * R); p.setColor(RED); GlassPanel.rr(c, rf, SportsLook.card(.4f * R), SportsLook.card(.4f * R), p);
                 text(c, "LIVE", rf.centerX(), mid + .32f * R, fSemi, .85f, Color.WHITE, Paint.Align.CENTER);
                 left = rx - lw - .7f * R;
             }
@@ -1847,7 +1847,7 @@ final class StandingsView extends View {
     private void chosenFill(Canvas c, RectF box, float rad, Row r) {
         int gc = lift(teamColor(r), .2);
         p.setShader(new LinearGradient(box.left, 0, box.right, 0, withA(gc, 150), withA(gc, 22), Shader.TileMode.CLAMP));
-        c.drawRoundRect(box, rad, rad, p); p.setShader(null);
+        GlassPanel.rr(c, box, rad, rad, p); p.setShader(null);
         SportsLook.ring(c, p, box, rad, R, 255);
     }
     /** the header's numbers: record, places, the gap to the line (soccer: points and goal difference), streak */
@@ -1882,7 +1882,7 @@ final class StandingsView extends View {
     private void listRow(Canvas c, SportsData.Ev e, Row us, float x, float y, float w, boolean on, boolean result) {
         float rh = 3 * R, mid = y + rh / 2, base = mid + .45f * R;
         rf.set(x, y, x + w, y + rh);
-        p.setColor(PANEL); c.drawRoundRect(rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
+        p.setColor(PANEL); GlassPanel.rr(c, rf, SportsLook.card(.8f * R), SportsLook.card(.8f * R), p);
         if (on) chosenFill(c, new RectF(rf), SportsLook.card(.8f * R), us);
         SportsData.Team me = ours(e, us.id), them = other(e, us.id);
         if (me == null || them == null) return;
@@ -1890,7 +1890,7 @@ final class StandingsView extends View {
         if (result) {
             int res = result(e, us.id);
             rf.set(cx, mid - .85f * R, cx + 1.7f * R, mid + .85f * R);
-            p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); c.drawRoundRect(rf, .45f * R, .45f * R, p);
+            p.setColor(res > 0 ? IN : res < 0 ? RED : SportsLook.TER); GlassPanel.rr(c, rf, .45f * R, .45f * R, p);
             text(c, res > 0 ? "W" : res < 0 ? "L" : teamLg[1].equals("soccer") ? "D" : "T", rf.centerX(), mid + .38f * R, fSemi, 1f, BG, Paint.Align.CENTER);
             cx += 2.6f * R;
         } else {
@@ -1924,7 +1924,7 @@ final class StandingsView extends View {
     }
     private void stroke(Canvas c, RectF r, float rad, int col, float wdt) {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(wdt); p.setColor(col);
-        c.drawRoundRect(r, rad, rad, p);
+        GlassPanel.rr(c, r, rad, rad, p);
         p.setStyle(Paint.Style.FILL);
     }
     private static int withA(int c, int a) { return (c & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24); }

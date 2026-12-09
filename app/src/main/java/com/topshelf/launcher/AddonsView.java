@@ -60,7 +60,7 @@ final class AddonsView extends FrameLayout {
 
         // the phone panel
         LinearLayout side = new LinearLayout(getContext()); side.setOrientation(LinearLayout.VERTICAL); side.setGravity(Gravity.CENTER_HORIZONTAL);
-        GradientDrawable sb = new GradientDrawable(); sb.setCornerRadius(2 * R); sb.setColor(0xFF17181F); sb.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_12);
+        GradientDrawable sb = GlassPanel.gd(); sb.setCornerRadius(2 * R); sb.setColor(0xFF17181F); sb.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_12);
         side.setBackground(sb); side.setPadding(h.px(2.4f), h.px(2.4f), h.px(2.4f), h.px(2.4f));
         TextView st = h.text(h.fSemi, 1.6f, Color.WHITE); st.setText("Add from your phone"); side.addView(st);
         TextView ss = h.text(h.fReg, Ui.TEXT_S, Ui.WHITE_75); ss.setGravity(Gravity.CENTER); ss.setLineSpacing(0, 1.25f);
@@ -68,7 +68,7 @@ final class AddonsView extends FrameLayout {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); sl.topMargin = h.px(.8f);
         side.addView(ss, sl);
         FrameLayout qb = new FrameLayout(getContext());
-        GradientDrawable wb = new GradientDrawable(); wb.setCornerRadius(1.2f * R); wb.setColor(Color.WHITE); qb.setBackground(wb);
+        GradientDrawable wb = GlassPanel.gd(); wb.setCornerRadius(1.2f * R); wb.setColor(Color.WHITE); qb.setBackground(wb);
         qb.setPadding(h.px(1), h.px(1), h.px(1), h.px(1));
         qr = new ImageView(getContext()); qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
         qb.addView(qr, new LayoutParams(h.px(17), h.px(17)));
@@ -216,19 +216,19 @@ final class AddonsView extends FrameLayout {
                 JSONObject a = list.optJSONObject(i), m = a.optJSONObject("manifest");
                 boolean f = i == sel, on = a.optBoolean("on", true);
                 rf.set(R, y + .3f * R, w - R, y + rowH - .3f * R);
-                p.setColor(f ? 0xFF34333D : Ui.WHITE_7); c.drawRoundRect(rf, R, R, p);
-                if (f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2, .14f * R)); p.setColor(Ui.WHITE_85); c.drawRoundRect(rf, R, R, p); p.setStyle(Paint.Style.FILL); }
+                p.setColor(f ? 0xFF34333D : Ui.WHITE_7); GlassPanel.rr(c, rf, R, R, p);
+                if (f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2, .14f * R)); p.setColor(Ui.WHITE_85); GlassPanel.rr(c, rf, R, R, p); p.setStyle(Paint.Style.FILL); }
                 // logo
                 Bitmap lg = logo(m == null ? "" : m.optString("logo"));
                 RectF lr = new RectF(rf.left + 1.1f * R, rf.centerY() - 1.6f * R, rf.left + 4.3f * R, rf.centerY() + 1.6f * R);
-                p.setColor(Ui.WHITE_12); c.drawRoundRect(lr, .7f * R, .7f * R, p);
+                p.setColor(Ui.WHITE_12); GlassPanel.rr(c, lr, .7f * R, .7f * R, p);
                 if (lg != null) { float s = Math.min(lr.width() / lg.getWidth(), lr.height() / lg.getHeight()); float dw = lg.getWidth() * s, dh = lg.getHeight() * s;
                     p.setAlpha(on ? 255 : 110); c.drawBitmap(lg, null, new RectF(lr.centerX() - dw / 2, lr.centerY() - dh / 2, lr.centerX() + dw / 2, lr.centerY() + dh / 2), p); p.setAlpha(255); }
                 float tx = lr.right + 1.2f * R;
                 String chip = on ? "ON" : "OFF";
                 float cw = tc.measureText(chip) + 1.4f * R;
                 RectF cr = new RectF(rf.right - 1.2f * R - cw, rf.centerY() - .95f * R, rf.right - 1.2f * R, rf.centerY() + .95f * R);
-                p.setColor(on ? 0x3330D158 : Ui.WHITE_12); c.drawRoundRect(cr, .95f * R, .95f * R, p);
+                p.setColor(on ? 0x3330D158 : Ui.WHITE_12); GlassPanel.rr(c, cr, .95f * R, .95f * R, p);
                 tc.setColor(on ? 0xFF30D158 : Ui.WHITE_60); c.drawText(chip, cr.centerX(), cr.centerY() + tc.getTextSize() * .36f, tc);
                 float avail = cr.left - tx - R;
                 tn.setColor(on ? Color.WHITE : Ui.WHITE_60);

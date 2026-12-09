@@ -88,7 +88,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         padX = phn ? 1.9f : PADX;
         // the box
         head = new FrameLayout(c);
-        headBg = new GradientDrawable(); headBg.setCornerRadius(2.5f * R); headBg.setColor(Ui.WHITE_12);
+        headBg = GlassPanel.gd(); headBg.setCornerRadius(2.5f * R); headBg.setColor(Ui.WHITE_12);
         if (phn) { headBg.setCornerRadius(GlassPanel.corner(.6f * R)); headBg.setColor(0xFF131A23); headBg.setStroke(Math.max(1, h.px(.12f)), 0xFF222C38); }
         head.setBackground(headBg);
         ImageView mag = new ImageView(c);
@@ -345,7 +345,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             v.setText(it.optString("label") + (on ? "  ✓" : ""));
             v.setSingleLine(true);
             v.setPadding(h.px(1.6f), h.px(phn ? 1.2f : .9f), h.px(1.6f), h.px(phn ? 1.2f : .9f));
-            GradientDrawable b = new GradientDrawable(); b.setCornerRadius(GlassPanel.corner(2 * R)); b.setColor(on ? GlassPanel.selFill() : Ui.WHITE_12);
+            GradientDrawable b = GlassPanel.gd(); b.setCornerRadius(GlassPanel.corner(2 * R)); b.setColor(on ? GlassPanel.selFill() : Ui.WHITE_12);
             v.setBackground(b);
             ringOf.put(v, v); ringRad.put(v, 2 * R);
             return v;
@@ -394,7 +394,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         if (t.equals("look")) return look(it);
         if (t.equals("team")) {
             FrameLayout v = new FrameLayout(c);
-            GradientDrawable g = new GradientDrawable(); g.setCornerRadius(1.4f * R);
+            GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(1.4f * R);
             g.setColor(on ? 0x3830D158 : Ui.WHITE_7);
             if (on) g.setStroke(Math.max(2, h.px(.14f)), 0xFF30D158);
             v.setBackground(g);
@@ -411,7 +411,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             v.addView(col, new LayoutParams(h.px(11), h.px(8.6f)));
             if (on) {
                 TextView ck = h.text(h.fSemi, Ui.TEXT_XS, Color.WHITE); ck.setText("✓"); ck.setGravity(Gravity.CENTER);
-                GradientDrawable cb = new GradientDrawable(); cb.setShape(GradientDrawable.OVAL); cb.setColor(0xFF30D158); ck.setBackground(cb);
+                GradientDrawable cb = GlassPanel.gd(); cb.setShape(GradientDrawable.OVAL); cb.setColor(0xFF30D158); ck.setBackground(cb);
                 LayoutParams kl = new LayoutParams(h.px(1.6f), h.px(1.6f), Gravity.END | Gravity.TOP); kl.topMargin = h.px(.5f); kl.rightMargin = h.px(.5f);
                 v.addView(ck, kl);
             }
@@ -422,14 +422,14 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         LinearLayout v = new LinearLayout(c);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setPadding(h.px(1.1f), 0, h.px(1.1f), 0);
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(1.3f * R); g.setColor(0x17FFFFFF);
+        GradientDrawable g = GlassPanel.gd(); g.setCornerRadius(1.3f * R); g.setColor(0x17FFFFFF);
         v.setBackground(g);
         FrameLayout lg = new FrameLayout(c);
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         lg.addView(iv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         if (it.optString("img").isEmpty()) {
-            GradientDrawable lb = new GradientDrawable(); lb.setCornerRadius(.7f * R); lb.setColor(Ui.WHITE_12); lg.setBackground(lb);
+            GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(.7f * R); lb.setColor(Ui.WHITE_12); lg.setBackground(lb);
             TextView ini = h.text(h.fSemi, Ui.TEXT_L, Color.WHITE); ini.setText(it.optString("label").isEmpty() ? "" : it.optString("label").substring(0, 1)); ini.setGravity(Gravity.CENTER);
             lg.addView(ini, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else image(iv, it.optString("img"), "", h.px(4.6f), h.px(3.2f));
@@ -461,7 +461,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         v.setPadding(h.px(padX), 0, h.px(it.optBoolean("bellBtn") ? .4f : padX), 0);
         v.setMinimumHeight(h.px(7.2f));
         FrameLayout lg = new FrameLayout(c);
-        GradientDrawable lb = new GradientDrawable(); lb.setCornerRadius(GlassPanel.corner(.5f * R)); lb.setColor(0xFF1B2430); lg.setBackground(lb);
+        GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(GlassPanel.corner(.5f * R)); lb.setColor(0xFF1B2430); lg.setBackground(lb);
         if (it.optString("img").isEmpty()) {
             TextView ini = h.text(h.fSemi, 1.8f, Color.WHITE); ini.setText(it.optString("label").isEmpty() ? "" : it.optString("label").substring(0, 1)); ini.setGravity(Gravity.CENTER);
             lg.addView(ini, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -633,14 +633,16 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         // the box and the button
         headBg.setColor(r == -1 ? 0x29FFFFFF : Ui.WHITE_12);
         headBg.setStroke(r == -1 ? Math.max(2, h.px(.18f)) : 0, Ui.WHITE_95);
-        GradientDrawable bb = new GradientDrawable(); bb.setCornerRadius(2 * R);
+        if (GlassPanel.neon()) { headBg.setColor(r == -1 ? 0x33FF2E97 : 0xCC120A26); headBg.setStroke(Math.max(2, h.px(r == -1 ? .18f : .08f)), r == -1 ? GlassPanel.NEON_MAGENTA : 0x8019E6FF); }      // (Neon Grid: the box a cyan wire, magenta while you type)
+        GradientDrawable bb = GlassPanel.gd(); bb.setCornerRadius(2 * R);
         if (kind.equals("search")) {
-            bb.setShape(GradientDrawable.OVAL); bb.setColor(r == -2 ? Color.WHITE : Color.TRANSPARENT);
+            bb.setShape(GlassPanel.neon() ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL); bb.setColor(r == -2 ? (GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : Color.WHITE) : Color.TRANSPARENT);
             mic.setBackground(bb);
-            ((HomeIcons) mic.getDrawable()).setColor(r == -2 ? 0xFF111111 : Ui.WHITE_85);
+            ((HomeIcons) mic.getDrawable()).setColor(r == -2 && !GlassPanel.neon() ? 0xFF111111 : Ui.WHITE_85);
         } else {
-            bb.setColor(Color.WHITE);
-            if (r == -2) bb.setStroke(Math.max(2, h.px(.18f)), 0xFF0A84FF);
+            bb.setColor(GlassPanel.neon() ? (r == -2 ? GlassPanel.NEON_MAGENTA : 0xCC120A26) : Color.WHITE);
+            if (r == -2 && !GlassPanel.neon()) bb.setStroke(Math.max(2, h.px(.18f)), 0xFF0A84FF);
+            if (GlassPanel.neon()) btn.setTextColor(Color.WHITE);
             btn.setBackground(bb);
             btn.setScaleX(r == -2 ? 1.06f : 1f); btn.setScaleY(r == -2 ? 1.06f : 1f);
         }
@@ -665,12 +667,13 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         View card = ringOf.get(v);
         if (card == null) card = v;
         if (on) {
-            GradientDrawable rg = new GradientDrawable();
+            GradientDrawable rg = GlassPanel.gd();
             Float rad = ringRad.get(v);
             boolean plain = GlassPanel.look.equals("glass") || GlassPanel.look.equals("spot");
             rg.setCornerRadius(GlassPanel.corner(rad == null ? R : rad)); rg.setStroke(Math.max(2, h.px(GlassPanel.airLike() ? .24f : .18f)), plain ? Color.WHITE : GlassPanel.selFill());
             card.setForeground(rg);
-        } else card.setForeground(null);
+            if (GlassPanel.neon()) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); card.setForeground(lo); if (animate) lo.start(); }      // (Neon Grid: the lock-on)
+        } else card.setForeground(GlassPanel.neon() ? new NeonHome.Hairline(0x4019E6FF) : null);
         float s = on ? 1.07f : 1f;
         v.setPivotX(v.getWidth() / 2f); v.setPivotY(card.getHeight() / 2f);
         if (animate) v.animate().scaleX(s).scaleY(s).setDuration(Ui.FAST).setInterpolator(TileView.EASE).start(); else { v.setScaleX(s); v.setScaleY(s); }

@@ -516,7 +516,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             heroTitle.setAllCaps(false); heroTitle.setLetterSpacing(.03f);
             label.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97);
         }
-        GradientDrawable cb = new GradientDrawable(); cb.setCornerRadius(R); cb.setColor(chipBg);
+        GradientDrawable cb = GlassPanel.gd(); cb.setCornerRadius(R); cb.setColor(chipBg);
         heroChip.setBackground(cb); heroChip.setTextColor(chipFg);
         trBgShade.setBackground(new ShadeDrawable());
         glowBmp = glowBitmap(PW, PH);
@@ -692,7 +692,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (GlassPanel.look.equals("shelf") && !x.kind.equals("tile")) {
             // Backlit Shelf: the row stands on a lit ledge
             View ledge = new View(getContext());
-            GradientDrawable plate = new GradientDrawable(); plate.setColor(0xE6151217);
+            GradientDrawable plate = GlassPanel.gd(); plate.setColor(0xE6151217);
             ledge.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { plate, new GlassPanel.Edge(GlassPanel.shelfLight(), 0) }));
             x.view.addView(ledge, h.at(0, x.kind.equals("wide") ? rowH(x) - 1.8f : 3.2f + cardH(x) + .9f, LayoutParams.MATCH_PARENT, h.px(.7f)));
         }
@@ -1033,10 +1033,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setMaskFilter(new BlurMaskFilter(1.3f * R, BlurMaskFilter.Blur.NORMAL));
         p.setColor(Ui.BLACK_60);
-        c.drawRoundRect(new RectF(m, m + 1.6f * R * .6f, m + w, m + hh + 1.6f * R * .6f), rad, rad, p);
+        GlassPanel.rr(c, new RectF(m, m + 1.6f * R * .6f, m + w, m + hh + 1.6f * R * .6f), rad, rad, p);
         p.setMaskFilter(new BlurMaskFilter(1.3f * R, BlurMaskFilter.Blur.OUTER));
         p.setColor(glowCol);
-        c.drawRoundRect(new RectF(m, m, m + w, m + hh), rad, rad, p);
+        GlassPanel.rr(c, new RectF(m, m, m + w, m + hh), rad, rad, p);
         return b;
     }
 
@@ -1604,7 +1604,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 name.setVisibility(INVISIBLE);
             }
         }
-        GradientDrawable ringD = new GradientDrawable(); ringD.setCornerRadius(rad); ringD.setStroke(Math.max(2, h.px(.16f)), ring);
+        GradientDrawable ringD = GlassPanel.gd(); ringD.setCornerRadius(rad); ringD.setStroke(Math.max(2, h.px(.16f)), ring);
         wide.setForeground(ringD);
         LayoutParams fl = (LayoutParams) focused.getLayoutParams();
         LayoutParams wl = new LayoutParams(h.px(trW()), h.px(trH())); wl.leftMargin = fl.leftMargin; wl.topMargin = fl.topMargin;
@@ -1694,7 +1694,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
     }
 
-    private GradientDrawable dimmed() { GradientDrawable d = new GradientDrawable(); d.setCornerRadius(rad); d.setColor(0x75000000); return d; }
+    private GradientDrawable dimmed() { GradientDrawable d = GlassPanel.gd(); d.setCornerRadius(rad); d.setColor(0x75000000); return d; }
     private final class PosterView extends RoundFrame {
         final ImageView img;
         final TextView name;
@@ -1833,7 +1833,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 cwFill = new View(getContext()); cwFill.setBackgroundColor(GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xFFFF453A);
                 addView(cwFill, new LayoutParams(0, h.px(.45f), Gravity.BOTTOM));
                 cwLab = h.text(h.fSemi, Ui.TEXT_S, Color.WHITE);
-                GradientDrawable lb = new GradientDrawable(); lb.setCornerRadius(.4f * R); lb.setColor(Ui.BLACK_85); cwLab.setBackground(lb);
+                GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(.4f * R); lb.setColor(Ui.BLACK_85); cwLab.setBackground(lb);
                 cwLab.setPadding(h.px(.5f), h.px(.2f), h.px(.5f), h.px(.2f)); cwLab.setSingleLine(true); cwLab.setEllipsize(TextUtils.TruncateAt.END);
                 LayoutParams ll = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT);
                 ll.leftMargin = h.px(.5f); ll.rightMargin = h.px(.5f); ll.bottomMargin = h.px(1f);
@@ -1844,7 +1844,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 cwBar.setVisibility(GONE); cwFill.setVisibility(GONE);
                 String lab = m.optString("calLabel");
                 cwLab.setText(lab);
-                GradientDrawable lb = new GradientDrawable(); lb.setCornerRadius(.4f * R); lb.setColor(lab.startsWith("New") || lab.startsWith("Today") ? 0xE6FF453A : Ui.BLACK_85); cwLab.setBackground(lb);
+                GradientDrawable lb = GlassPanel.gd(); lb.setCornerRadius(.4f * R); lb.setColor(lab.startsWith("New") || lab.startsWith("Today") ? 0xE6FF453A : Ui.BLACK_85); cwLab.setBackground(lb);
                 // (a wide card has the show's logo along its bottom: the label goes at the top)
                 LayoutParams ll = (LayoutParams) cwLab.getLayoutParams();
                 ll.gravity = (capTitle != null ? Gravity.TOP : Gravity.BOTTOM) | Gravity.LEFT; ll.topMargin = capTitle != null ? h.px(.8f) : 0; ll.leftMargin = h.px(capTitle != null ? .8f : .5f);
@@ -1853,7 +1853,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 cwLab.bringToFront();
                 return;
             }
-            GradientDrawable lb0 = new GradientDrawable(); lb0.setCornerRadius(.4f * R); lb0.setColor(Ui.BLACK_85); cwLab.setBackground(lb0);
+            GradientDrawable lb0 = GlassPanel.gd(); lb0.setCornerRadius(.4f * R); lb0.setColor(Ui.BLACK_85); cwLab.setBackground(lb0);
             cwBar.setVisibility(VISIBLE); cwFill.setVisibility(VISIBLE);
             LayoutParams fl = (LayoutParams) cwFill.getLayoutParams(); fl.width = Math.round(h.px(PosterView.this.cw) * (float) m.optDouble("cwPct", 0)); cwFill.setLayoutParams(fl);
             String lab = m.optString("cwLabel");
@@ -1875,7 +1875,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             }
             if (row.kind.equals("top") && extra != null) ((TextView) extra).setTextColor(GlassPanel.neon() ? (f ? 0xD9FF2E97 : 0x4D19E6FF) : f ? Ui.WHITE_50 : Ui.WHITE_25);
             if (f && GlassPanel.neon()) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); setForeground(lo); if (animate) lo.start(); }      // (Neon Grid: the lock-on and a scan)
-            else if (f) { GradientDrawable rg = new GradientDrawable(); rg.setCornerRadius(rad); rg.setStroke(Math.max(2, h.px(.16f)), ring); setForeground(rg); }
+            else if (f) { GradientDrawable rg = GlassPanel.gd(); rg.setCornerRadius(rad); rg.setStroke(Math.max(2, h.px(.16f)), ring); setForeground(rg); }
             else setForeground(GlassPanel.look.equals("spot") ? dimmed() : GlassPanel.neon() ? new NeonHome.Hairline(0x4019E6FF) : null);     // (Spotlight: the cards you're not on sit back in the dark; Neon Grid: a cyan hairline)
             if (capTitle != null && GlassPanel.neon()) extra.setAlpha(f ? 0f : 1f);      // (Neon Grid: the lit label stands in for the name under a wide card)
             setZ(f ? 2 : 0);
@@ -1947,12 +1947,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (!svc.isEmpty()) h.bridge.reportPic("svc-" + m.optString("name").replaceAll("[^A-Za-z0-9]", "") + "-tile", out);
         // the glass edge, as on the posters
         Paint e = new Paint(Paint.ANTI_ALIAS_FLAG); e.setStyle(Paint.Style.STROKE); e.setStrokeWidth(.14f * R); e.setColor(Ui.WHITE_20);
-        c.drawRoundRect(all, rad, rad, e);
+        GlassPanel.rr(c, all, rad, rad, e);
         // rounded corners (the card's own clip only rounds its top and bottom strips)
         Bitmap round = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888);
         Canvas rc = new Canvas(round);
         Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setShader(new android.graphics.BitmapShader(out, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        rc.drawRoundRect(all, rad, rad, rp);
+        GlassPanel.rr(rc, all, rad, rad, rp);
         out.recycle();
         return round;
     }
@@ -2013,7 +2013,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         c.save(); c.clipPath(clip);
         p.setColor(Ui.WHITE_40); c.drawRect(0, 0, w, .1f * R, p);                    // light along the top
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.07f * R * 2); p.setColor(Ui.WHITE_12);
-        c.drawRoundRect(r0, rad, rad, p);                                         // faint edge
+        GlassPanel.rr(c, r0, rad, rad, p);                                         // faint edge
         c.restore();
         out.setHasAlpha(false);
         return out;

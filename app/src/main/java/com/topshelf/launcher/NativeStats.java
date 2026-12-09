@@ -328,9 +328,9 @@ final class NativeStats extends View {
         if (w == 0) return;
         rf.set(0, 0, w, hh);
         float pr = GlassPanel.corner(2 * R);
-        fill.setColor(0xEB0D0E13); c.drawRoundRect(rf, pr, pr, fill);
+        fill.setColor(0xEB0D0E13); GlassPanel.rr(c, rf, pr, pr, fill);
         fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(Math.max(1, .1f * R)); fill.setColor(Ui.WHITE_12);
-        rf.inset(.05f * R, .05f * R); c.drawRoundRect(rf, pr, pr, fill); fill.setStyle(Paint.Style.FILL);
+        rf.inset(.05f * R, .05f * R); GlassPanel.rr(c, rf, pr, pr, fill); fill.setStyle(Paint.Style.FILL);
         float pad = 2.2f * R, x0 = pad, x1 = w - pad;
         float y = pad;
         // the title line
@@ -353,7 +353,7 @@ final class NativeStats extends View {
             }
             if (abbr.isEmpty() && name.isEmpty()) continue;
             fill.setColor(parse(col, 0xFF5A5A66));
-            rf.set(x0, y + .35f * R, x0 + .4f * R, y + 2.7f * R); c.drawRoundRect(rf, .2f * R, .2f * R, fill);
+            rf.set(x0, y + .35f * R, x0 + .4f * R, y + 2.7f * R); GlassPanel.rr(c, rf, .2f * R, .2f * R, fill);
             c.drawText(abbr, x0 + 1.2f * R, y + 1.9f * R, tBig);
             float aw = tBig.measureText(abbr) + 1.9f * R;
             tSmall.setColor(Ui.WHITE_60);
@@ -371,7 +371,7 @@ final class NativeStats extends View {
             rf.set(x0 + i * (tabW + R), y, x0 + i * (tabW + R) + tabW, y + 2.6f * R);
             boolean on = i == side;
             float tr = on ? GlassPanel.selRadius(1.3f * R) : GlassPanel.corner(1.3f * R);
-            fill.setColor(on ? GlassPanel.selFill() : Ui.WHITE_7); c.drawRoundRect(rf, tr, tr, fill);
+            fill.setColor(on ? GlassPanel.selFill() : Ui.WHITE_7); GlassPanel.rr(c, rf, tr, tr, fill);
             tBody.setColor(on ? GlassPanel.selText() : Ui.WHITE_85);
             String lab = (i == 0 ? "◀  " : "") + (s.abbr.isEmpty() ? (i == 0 ? "Away" : "Home") : s.abbr) + " players" + (i == 1 ? "  ▶" : "");
             tBody.setTextAlign(Paint.Align.CENTER);
@@ -466,7 +466,7 @@ final class NativeStats extends View {
         }
         for (String lab : labels) {
             if (y + 2.2f * R > cardTop) break;
-            fill.setColor(0x0FFFFFFF); rf.set(x0 - .6f * R, y, x1 + .6f * R, y + 2f * R); c.drawRoundRect(rf, .6f * R, .6f * R, fill);
+            fill.setColor(0x0FFFFFFF); rf.set(x0 - .6f * R, y, x1 + .6f * R, y + 2f * R); GlassPanel.rr(c, rf, .6f * R, .6f * R, fill);
             tTiny.setTextAlign(Paint.Align.CENTER); c.drawText(lab.toUpperCase(Locale.US), (x0 + x1) / 2, y + 1.3f * R, tTiny); tTiny.setTextAlign(Paint.Align.LEFT);
             tBody.setColor(Color.WHITE);
             c.drawText(ell(valOf(pa, lab), tBody, colW - 6 * R), x0 + .2f * R, y + 1.4f * R, tBody);
@@ -483,7 +483,7 @@ final class NativeStats extends View {
             JSONArray ff = bb.optJSONArray("fighters");
             String vs = ff != null && ff.length() == 2 ? last(ff.optJSONObject(0).optString("name")) + " vs " + last(ff.optJSONObject(1).optString("name")) : "?";
             boolean on = i == bout;
-            if (on) { fill.setColor(Ui.WHITE_12); rf.set(x0 - .6f * R, cy, x1 + .6f * R, cy + 2f * R); c.drawRoundRect(rf, .6f * R, .6f * R, fill); }
+            if (on) { fill.setColor(Ui.WHITE_12); rf.set(x0 - .6f * R, cy, x1 + .6f * R, cy + 2f * R); GlassPanel.rr(c, rf, .6f * R, .6f * R, fill); }
             String s2 = bb.optString("state");
             tBody.setColor(on ? Color.WHITE : Ui.WHITE_75);
             c.drawText(ell(vs, tBody, (x1 - x0) * .62f), x0 + .2f * R, cy + 1.4f * R, tBody);

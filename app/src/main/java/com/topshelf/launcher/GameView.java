@@ -361,13 +361,13 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             String st = state();
             boolean live = "in".equals(st), post = "post".equals(st);
             float rad = SportsLook.card(1.2f * R);
-            p.setColor(SportsLook.CARD); c.drawRoundRect(card, rad, rad, p);
+            p.setColor(SportsLook.CARD); GlassPanel.rr(c, card, rad, rad, p);
             c.save(); Path clip = new Path(); clip.addRoundRect(card, rad, rad, Path.Direction.CW); c.clipPath(clip);
             p.setColor(teamCol(0)); c.drawRect(card.left, card.top, card.centerX(), card.top + .5f * R, p);
             p.setColor(teamCol(1)); c.drawRect(card.centerX(), card.top, card.right, card.top + .5f * R, p);
             c.restore();
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, (live ? .16f : .08f) * R)); p.setColor(live ? LIVE_C : SportsLook.EDGE);
-            c.drawRoundRect(card, rad, rad, p); p.setStyle(Paint.Style.FILL);
+            GlassPanel.rr(c, card, rad, rad, p); p.setStyle(Paint.Style.FILL);
             JSONObject cm = comp(), sto = cm == null ? null : cm.optJSONObject("status"), ty = sto == null ? null : sto.optJSONObject("type");
             String detail = ty == null ? "" : ty.optString("shortDetail");
             float ix = card.left + 1.3f * R, ir = card.right - 1.3f * R;
@@ -413,7 +413,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                     float bw = unit * (r0 == 0 && j == 0 && k > 1 ? 1.4f : 1);
                     RectF r = new RectF(bx, yy, bx + bw, yy + bh);
                     boolean big = i == 0 && actWatch > 0;
-                    if (big) { p.setColor(GlassPanel.raiseFill()); c.drawRoundRect(r, SportsLook.ctrlRadius(bh), SportsLook.ctrlRadius(bh), p); }
+                    if (big) { p.setColor(GlassPanel.raiseFill()); GlassPanel.rr(c, r, SportsLook.ctrlRadius(bh), SportsLook.ctrlRadius(bh), p); }
                     else SportsLook.ctrl(c, p, r, R, false);
                     float sp = air ? .05f : 0;
                     text(c, ellip(labs.get(i), h.fSemi, 1.25f, bw - 1.4f * R), h.fSemi, 1.25f, big ? Color.WHITE : SportsLook.ctrlText(false), r.centerX(), r.centerY() + .45f * R, Paint.Align.CENTER, sp);
@@ -487,7 +487,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 }
             }
             text(c, detail.toUpperCase(Locale.US), heavy, 1.8f, live ? GOLD : Color.WHITE, cx, ly + 4.4f * R, Paint.Align.CENTER, .04f);
-            if (live) { p.setColor(LIVE_C); c.drawRoundRect(new RectF(cx - 2.6f * R, 1.2f * R, cx + 2.6f * R, 3.1f * R), .4f * R, .4f * R, p); text(c, "LIVE", heavy, 1.1f, SportsLook.ON_LIVE, cx, 2.55f * R, Paint.Align.CENTER, .1f); }
+            if (live) { p.setColor(LIVE_C); GlassPanel.rr(c, new RectF(cx - 2.6f * R, 1.2f * R, cx + 2.6f * R, 3.1f * R), .4f * R, .4f * R, p); text(c, "LIVE", heavy, 1.1f, SportsLook.ON_LIVE, cx, 2.55f * R, Paint.Align.CENTER, .1f); }
             JSONObject gi = sum == null ? null : sum.optJSONObject("gameInfo"), v = gi == null ? null : gi.optJSONObject("venue");
             if (v != null) text(c, v.optString("fullName").toUpperCase(Locale.US), cond, 1.1f, Ui.WHITE_85, cx, hh - 1.4f * R, Paint.Align.CENTER, .1f);
             return hh;
@@ -503,7 +503,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             head(c, base ? "BY INNING" : sport.equals("hockey") ? "BY PERIOD" : sport.equals("soccer") ? "BY HALF" : "BY QUARTER", x, y + 1.4f * R);
             float top = y + 2.8f * R, rowH = 3.4f * R, nameW = 14 * R, colW = Math.min(5.2f * R, (cw - nameW - 6 * R) / (n + 1));
             RectF box = new RectF(x, top, x + nameW + colW * (n + 1) + 3 * R, top + rowH * 3 + R);
-            p.setColor(CARD); c.drawRoundRect(box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             for (int k = 0; k < n; k++) {
                 String lab = base ? String.valueOf(k + 1) : sport.equals("football") || sport.equals("basketball") ? (k < 4 ? String.valueOf(k + 1) : "OT" + (k > 4 ? (k - 3) : "")) : String.valueOf(k + 1);
                 text(c, lab, cond, 1.2f, DIM, x + nameW + colW * k + colW / 2, top + 2.3f * R, Paint.Align.CENTER, 0);
@@ -527,7 +527,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             head(c, "WIN CHANCE", x, y + 1.4f * R);
             float top = y + 2.8f * R, gh = 13 * R;
             RectF box = new RectF(x, top, x + cw, top + gh + 2 * R);
-            p.setColor(CARD); c.drawRoundRect(box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             float gx0 = x + 9 * R, gx1 = x + cw - 2 * R, gy0 = top + R, gy1 = top + gh + R, mid = (gy0 + gy1) / 2;
             int n = wp.length();
             Path line = new Path(), upper = new Path(), lower = new Path();
@@ -568,7 +568,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 JSONArray cats = tl.optJSONArray("leaders");
                 int rows = cats == null ? 0 : Math.min(4, cats.length());
                 RectF box = new RectF(cx0, top, cx0 + colW, top + rows * rowH + 3.4f * R);
-                p.setColor(CARD); c.drawRoundRect(box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+                p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
                 p.setColor(teamCol(side)); c.drawRect(cx0, top + 1.2f * R, cx0 + .4f * R, top + 2.6f * R, p);
                 text(c, tm == null ? "" : tm.optString("displayName", tm.optString("abbreviation")), heavy, 1.5f, Color.WHITE, cx0 + 1.4f * R, top + 2.4f * R, Paint.Align.LEFT, 0);
                 for (int k = 0; k < rows; k++) {
@@ -595,7 +595,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             float top = y + 2.8f * R, rowH = 3.6f * R;
             int n = Math.min(12, sp.length());
             RectF box = new RectF(x, top, x + cw, top + n * rowH + R);
-            p.setColor(CARD); c.drawRoundRect(box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             for (int k = 0; k < n; k++) {
                 JSONObject pl = sp.optJSONObject(sp.length() - 1 - k);
                 if (pl == null) continue;
@@ -628,7 +628,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
             float top = y + 2.8f * R, rowH = 3.4f * R;
             int n = Math.min(14, Math.min(s0.length(), s1.length()));
             RectF box = new RectF(x, top, x + cw, top + n * rowH + R);
-            p.setColor(CARD); c.drawRoundRect(box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
+            p.setColor(CARD); GlassPanel.rr(c, box, SportsLook.card(1.2f * R), SportsLook.card(1.2f * R), p);
             float mid = x + cw / 2;
             for (int k = 0; k < n; k++) {
                 JSONObject a = s0.optJSONObject(k), b = s1.optJSONObject(k);

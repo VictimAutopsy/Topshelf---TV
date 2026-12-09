@@ -402,6 +402,43 @@ final class GlassPanel extends FrameLayout {
     }
     /** Neon Grid: a button or plate with its top-left and bottom-right corners cut off, filled, with an optional
         outline just inside its edge */
+    // ---- Neon Grid everywhere: every rounded box on the canvas-drawn screens and every plain shape drawable go
+    //      through these two, so in Neon Grid they come out with two corners cut (round dots and other looks unchanged)
+    private static final android.graphics.Path rrPath = new android.graphics.Path();
+    static void rr(Canvas c, RectF r, float rx, float ry, Paint p) { rr(c, r.left, r.top, r.right, r.bottom, rx, ry, p); }
+    static void rr(Canvas c, float l, float t, float r, float b, float rx, float ry, Paint p) {
+        if (!neon() || rx <= 0 || (r - l) <= 0 || (b - t) <= 0) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }
+        float o = p.getStyle() == Paint.Style.STROKE ? p.getStrokeWidth() / 2 : 0;
+        float hh = b - t, k = Math.min(hh * .3f, .8f * rem);
+        if (rx * 2 >= Math.min(r - l, hh) * .98f && Math.abs((r - l) - hh) < 1.5f) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }      // (a round dot stays round)
+        synchronized (rrPath) { Chamfer.shape(rrPath, l + o, t + o, r - o, b - o, k); c.drawPath(rrPath, p); }
+    }
+    /** a plain shape drawable that is cut, not rounded, in Neon Grid (ovals stay ovals) */
+    static android.graphics.drawable.GradientDrawable gd() { return new Gd(); }
+    static class Gd extends android.graphics.drawable.GradientDrawable {
+        private int shapeK = RECTANGLE, strokeW, strokeC;
+        private final Paint np = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path npath = new android.graphics.Path();
+        @Override public void setShape(int shape) { shapeK = shape; super.setShape(shape); }
+        @Override public void setStroke(int width, int color) { strokeW = width; strokeC = color; super.setStroke(width, color); }
+        @Override public void draw(Canvas c) {
+            android.content.res.ColorStateList cs = getColor();
+            if (!neon() || shapeK != RECTANGLE || getColors() != null) { super.draw(c); return; }
+            android.graphics.Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float k = Math.min(b.height() * .3f, .8f * rem);
+            int a = getAlpha();
+            if (cs != null) {
+                np.setStyle(Paint.Style.FILL); np.setColor(cs.getDefaultColor()); np.setAlpha(android.graphics.Color.alpha(cs.getDefaultColor()) * a / 255);
+                Chamfer.shape(npath, b.left, b.top, b.right, b.bottom, k); c.drawPath(npath, np);
+            }
+            if (strokeW > 0 && (strokeC >>> 24) != 0) {
+                float o = strokeW / 2f;
+                np.setStyle(Paint.Style.STROKE); np.setStrokeWidth(strokeW); np.setColor(strokeC); np.setAlpha(android.graphics.Color.alpha(strokeC) * a / 255);
+                Chamfer.shape(npath, b.left + o, b.top + o, b.right - o, b.bottom - o, k); c.drawPath(npath, np);
+            }
+        }
+    }
     static final class Chamfer extends Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), rp = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path path = new android.graphics.Path(), rpath = new android.graphics.Path();

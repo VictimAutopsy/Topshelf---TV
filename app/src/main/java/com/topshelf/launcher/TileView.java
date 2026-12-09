@@ -77,7 +77,7 @@ final class TileView extends FrameLayout {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); }
         });
         card.setClipToOutline(false);              // the outline still casts the shadow
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        android.graphics.drawable.GradientDrawable bg = GlassPanel.gd();
         bg.setCornerRadius(rad); bg.setColor(0xFF232326);
         card.setBackground(GlassPanel.neon() ? new GlassPanel.Chamfer(0xFF1A1034, 0, 0) : bg);
         card.setElevation(shadowsOn && restShadow ? .5f * rem : 0);
@@ -273,7 +273,7 @@ final class TileView extends FrameLayout {
             float sw = .07f * R;
             p.setStrokeWidth(sw);
             p.setColor(Ui.WHITE_12);
-            c.drawRoundRect(new RectF(r.left + sw / 2, r.top + sw / 2, r.right - sw / 2, r.bottom - sw / 2), rad, rad, p);
+            GlassPanel.rr(c, new RectF(r.left + sw / 2, r.top + sw / 2, r.right - sw / 2, r.bottom - sw / 2), rad, rad, p);
             p.setStyle(Paint.Style.FILL);
             p.setColor(Ui.WHITE_40);
             c.save(); c.clipRect(r.left, r.top, r.right, r.top + .1f * R);

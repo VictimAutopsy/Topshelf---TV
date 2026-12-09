@@ -47,12 +47,12 @@ final class Doorbell extends FrameLayout {
         card = new LinearLayout(getContext());
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(h.px(.6f), h.px(.6f), h.px(.6f), h.px(.9f));
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xE60B0C10); bg.setCornerRadius(rad + .6f * h.R * (air ? 0 : 1));
+        GradientDrawable bg = GlassPanel.gd(); bg.setColor(0xE60B0C10); bg.setCornerRadius(rad + .6f * h.R * (air ? 0 : 1));
         bg.setStroke(Math.max(1, h.px(.08f)), Ui.WHITE_12);
         card.setBackground(bg);
         card.setElevation(h.px(1.5f));
         picBox = new FrameLayout(getContext());
-        GradientDrawable pb = new GradientDrawable(); pb.setColor(0xFF15171D); pb.setCornerRadius(rad); picBox.setBackground(pb);
+        GradientDrawable pb = GlassPanel.gd(); pb.setColor(0xFF15171D); pb.setCornerRadius(rad); picBox.setBackground(pb);
         picBox.setClipToOutline(true);
         pic = new ImageView(getContext()); pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
         picBox.addView(pic, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -62,7 +62,7 @@ final class Doorbell extends FrameLayout {
         LinearLayout line = new LinearLayout(getContext()); line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(h.px(.5f), 0, h.px(.5f), 0);
         View dot = new View(getContext());
-        GradientDrawable dd = new GradientDrawable(); dd.setShape(GradientDrawable.OVAL); dd.setColor(0xFFFF453A); dot.setBackground(dd);
+        GradientDrawable dd = GlassPanel.gd(); dd.setShape(GradientDrawable.OVAL); dd.setColor(0xFFFF453A); dot.setBackground(dd);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(h.px(.7f), h.px(.7f)); dl.rightMargin = h.px(.7f);
         line.addView(dot, dl);
         name = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE); name.setSingleLine(true); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -91,7 +91,7 @@ final class Doorbell extends FrameLayout {
         full.addView(shade, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(10)));
         LinearLayout lab = new LinearLayout(getContext()); lab.setGravity(Gravity.CENTER_VERTICAL);
         liveDot = new View(getContext());
-        GradientDrawable ld = new GradientDrawable(); ld.setShape(GradientDrawable.OVAL); ld.setColor(0xFFFF453A); liveDot.setBackground(ld);
+        GradientDrawable ld = GlassPanel.gd(); ld.setShape(GradientDrawable.OVAL); ld.setColor(0xFFFF453A); liveDot.setBackground(ld);
         LinearLayout.LayoutParams ldl = new LinearLayout.LayoutParams(h.px(.8f), h.px(.8f)); ldl.rightMargin = h.px(.8f);
         lab.addView(liveDot, ldl);
         fullLabel = h.text(h.fSemi, Ui.TEXT_L, Color.WHITE);

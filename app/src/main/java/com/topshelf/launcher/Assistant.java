@@ -546,7 +546,7 @@ final class Assistant {
             if (card != null && card.getParent() != null) ((FrameLayout) card.getParent()).removeView(card);
             card = new LinearLayout(h.getContext());
             card.setOrientation(LinearLayout.VERTICAL);
-            GradientDrawable bg = new GradientDrawable(); bg.setColor(0xF2121217); bg.setCornerRadius(1.6f * h.R); bg.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_12);
+            GradientDrawable bg = GlassPanel.gd(); bg.setColor(0xF2121217); bg.setCornerRadius(1.6f * h.R); bg.setStroke(Math.max(1, h.px(.1f)), Ui.WHITE_12);
             card.setBackground(bg);
             card.setPadding(h.px(2.4f), h.px(1.8f), h.px(2.4f), h.px(2f));
             cardTitle = h.text(h.fSemi, Ui.TEXT_L, Ui.WHITE_75);
