@@ -566,6 +566,15 @@ final class TrailerPlayer {
     }
 
     boolean playing() { return current != null; }
+    /** how far through the trailer (0–1, to where it's cut short), or -1 when it isn't known (one playing in YouTube's page) */
+    float progress() {
+        try {
+            if (!direct || exo == null) return -1;
+            long d = exo.getDuration(), at = exo.getCurrentPosition();
+            if (cutAt > 0 && (d <= 0 || cutAt < d)) d = cutAt;
+            return d > 0 ? Math.max(0f, Math.min(1f, at / (float) d)) : -1;
+        } catch (Throwable e) { return -1; }
+    }
 
     /** gone for good (frees the video decoder it was holding) */
     void release() {

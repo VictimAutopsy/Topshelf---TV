@@ -116,6 +116,10 @@ Quick compile check without building:
   photos for those games, even live or finished (his choice): photos of other games, earlier meetings and
   TheSportsDB fan uploads were the "wrong pictures". Other events (races…) take only a photo ESPN files under that
   exact event (`gameArts`: event id in its categories, published after the start).
+- Featured Home while its trailer plays (Chad asked, 1.0.556, every look): 5 s after the last key only the title and the
+  loading bar stay — the terminal line, tag, details, buttons, hint and the rest of the rotation fade, the left and bottom
+  shades lighten, the title slides down to just above the bar (`Billboard.quiet`, its own animator `infoDown`), and the
+  bar fills with the trailer's progress (`TrailerPlayer.progress`, -1 for one in YouTube's page). Any key brings it all back.
 - Trailers on Movies and TV Shows (posters and the backdrop) try Apple TV's first, then YouTube's, the same way as
   Featured Home (`TrailerPlayer.playTitle` / `prefetchTitle`; 1.0.482, Chad asked).
 - All apps on the TV (1.0.484, Chad picked "A · Lineup" from a sketch, with "Better Move"): a full-screen page

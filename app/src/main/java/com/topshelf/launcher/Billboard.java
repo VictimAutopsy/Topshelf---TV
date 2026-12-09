@@ -98,6 +98,11 @@ final class Billboard extends FrameLayout {
     private Bar logMeter;
     private android.animation.ObjectAnimator livePulse;
     private boolean shotSent;
+    // while a trailer plays and the remote rests: only the title and the loading bar, moved down (Chad, 1.0.556)
+    private View shadeL, shadeB;
+    private boolean quiet;
+    private android.animation.ObjectAnimator infoDown;
+    private long keyAt;
 
     Billboard(NativeHome home) {
         super(home.getContext());
@@ -147,11 +152,11 @@ final class Billboard extends FrameLayout {
         // ambient light over a widescreen trailer's black bars (see AmbientBars), riding with the trailer
         ambient = new AmbientBars(getContext());
         // the shade that keeps the words readable: from the left, and from the bottom
-        View sl = new View(getContext());
+        View sl = shadeL = new View(getContext());
         // (Neon Grid: the shades are violet-black, not black)
         sl.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, neon ? new int[] { 0xE607050F, 0xB307050F, 0x4007050F, 0x0007050F } : new int[] { Ui.BLACK_90, Ui.BLACK_70, Ui.BLACK_25, 0x00000000 }));
         addView(sl, new LayoutParams(Math.round(h.W * .72f), LayoutParams.MATCH_PARENT));
-        View sb = new View(getContext());
+        View sb = shadeB = new View(getContext());
         sb.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, neon ? new int[] { 0x0007050F, 0x9907050F, 0xD907050F } : new int[] { 0x00000000, Ui.BLACK_60, Ui.BLACK_85 }));
         addView(sb, new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(h.H * .4f), Gravity.BOTTOM));
         View st = new View(getContext());
@@ -419,7 +424,18 @@ final class Billboard extends FrameLayout {
            slide waits too (up to 12 s; one that never starts lets the slide carry on). */
         Slide cs = deck.get(cur);
         if (trFor != gen && now - slideStart > 3500 && trWanted(cs)) startTrailer(cs);
-        if (trOn) { if (now - trStartAt > 6 * 60000L) { stopTrailer(); next(false); } else slideStart += 100; return; }
+        if (trOn) {
+            if (now - trStartAt > 6 * 60000L) { stopTrailer(); next(false); return; }
+            slideStart += 100;
+            quiet(now - keyAt > 5000);
+            // the loading bar follows the trailer while it plays
+            float tp = trailer != null ? trailer.progress() : -1;
+            if (tp >= 0) {
+                if (cur < bars.size()) { Bar b = bars.get(cur); b.fill = tp; b.invalidate(); }
+                if (logMeter != null) { logMeter.fill = tp; logMeter.invalidate(); }
+            }
+            return;
+        }
         if (trFor == gen && trLoading && now - trAskAt < 12000) { slideStart += 100; return; }
         float f = (now - slideStart) / (float) SLIDE_MS;
         if (cur < bars.size()) { Bar b = bars.get(cur); b.fill = f; b.invalidate(); }
@@ -495,6 +511,7 @@ final class Billboard extends FrameLayout {
                 boolean played = trOn;
                 trOn = false; trLoading = false;
                 ambient.stop();
+                quiet(false);
                 trHost.animate().alpha(0f).setDuration(Ui.SLOW).start();
                 if (played) slideStart = System.currentTimeMillis() - (SLIDE_MS - 2500);     // (the next one, a moment after; a trailer that never started leaves the slide its usual time)
             }
@@ -506,6 +523,7 @@ final class Billboard extends FrameLayout {
         trOn = false; trLoading = false;
         ambient.stop();
         trHost.animate().cancel(); trHost.setAlpha(0f);
+        quiet(false);
     }
 
     /* the next one's picture and title art fetched while this one shows, so it changes the moment its time is up
@@ -744,8 +762,36 @@ final class Billboard extends FrameLayout {
     // ================================================================== keys
 
     private void touched() { slideStart = System.currentTimeMillis(); pausedAt = row == 1 ? slideStart : -1; }
+    /** a key on Home: everything comes back (and goes quiet again a few seconds after the last one while the trailer plays) */
+    private void woke() { keyAt = System.currentTimeMillis(); quiet(false); }
+    /* Quiet: the trailer to see — the terminal line, tag, details, buttons, hint and the rest of the rotation fade,
+       the shades lighten, and the title slides down to just above the loading bar (which then fills with the trailer). */
+    private void quiet(boolean on) {
+        if (on == quiet) return;
+        quiet = on;
+        float a = on ? 0f : 1f; long d = on ? 900 : Ui.MOVE;
+        for (View v : new View[] { prompt, eyebrow, scoreRow, meta, desc, buttons, hint, logLine1, logLine2 })
+            if (v != null) { v.animate().cancel(); v.animate().alpha(a).setDuration(d).start(); }
+        for (TextView t : barLabels) { t.animate().cancel(); t.animate().alpha(a).setDuration(d).start(); }
+        if (shadeL != null) { shadeL.animate().cancel(); shadeL.animate().alpha(on ? .3f : 1f).setDuration(d).start(); }
+        if (shadeB != null) { shadeB.animate().cancel(); shadeB.animate().alpha(on ? .7f : 1f).setDuration(d).start(); }
+        // the title (or its logo art) down to about 2.2 rem above the loading bar
+        View t = title.getVisibility() == VISIBLE ? title : logo;
+        float dy = 0;
+        if (on && info.getHeight() > 0 && t.getHeight() > 0) dy = info.getHeight() - t.getBottom() + h.px(10.5f) - h.px(6.8f);
+        // (its own animator: the slide change animates info's fade and slide sideways, and must not stop this)
+        if (infoDown != null) infoDown.cancel();
+        infoDown = android.animation.ObjectAnimator.ofFloat(info, View.TRANSLATION_Y, info.getTranslationY(), Math.max(0, dy));
+        infoDown.setDuration(on ? 1100 : Ui.MOVE); infoDown.setInterpolator(TileView.EASE); infoDown.start();
+        // Neon Grid: the meter slides left under the title (its line's words have gone)
+        if (logMeter != null && logLine1 != null) {
+            float mx = on ? -(logLine1.getWidth() + h.px(2.4f)) : 0;
+            logMeter.animate().cancel(); logMeter.animate().translationX(mx).setDuration(on ? 1100 : Ui.MOVE).setInterpolator(TileView.EASE).start();
+        }
+    }
     /** false: not used here (the caller takes it: the menu, the bar, All apps) */
     boolean move(char d) {
+        woke();
         if (deck.isEmpty()) return false;
         if (row == 0) {
             if (d == 'l') { if (btn == 1) { btn = 0; drawFocus(); touched(); return true; } if (h.side) return false; prev(); return true; }
@@ -759,13 +805,15 @@ final class Billboard extends FrameLayout {
         return false;
     }
     void ok() {
+        woke();
         if (deck.isEmpty() || cur < 0) return;
         if (row == 1) { row = 0; btn = 0; drawFocus(); touched(); return; }
         Slide s = deck.get(cur);
         if (btn == 0) go(s); else more(s);
     }
-    boolean back() { if (row == 1) { row = 0; drawFocus(); touched(); return true; } if (btn == 1) { btn = 0; drawFocus(); return true; } return false; }
+    boolean back() { woke(); if (row == 1) { row = 0; drawFocus(); touched(); return true; } if (btn == 1) { btn = 0; drawFocus(); return true; } return false; }
     void hold() {
+        woke();
         if (deck.isEmpty() || cur < 0) return;
         final Slide s = deck.get(cur);
         List<String> l = new ArrayList<>(); List<Runnable> a = new ArrayList<>();
