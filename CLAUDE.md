@@ -78,6 +78,8 @@ Quick compile check without building:
   "OK · Watch". Chad uses the On Air look (he calls it the news theme) and turned down bigger cards and a glass pill as
   blocking too much and not fitting it. Where it shows is his setting, Settings › Sports › Alert position (`S.alertPlace`):
   top right (default) or bottom middle. Mock up anything on screen in the look he uses.
+- The guide scrolls on a row's edge both ways (`GuideView.reveal`, 1.0.576): moving down used to stop wherever the
+  row fitted, leaving the top row cut in half under the times.
 - Holding Back on Live TV's guide (0.6 s) goes full screen on the channel in the preview, or the highlighted one (Chad asked,
   1.0.444): there Back acts on release (`NativeHome.backHold`, `NativeLive.holdBack`); a short press is Back as before.
 - On the TV a channel going full screen from the guide's preview grows out of it, and Back shrinks it into the preview

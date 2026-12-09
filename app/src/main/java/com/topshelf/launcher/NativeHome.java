@@ -2994,7 +2994,7 @@ final class NativeHome extends FrameLayout {
 
     /** a menu next to a picture (or in the middle): labels and what each does */
     void showMenu(List<String> labels, List<Runnable> acts, View anchor, float anchorScale, String title) {
-        if (GlassPanel.neon() && !phone) shotLater("full-menu", null);
+        if (GlassPanel.neon() && !phone) shotLater("full-menu", null, new Still() { @Override public boolean now() { return mode.equals("menu"); } });
         menuHead(title, labels);
         menuActs.clear(); menuActs.addAll(acts);
         menuRows.removeAllViews();

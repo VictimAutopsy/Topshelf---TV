@@ -3758,14 +3758,18 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             float y = sy, x = sx, viewH = getHeight() - head, viewW = getWidth() - chw;
             float top = row * rowPx, bot = top + rowPx;
             if (top < y + rowPx * .6f) y = Math.max(0, top - rowPx);
-            else if (bot > y + viewH - rowPx * .6f) y = bot + rowPx - viewH;
+            else if (bot > y + viewH - rowPx * .6f) {
+                // (on a row's edge, so the top row isn't cut in half under the times — it was when moving down; the
+                // bottom one may run off the screen instead, 1.0.576)
+                y = (float) Math.ceil((bot + rowPx - viewH) / rowPx - .001f) * rowPx;
+            }
             float slot = SLOT * perMs;
             long[] p = progAt(list.get(row), t);
             float cs = (Math.max(p != null ? Math.max(p[0], floor(t)) : t, base) - base) * perMs;
             float ce = p != null ? (Math.min(p[1], end()) - base) * perMs : cs + slot;
             if (cs < x) x = Math.max(0, cs - slot * .5f);
             else if (Math.min(ce, cs + viewW * .8f) > x + viewW) x = Math.min(ce, cs + viewW * .8f) - viewW + slot * .3f;
-            float maxX = Math.max(0, totalW() - viewW), maxY = Math.max(0, list.size() * rowPx - viewH);
+            float maxX = Math.max(0, totalW() - viewW), maxY = Math.max(0, (float) Math.ceil((list.size() * rowPx - viewH) / rowPx - .001f) * rowPx);      // (the end on a row's edge too)
             x = Math.max(0, Math.min(x, maxX)); y = Math.max(0, Math.min(y, maxY));
             if (Math.abs(x - sx) < 1 && Math.abs(y - sy) < 1) return;
             if (anim != null) anim.cancel();

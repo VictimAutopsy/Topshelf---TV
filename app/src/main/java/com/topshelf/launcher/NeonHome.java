@@ -57,7 +57,7 @@ final class NeonHome {
         have it: "[OK] on “Photos” to reload", "[HOLD OK] on a channel" */
     static String keyWords(String s) {
         if (s == null) return "";
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![\\[\\w])((?:[Hh]old )?OK|Back)(?= (?:on|to|puts|and|again)\\b)").matcher(s);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![\\[\\w])((?:[Hh]old )?OK|Back)(?= (?:on|to|puts|and|again|returns|goes|closes|opens|plays|keeps)\\b)").matcher(s);
         StringBuffer b = new StringBuffer();
         while (m.find()) m.appendReplacement(b, "[" + m.group(1).toUpperCase(java.util.Locale.US) + "]");
         m.appendTail(b);
