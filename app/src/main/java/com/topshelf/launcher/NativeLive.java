@@ -261,12 +261,20 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         lab.addView(label);
         addView(lab, h.at(5, 2.5f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         if (h.portrait) lab.setVisibility(GONE);
+        if (GlassPanel.neon()) {      // Neon Grid: the name in the display face, a magenta dot, the terminal line beside it
+            label.setTypeface(h.fDisp); label.setText("LIVE TV"); label.setLetterSpacing(.1f); label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.4f * R);
+            dd.setColor(GlassPanel.NEON_MAGENTA);
+            TextView pr = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
+            pr.setText(NeonHome.shortPrompt("~/live", "tune --guide", false));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.leftMargin = h.px(2f);
+            lab.addView(pr, pl);
+        }
         // the tab's name shaded in its colour, like Movies and TV Shows
         label.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                 if (r - l == or - ol && label.getPaint().getShader() != null) return;
                 if (r - l <= 0) return;
-                label.getPaint().setShader(new LinearGradient(0, 0, r - l, 0, Color.WHITE, 0xFFFF8A80, Shader.TileMode.CLAMP));
+                label.getPaint().setShader(new LinearGradient(0, 0, r - l, 0, Color.WHITE, GlassPanel.neon() ? NeonHome.PINK_USER : 0xFFFF8A80, Shader.TileMode.CLAMP));
                 label.invalidate();
             }
         });
@@ -297,6 +305,14 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         info.addView(iDesc, ddl);
         iHint = h.text(h.fMed, Ui.TEXT_S, 0x99FF8A80);
         iHint.setLetterSpacing(.02f);
+        if (GlassPanel.neon()) {      // Neon Grid: the channel line and times in the terminal's face, cyan; the show in the display face
+            iChan.setTypeface(h.fMono); iChan.setTextColor(GlassPanel.NEON_CYAN); iChan.setLetterSpacing(0);
+            iTitle.setTypeface(h.fDisp); iTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (nowList ? 2f : 2.6f) * R); iTitle.setLetterSpacing(.04f);
+            iTitle.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97);
+            iWhen.setTypeface(h.fMono); iWhen.setTextColor(Ui.WHITE_75);
+            iHint.setTypeface(h.fMono); iHint.setTextColor(0xCC19E6FF);
+            bf.setCornerRadius(0); bf.setColor(GlassPanel.NEON_MAGENTA); bb.setCornerRadius(0); bb.setColor(0x4019E6FF);
+        }
         LinearLayout.LayoutParams hl2 = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); hl2.topMargin = h.px(.9f);
         if (nowList) { hl2.height = 0; hl2.topMargin = 0; }
         info.addView(iHint, hl2);
@@ -1115,8 +1131,11 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         String more = hasCatchUp(ch) ? "hold OK · More & catch-up" : "hold OK · More";
         iHint.setText(!prev ? "OK · Watch  ·  " + more
                 : playingThis ? "OK · Full screen  ·  " + more : "OK · Preview  ·  OK again · Full screen  ·  " + more);
-        iChan.setText((onNow ? "● ON NOW   " : "") + chNum(ch) + "  ·  " + ch.n + (ch.g.isEmpty() ? "" : "  ·  " + ch.g) + (hasCatchUp(ch) ? "  ·  ⟲ CATCH-UP " + ch.cd + (ch.cd == 1 ? " DAY" : " DAYS") : ""));
+        if (GlassPanel.neon()) iHint.setText(NeonHome.keys(iHint.getText().toString()));
+        if (GlassPanel.neon()) iChan.setText((onNow ? "[● LIVE]  " : "") + "ch." + chNum(ch) + "  //  " + ch.n.toUpperCase(Locale.US) + (ch.g.isEmpty() ? "" : "  //  " + ch.g.toLowerCase(Locale.US)) + (hasCatchUp(ch) ? "  //  catch-up " + ch.cd + "d" : ""));
+        else iChan.setText((onNow ? "● ON NOW   " : "") + chNum(ch) + "  ·  " + ch.n + (ch.g.isEmpty() ? "" : "  ·  " + ch.g) + (hasCatchUp(ch) ? "  ·  ⟲ CATCH-UP " + ch.cd + (ch.cd == 1 ? " DAY" : " DAYS") : ""));
         iTitle.setText(p != null ? (tx[0].isEmpty() ? "Untitled" : tx[0]) : ch.n);
+        if (GlassPanel.neon()) iTitle.setText(iTitle.getText().toString().toUpperCase(Locale.US));
         String when = "";
         if (p != null) {
             // (a listing that fills the day, "12:00 AM – 12:00 AM", reads as "All day")
@@ -3473,12 +3492,26 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 eB = new ComposeShader(bgSh, new LinearGradient(0, y1, 0, y1 - 6.5f * R * k, new int[] { 0xFF000000, Ui.BLACK_55, 0 }, new float[] { 0, .45f, 1 }, Shader.TileMode.CLAMP), PorterDuff.Mode.DST_IN);
                 eT = new ComposeShader(bgSh, new LinearGradient(0, y, 0, y + 2.2f * R * k, Ui.BLACK_60, 0, Shader.TileMode.CLAMP), PorterDuff.Mode.DST_IN);
             }
+            if (GlassPanel.neon() && !h.portrait) {      // Neon Grid: a crisp cut frame round the preview, and [● LIVE] on it while a channel plays
+                wp.setStyle(Paint.Style.STROKE); wp.setStrokeWidth(Math.max(1.5f, .12f * R)); wp.setColor(0xB319E6FF);
+                GlassPanel.Chamfer.shape(wpath, r.left - wp.getStrokeWidth(), r.top - wp.getStrokeWidth(), r.right + wp.getStrokeWidth(), r.bottom + wp.getStrokeWidth(), 1f * R);
+                c.drawPath(wpath, wp);
+                if (playing != null) {
+                    wt.setTypeface(h.fMono); wt.setTextSize(.95f * R); wt.setColor(Color.WHITE);
+                    String t = "[● LIVE]"; float tw = wt.measureText(t), tx = r.left + 1.2f * R, ty = r.top + 1.1f * R;
+                    wp.setStyle(Paint.Style.FILL); wp.setColor(GlassPanel.NEON_MAGENTA);
+                    c.drawRect(tx, ty, tx + tw + 1.2f * R, ty + 1.7f * R, wp);
+                    c.drawText(t, tx + .6f * R, ty + 1.2f * R, wt);
+                }
+                return;
+            }
             if (!h.portrait) edge(c, x, y, x + 11 * R * k, y1, eL);
             edge(c, x, y1 - 6.5f * R * k, x1, y1, eB);
             edge(c, x, y, x1, y + 2.2f * R * k, eT);
         }
         private int ex = -1, ey = -1, ex1 = -1, ey1 = -1;
         private Shader eL, eB, eT;
+        private final Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint wt = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Path wpath = new Path();
         private void edge(Canvas c, float l, float t, float r, float b, Shader sh) {
             fp.setShader(sh);
             c.drawRect(l, t, r, b, fp);
@@ -3528,7 +3561,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             raiseP.setColor(0xFF34333D);
             setLayerType(LAYER_TYPE_NONE, null);
             if (neon) {      // Neon Grid: times in mono, the show you're on magenta, the live marks magenta
-                tSmall.setTypeface(h.fMono); tSlot.setTypeface(h.fMono); tNum.setTypeface(h.fMono);
+                tSmall.setTypeface(h.fMono); tSlot.setTypeface(h.fMono); tNum.setTypeface(h.fMono); tSlot.setColor(0xD919E6FF);
                 raiseP.setColor(GlassPanel.NEON_MAGENTA);
                 nowP.setColor(GlassPanel.NEON_MAGENTA); barP.setColor(GlassPanel.NEON_MAGENTA);
                 ringP.setColor(GlassPanel.NEON_CYAN); ringP.setStrokeWidth(Math.max(2f, .2f * R)); ringP.setStrokeCap(Paint.Cap.SQUARE);
@@ -3734,6 +3767,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 if (nw > room) tNum.setTextSize(Math.max(.6f * R, .92f * R * room / nw));
                 Bitmap lg = logoFor(ch);
                 boolean nameOnly = slim && lg == null;
+                if (neon && cur) { tNum.setColor(NeonHome.PINK_USER); num = ">" + num; }      // (Neon Grid: the row you're on, ">206" in pink)
                 if (!nameOnly) c.drawText(num, cx + 2.6f * R, cy + .32f * R, tNum);
                 float lx = cx + 3.3f * R;
                 if (lg != null) {
@@ -3783,6 +3817,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 if (chip && x < chipX + chipW / 2 + .5f * R && x + tSlot.measureText(lab) > chipX - chipW / 2 - .5f * R) continue;
                 c.drawText(lab, x, .6f * R + tSlot.getTextSize(), tSlot);
             }
+            if (neon) { ln.setColor(0x4D19E6FF); ln.setStrokeWidth(Math.max(1f, .08f * R)); c.drawLine(chw, head - .35f * R, w, head - .35f * R, ln); }      // (a cyan hairline under the times)
             float nx = chw + (now - base) * perMs - sx;
             if (nx >= chw - 4 * R && nx <= w) {
                 tNow.setTypeface(neon ? h.fMono : h.fSemi); tNow.setTextSize(.9f * R); tNow.setColor(Color.WHITE); tNow.setTextAlign(Paint.Align.CENTER);
@@ -3962,9 +3997,10 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 c.drawText(fit(neon && f ? "> " + title : title, tTitle, Math.max(1, x1 - bx - 1f * R)), bx, ty, tTitle);
                 // a game that's on (or just over while its show still is): the score where the times were
                 String sc = game != null && state == 2 ? score(game) : "";
-                if (!sc.isEmpty()) { sub = sc; tSmall.setTypeface(h.fMed); tSmall.setColor(Color.WHITE); }
+                if (!sc.isEmpty() && neon) { sub = "● " + sc.replace("  ·  ", " // "); tSmall.setColor(NeonHome.PINK_USER); }
+                else if (!sc.isEmpty()) { sub = sc; tSmall.setTypeface(h.fMed); tSmall.setColor(Color.WHITE); }
                 c.drawText(fit(sub, tSmall, Math.max(1, avail)), tx, ty + .25f * R + tSmall.getTextSize(), tSmall);
-                if (!sc.isEmpty()) tSmall.setTypeface(h.fReg);
+                if (!sc.isEmpty()) tSmall.setTypeface(neon ? h.fMono : h.fReg);
             }
             c.restore();
             tTitle.setAlpha(255); tSmall.setColor(Ui.WHITE_60);

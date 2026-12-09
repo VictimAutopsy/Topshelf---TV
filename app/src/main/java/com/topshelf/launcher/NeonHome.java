@@ -181,4 +181,54 @@ final class NeonHome {
             roll.start();
         }
     }
+
+    /** a details line for Neon Grid: "2026 // SCI-FI // 2H 14M // ★ 8.1", capitals, the rating in cyan,
+        [bracketed] tags (4K, HDR…) in magenta */
+    static CharSequence metaLine(String meta) {
+        String t = slashes(meta == null ? "" : meta).replace("  ·  ", "  //  ").replace(", ", " · ").toUpperCase(java.util.Locale.US);
+        SpannableString sp = new SpannableString(t);
+        int st = t.indexOf('★');
+        if (st >= 0) { int e = t.indexOf("//", st); if (e < 0) e = t.length(); sp.setSpan(new ForegroundColorSpan(GlassPanel.NEON_CYAN), st, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); }
+        for (int k = t.indexOf('['); k >= 0; k = t.indexOf('[', k + 1)) { int e = t.indexOf(']', k); if (e < 0) break; sp.setSpan(new ForegroundColorSpan(PINK_USER), k, e + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); }
+        return sp;
+    }
+
+    /** the short terminal line of the sketches: "~/movies $ ls up-next", the folder pink, the command cyan */
+    static CharSequence shortPrompt(String path, String cmd, boolean cursor) {
+        String s = path + " $ " + cmd;
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s);
+        b.setSpan(new ForegroundColorSpan(PINK_USER), 0, path.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.setSpan(new ForegroundColorSpan(0xCCEAF6FF), path.length(), path.length() + 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.setSpan(new ForegroundColorSpan(GlassPanel.NEON_CYAN), path.length() + 3, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int at = b.length(); b.append(" ");
+        if (cursor) b.setSpan(new BackgroundColorSpan(GlassPanel.NEON_CYAN), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return b;
+    }
+
+    /** a card's quiet edge when you're not on it: a cyan hairline round its cut shape */
+    static final class Hairline extends android.graphics.drawable.Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        Hairline(int color) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, .08f * GlassPanel.rem)); p.setColor(color); }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            float o = p.getStrokeWidth() / 2;
+            GlassPanel.Chamfer.shape(path, b.left + o, b.top + o, b.right - o, b.bottom - o, Math.min(b.height() * .3f, .8f * GlassPanel.rem));
+        }
+        @Override public void draw(Canvas c) { c.drawPath(path, p); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    /** a hint as keys in brackets: "OK · Preview  ·  hold OK · More" → "[OK] preview   [HOLD OK] more" */
+    static String keys(String hint) {
+        StringBuilder b = new StringBuilder();
+        for (String part : hint.split("  ·  ")) {
+            int d = part.indexOf(" · ");
+            if (b.length() > 0) b.append("    ");
+            if (d < 0) { b.append(part.toLowerCase(java.util.Locale.US)); continue; }
+            b.append('[').append(part.substring(0, d).toUpperCase(java.util.Locale.US)).append("] ").append(part.substring(d + 3).toLowerCase(java.util.Locale.US));
+        }
+        return b.toString();
+    }
 }

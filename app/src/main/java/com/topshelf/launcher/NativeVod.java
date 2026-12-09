@@ -68,12 +68,12 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private static final float WW = 24f, WH = 13.5f, TW = 19f, TH = 10.4f, NUM = 7.6f;
     private static float cardW(Row x) { return x.kind.equals("wide") ? WW : x.kind.equals("tile") ? TW : PW; }
     private static float cardH(Row x) { return x.kind.equals("wide") ? WH : x.kind.equals("tile") ? TH : PH; }
-    private static float lead(Row x) { return x.kind.equals("top") ? NUM : 0; }
+    private static float lead(Row x) { return x.kind.equals("top") && !GlassPanel.neon() ? NUM : 0; }      // (Neon Grid: the number sits on the poster)
     private static float pitch(Row x) { return lead(x) + cardW(x) + (x.kind.equals("wide") ? 2f : GAP); }
     private static float rowH(Row x) { return x.kind.equals("wide") ? 24.2f : x.kind.equals("tile") ? 18.6f : ROW_H; }
     /** where a card starts in its row (rem): Top 10's tenth card leaves room for a two-digit number as big as the rest */
     private static final float TEN_EXTRA = 4.2f;
-    private static float cellX(Row x, int c) { return PAD + lead(x) + c * pitch(x) + (x.kind.equals("top") && c >= 9 ? TEN_EXTRA : 0); }
+    private static float cellX(Row x, int c) { return PAD + lead(x) + c * pitch(x) + (x.kind.equals("top") && c >= 9 && !GlassPanel.neon() ? TEN_EXTRA : 0); }
     private float rowY(int i) { float y = 0; for (int k = 0; k < i && k < rows.size(); k++) y += rowH(rows.get(k)); return y; }
 
     private final NativeHome h;
@@ -509,6 +509,13 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         heroTitle.setTypeface(GlassPanel.neon() ? h.fDisp : mv ? Typeface.create(Typeface.SERIF, Typeface.BOLD) : h.fSemi);
         heroMeta.setTextColor(metaCol);
         heroHint.setTextColor(hintCol);
+        if (GlassPanel.neon()) {
+            heroMeta.setTypeface(h.fMono); heroMeta.setTextColor(Ui.WHITE_85); heroMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.3f * R);
+            heroHint.setTypeface(h.fMono); heroHint.setTextColor(0xCC19E6FF);
+            if (heroHint.getText().toString().startsWith("OK · Open in Nuvio")) heroHint.setText("[OK] open in nuvio    [HOLD OK] more");
+            heroTitle.setAllCaps(false); heroTitle.setLetterSpacing(.03f);
+            label.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97);
+        }
         GradientDrawable cb = new GradientDrawable(); cb.setCornerRadius(R); cb.setColor(chipBg);
         heroChip.setBackground(cb); heroChip.setTextColor(chipFg);
         trBgShade.setBackground(new ShadeDrawable());
@@ -519,6 +526,11 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private void shadeLabel() {
         int w = label.getWidth();
         if (w == 0) return;
+        if (neonPrompt != null) {      // (Neon Grid: the terminal line on the same line as the page's name, as on the sketch)
+            neonPrompt.setTranslationX(label.getRight() + 2f * R - neonPrompt.getLeft());
+            float ph = neonPrompt.getHeight() > 0 ? neonPrompt.getHeight() : neonPrompt.getTextSize() * 1.35f;
+            neonPrompt.setTranslationY(label.getTop() + (label.getHeight() - ph) / 2f - h.px(6.4f + h.TOP));
+        }
         if (shelves()) { label.getPaint().setShader(null); label.setTextColor(Ui.WHITE_95); label.invalidate(); return; }
         boolean mv = type.equals("movie");
         int[] c = mv ? new int[] { 0xFFFFE0A8, 0xFFFFB340, 0xFFFF7A3D } : new int[] { 0xFFA6ECFF, 0xFF64D2FF, 0xFF8E8CFF };
@@ -710,7 +722,15 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             x.posters.put(c, p);
             float px0 = cellX(x, c);
             x.strip.addView(p, h.at(px0, 1.55f, h.px(cardW(x)), h.px(cardH(x))));
-            if (x.kind.equals("top")) {
+            if (x.kind.equals("top") && GlassPanel.neon()) {
+                // Neon Grid: "01" in the display face, cyan with a glow, on the poster's top left corner
+                TextView num = h.text(h.fDisp, 3.1f, GlassPanel.NEON_CYAN);
+                num.setText(String.format(Locale.US, "%02d", c + 1)); num.setIncludeFontPadding(false);
+                num.setShadowLayer(1.1f * R, 0, 0, 0xCC19E6FF);
+                FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
+                nl.leftMargin = h.px(.9f); nl.topMargin = h.px(.8f);
+                p.addView(num, nl);
+            } else if (x.kind.equals("top")) {
                 // the number, big and quiet, to the poster's left
                 // (the box is taller than the digits and runs a little behind the poster: nothing is cut off, "10" included)
                 boolean two = c + 1 >= 10;
@@ -947,31 +967,35 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private void placeLit() {
         if (!GlassPanel.neon()) return;
         if (neonLit == null) {
-            neonLit = h.text(h.fMono, Ui.TEXT_S, GlassPanel.NEON_MAGENTA);
+            neonLit = h.text(h.fMono, Ui.TEXT_S, Color.WHITE);
             neonLit.setSingleLine(true); neonLit.setEllipsize(TextUtils.TruncateAt.END);
             neonLit.setLetterSpacing(.04f);
-            neonLit.setShadowLayer(.6f * R, 0, 0, 0x99FF2E97);
+            neonLit.setBackgroundColor(GlassPanel.NEON_MAGENTA);
+            neonLit.setPadding(h.px(.7f), h.px(.25f), h.px(.7f), h.px(.25f));
         }
         if (neonLit.getParent() != null) ((FrameLayout) neonLit.getParent()).removeView(neonLit);
         PosterView p = focused;
-        if (p != null && p.getParent() != null && p.capTitle == null && !p.row.kind.equals("tile") && p.name.getText().length() > 0) {
+        if (p != null && p.getParent() != null && !p.row.kind.equals("tile") && p.name.getText().length() > 0) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p.getLayoutParams();
             float lift = h.px(p.ch) * (focusScale(p.row) - 1) / 2f;
-            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(Math.round(h.px(p.cw) * 1.4f), LayoutParams.WRAP_CONTENT);
-            ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + lift + h.px(.35f));
-            neonLit.setText("> " + p.name.getText().toString().toUpperCase(Locale.US));
+            boolean wideCap = p.capTitle != null;
+            neonLit.setMaxWidth(Math.round(h.px(p.cw) * (wideCap ? 1.1f : 1.6f)));
+            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            ll.leftMargin = lp.leftMargin; ll.topMargin = Math.round(lp.topMargin + h.px(p.ch) + lift + h.px(wideCap ? .7f : .35f));
+            String sub = wideCap && p.capSub != null ? p.capSub.getText().toString() : "";
+            neonLit.setText("> " + p.name.getText().toString().toUpperCase(Locale.US) + (sub.isEmpty() ? "" : "  ·  " + sub.toUpperCase(Locale.US)));
             p.row.strip.addView(neonLit, ll);
             neonLit.setTranslationX(p.getTranslationX());
         }
         if (neonPrompt != null && r >= 0 && r < rows.size()) {
             neonCmd = "ls " + NeonHome.slug(rows.get(r).title);
-            neonPrompt.setText(NeonHome.promptCursor(neonFolder(), neonCmd, true));
+            neonPrompt.setText(NeonHome.shortPrompt(neonFolder(), neonCmd, true));
         }
     }
     private final Runnable neonBlinker = new Runnable() { @Override public void run() {
         if (neonPrompt == null || !shown) return;
         neonBlink = !neonBlink;
-        neonPrompt.setText(NeonHome.promptCursor(neonFolder(), neonCmd, !neonBlink));
+        neonPrompt.setText(NeonHome.shortPrompt(neonFolder(), neonCmd, !neonBlink));
         postDelayed(this, 530);
     } };
 
@@ -1228,6 +1252,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
 
     // ================================================================== title details
 
+    private NeonHome.Typer heroTyper;
     private void drawHero() {
         final JSONObject m = cur();
         if (m == null) { hero.setAlpha(0f); return; }
@@ -1237,7 +1262,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         heroLogo.setVisibility(GONE);
         heroTitle.setVisibility(VISIBLE);
         heroTitle.setText(m.optString("name"));
-        if (!logo.isEmpty()) {
+        if (GlassPanel.neon()) {      // Neon Grid: the name in the display face, typing itself in (no logo art), the details as a terminal line
+            if (heroTyper == null) { heroTyper = new NeonHome.Typer(heroTitle); heroTitle.setShadowLayer(1.4f * R, 0, 0, 0x8CFF2E97); }
+            heroTyper.start(m.optString("name").toUpperCase(Locale.US));
+        } else if (!logo.isEmpty()) {
             Bitmap b = h.imgs.cached("vl:" + logo);
             if (b != null) { heroLogo.setImageBitmap(b); heroLogo.setVisibility(VISIBLE); heroTitle.setVisibility(GONE); }
             else {
@@ -1257,7 +1285,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (!m.optString("runtime").isEmpty()) parts.add(m.optString("runtime"));
         JSONArray g = m.optJSONArray("genres");
         if (g != null && g.length() > 0) { StringBuilder sb = new StringBuilder(); for (int i = 0; i < g.length(); i++) { if (i > 0) sb.append(", "); sb.append(g.optString(i)); } parts.add(sb.toString()); }
-        heroMeta.setText(TextUtils.join("  ·  ", parts));
+        heroMeta.setText(GlassPanel.neon() ? NeonHome.metaLine(TextUtils.join("  //  ", parts)) : TextUtils.join("  ·  ", parts));
         heroChip.setVisibility(inList(m) ? VISIBLE : GONE);
         heroDesc.setText(m.optString("desc"));
         hero.animate().cancel();
@@ -1647,6 +1675,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         RoundFrame(android.content.Context c, float radius) { super(c); rr = radius; }
         @Override protected void dispatchDraw(Canvas cv) {
             int w = getWidth(), hh = getHeight();
+            if (GlassPanel.neon() && w > 0) {      // Neon Grid: two corners cut (only the strips with a corner are clipped to the shape)
+                float k = Math.min(hh * .3f, .8f * GlassPanel.rem);
+                if (w != pw || hh != ph) { GlassPanel.Chamfer.shape(p, 0, 0, w, hh, k); pw = w; ph = hh; }
+                cv.save(); cv.clipRect(0, k, w, hh - k); super.dispatchDraw(cv); cv.restore();
+                cv.save(); cv.clipRect(0, 0, w, (float) Math.ceil(k)); cv.clipPath(p); super.dispatchDraw(cv); cv.restore();
+                cv.save(); cv.clipRect(0, (float) Math.floor(hh - k), w, hh); cv.clipPath(p); super.dispatchDraw(cv); cv.restore();
+                return;
+            }
             if (w == 0 || hh <= 2 * rr) { super.dispatchDraw(cv); return; }
             if (w != pw || hh != ph) { p.reset(); p.addRoundRect(new RectF(0, 0, w, hh), rr, rr, Path.Direction.CW); pw = w; ph = hh; }
             cv.save(); cv.clipRect(0, rr, w, hh - rr); super.dispatchDraw(cv); cv.restore();
@@ -1672,7 +1708,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (GlassPanel.look.equals("spot")) setForeground(dimmed());
             GradientDrawable b = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF34343C, 0xFF1C1C22 });
             b.setCornerRadius(rad);
-            setBackground(b);
+            setBackground(GlassPanel.neon() ? new GlassPanel.Chamfer(0xFF221640, 0, 0) : b);      // (Neon Grid: the cut shape, violet, while the picture comes)
             name = h.text(h.fSemi, Ui.TEXT_M, Color.WHITE);
             name.setMaxLines(3); name.setEllipsize(TextUtils.TruncateAt.END);
             LayoutParams nl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
@@ -1791,7 +1827,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (cwBar == null) {
                 cwBar = new View(getContext()); cwBar.setBackgroundColor(Ui.BLACK_45);
                 addView(cwBar, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(.45f), Gravity.BOTTOM));
-                cwFill = new View(getContext()); cwFill.setBackgroundColor(0xFFFF453A);
+                cwFill = new View(getContext()); cwFill.setBackgroundColor(GlassPanel.neon() ? GlassPanel.NEON_MAGENTA : 0xFFFF453A);
                 addView(cwFill, new LayoutParams(0, h.px(.45f), Gravity.BOTTOM));
                 cwLab = h.text(h.fSemi, Ui.TEXT_S, Color.WHITE);
                 GradientDrawable lb = new GradientDrawable(); lb.setCornerRadius(.4f * R); lb.setColor(Ui.BLACK_85); cwLab.setBackground(lb);
@@ -1837,7 +1873,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             if (row.kind.equals("top") && extra != null) ((TextView) extra).setTextColor(GlassPanel.neon() ? (f ? 0xD9FF2E97 : 0x4D19E6FF) : f ? Ui.WHITE_50 : Ui.WHITE_25);
             if (f && GlassPanel.neon()) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); setForeground(lo); if (animate) lo.start(); }      // (Neon Grid: the lock-on and a scan)
             else if (f) { GradientDrawable rg = new GradientDrawable(); rg.setCornerRadius(rad); rg.setStroke(Math.max(2, h.px(.16f)), ring); setForeground(rg); }
-            else setForeground(GlassPanel.look.equals("spot") ? dimmed() : null);     // (Spotlight: the cards you're not on sit back in the dark)
+            else setForeground(GlassPanel.look.equals("spot") ? dimmed() : GlassPanel.neon() ? new NeonHome.Hairline(0x4019E6FF) : null);     // (Spotlight: the cards you're not on sit back in the dark; Neon Grid: a cyan hairline)
+            if (capTitle != null && GlassPanel.neon()) extra.setAlpha(f ? 0f : 1f);      // (Neon Grid: the lit label stands in for the name under a wide card)
             setZ(f ? 2 : 0);
         }
     }

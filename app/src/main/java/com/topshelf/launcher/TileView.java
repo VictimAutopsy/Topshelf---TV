@@ -146,6 +146,10 @@ final class TileView extends FrameLayout {
     void setFocused(boolean f, boolean animate, boolean reverse) {
         if (f == focused && animate) return;
         focused = f;
+        if (GlassPanel.neon()) {      // Neon Grid: the app you're on locked on (cyan brackets), the others with a cyan hairline
+            if (f) { GlassPanel.LockOn lo = new GlassPanel.LockOn(); card.setForeground(lo); if (animate) lo.start(); }
+            else card.setForeground(new NeonHome.Hairline(0x4019E6FF));
+        }
         if (!animate) {
             // straight to the end state, with nothing left running (no animation frame to come)
             card.animate().cancel(); gloss.animate().cancel(); label.animate().cancel(); shine.animate().cancel();

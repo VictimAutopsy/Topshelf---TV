@@ -633,8 +633,11 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         tabRow = new LinearLayout(c);
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
         if (GlassPanel.neon() && !thumb) {      // (Neon Grid on the TV: the terminal prompt before the tabs)
+            TextView ttl = h.text(h.fDisp, 2.4f, Color.WHITE); ttl.setText("SPORTS"); ttl.setLetterSpacing(.1f); ttl.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97);
+            LinearLayout.LayoutParams tl0 = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); tl0.rightMargin = h.px(1.6f);
+            tline.addView(ttl, tl0);
             TextView pr = h.text(h.fMono, Ui.TEXT_M, Color.WHITE);
-            pr.setText(NeonHome.prompt("~/sports", ""));
+            pr.setText(NeonHome.shortPrompt("~/sports", "", false));
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); pl.rightMargin = h.px(1.2f);
             tline.addView(pr, pl);
         }
@@ -1033,6 +1036,10 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
             GradientDrawable g = new GradientDrawable(); g.setCornerRadius(SportsLook.ctrlRadius(hh)); g.setColor(sel ? GlassPanel.selFill() : Ui.WHITE_7);
             if (!sel) g.setStroke(Math.max(1, h.px(.08f)), SportsLook.CHIP_EDGE);
             v.setBackground(g);
+            if (GlassPanel.neon()) {      // Neon Grid: the tab you're in lit cyan with dark words; the others a cyan outline
+                v.setBackground(sel ? new GlassPanel.Chamfer(GlassPanel.NEON_CYAN, 0, 0) : new GlassPanel.Chamfer(0x66120A26, 0x8019E6FF, Math.max(1, h.px(.08f))));
+                v.setTextColor(sel ? 0xFF05060C : 0xFFEAF6FF); v.setLetterSpacing(.12f);
+            }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, hh); lp.rightMargin = h.px(.8f);
             tabRow.addView(v, lp);
         }
@@ -1134,6 +1141,13 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
                 android.text.SpannableString ss = new android.text.SpannableString(tt + sub);
                 if (!sub.isEmpty()) { ss.setSpan(new android.text.style.AbsoluteSizeSpan(Math.round(1.3f * R)), tt.length(), ss.length(), 0); ss.setSpan(new android.text.style.ForegroundColorSpan(TER), tt.length(), ss.length(), 0); }
                 t.setText(ss); t.setPadding(0, 0, h.px(.5f), 0);
+                if (GlassPanel.neon()) {      // Neon Grid: "— NHL TONIGHT  ~/sports/nhl", a magenta dash, the folder in mono cyan
+                    t.setText(NeonHome.heading(titles.get(i), "~/sports", h.fMono));
+                    t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.7f * R); t.setLetterSpacing(.14f);
+                    android.graphics.drawable.ColorDrawable dash = new android.graphics.drawable.ColorDrawable(GlassPanel.NEON_MAGENTA);
+                    dash.setBounds(0, 0, h.px(1.4f), h.px(.3f));
+                    t.setCompoundDrawables(dash, null, null, null); t.setCompoundDrawablePadding(h.px(.9f));
+                }
                 row.addView(t, h.at(PAD, .4f, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             }
             if (rows.get(i).length() == 0) {
@@ -1256,6 +1270,26 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
             to = new RectF(x - gx, y - gy, x + w + gx, y + hh + gy); rad = SportsLook.card(1.6f * R * 1.06f); col = gameGlow(focused.item);
         }
         if (to == null) ring.off(smooth); else ring.to(to, rad, col, ctl, smooth);
+        litChip(zone.equals("grid") && to != null && focused != null ? to : null);
+    }
+    private TextView lit;
+    /** Neon Grid: under the game card you're on, "> RANGERS v HURRICANES · OK to watch" on a magenta plate */
+    private void litChip(RectF under) {
+        if (!GlassPanel.neon() || thumb) return;
+        if (lit == null) {
+            lit = h.text(h.fMono, Ui.TEXT_S, Color.WHITE); lit.setSingleLine(true); lit.setEllipsize(TextUtils.TruncateAt.END);
+            lit.setBackgroundColor(GlassPanel.NEON_MAGENTA); lit.setPadding(h.px(.7f), h.px(.25f), h.px(.7f), h.px(.25f));
+            lit.setMaxWidth(h.px(CW * 1.6f));
+            addView(lit, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        }
+        JSONObject it = under != null ? focused.item : null;
+        JSONArray ts = it != null ? it.optJSONArray("teams") : null;
+        if (it == null) { lit.setVisibility(INVISIBLE); return; }
+        String what = ts != null && ts.length() == 2 ? (ts.optJSONObject(0).optString("name") + " v " + ts.optJSONObject(1).optString("name")) : it.optString("name", it.optString("title"));
+        if (what.trim().isEmpty()) { lit.setVisibility(INVISIBLE); return; }
+        lit.setText("> " + what.toUpperCase(java.util.Locale.US) + (ts != null && !"post".equals(it.optString("state")) ? "  ·  OK to watch" : ""));
+        lit.setTranslationX(under.left); lit.setTranslationY(under.bottom + .7f * R);
+        lit.setVisibility(VISIBLE);
     }
     private final Runnable heroLater = new Runnable() { @Override public void run() {
         JSONObject cur = curItem();
@@ -1442,6 +1476,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
             setPivotX(h.px(CW) / 2f); setPivotY(h.px(CH) / 2f);
             GradientDrawable ph = new GradientDrawable(); ph.setCornerRadius(SportsLook.card(1.6f * R)); ph.setColor(0xFF101826);
             setBackground(ph);
+            if (GlassPanel.neon()) { setBackground(new GlassPanel.Chamfer(SportsLook.CARD, 0, 0)); setForeground(new NeonHome.Hairline(0x4D19E6FF)); }      // (Neon Grid: cut, violet, a cyan hairline)
             paint();
         }
         void paint() {
@@ -1753,10 +1788,12 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         // top: LIVE · league · week · note · venue, and where to watch
         float tx = px;
         if (live) {
-            float cw0 = measure("LIVE", heavy, 1.15f, .1f) + 2.6f * R;
+            String liveW = GlassPanel.neon() ? "[● LIVE]" : "LIVE";
+            float cw0 = measure(liveW, heavy, 1.15f, .1f) + (GlassPanel.neon() ? 1.4f : 2.6f) * R;
             p.setColor(LIVE_C); c.drawRoundRect(new RectF(px, 1.45f * R, px + cw0, 3.75f * R), .45f * R, .45f * R, p);
             p.setColor(SportsLook.ON_LIVE); c.drawCircle(px + 1f * R, 2.6f * R, .32f * R, p);
-            text(c, "LIVE", heavy, 1.15f, SportsLook.ON_LIVE, px + 1.7f * R, 3.05f * R, Paint.Align.LEFT, .1f);
+            if (GlassPanel.neon()) { p.setColor(LIVE_C); c.drawRect(px, 1.45f * R, px + cw0, 3.75f * R, p); text(c, liveW, heavy, 1.15f, Color.WHITE, px + .7f * R, 3.05f * R, Paint.Align.LEFT, .1f); }
+            else text(c, "LIVE", heavy, 1.15f, SportsLook.ON_LIVE, px + 1.7f * R, 3.05f * R, Paint.Align.LEFT, .1f);
             tx += cw0 + 1.1f * R;
         }
         String tv = it.optString("tv");
@@ -1822,8 +1859,9 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         if (scores) {
             boolean w0 = post && ts.optJSONObject(0).optBoolean("winner"), w1 = post && ts.optJSONObject(1).optBoolean("winner");
             boolean d0 = (post && !w0) || (live && !lead(ts, 0)), d1 = (post && !w1) || (live && !lead(ts, 1));
-            text(c, s0, heavy, ss, d0 ? SUB : Color.WHITE, cx - gapC, sy, Paint.Align.RIGHT, -.02f);
-            text(c, s1, heavy, ss, d1 ? SUB : Color.WHITE, cx + gapC, sy, Paint.Align.LEFT, -.02f);
+            int lead0 = GlassPanel.neon() && !d0 && d1 ? GlassPanel.NEON_CYAN : Color.WHITE, lead1 = GlassPanel.neon() && !d1 && d0 ? GlassPanel.NEON_CYAN : Color.WHITE;      // (Neon Grid: the side ahead in cyan)
+            text(c, s0, heavy, ss, d0 ? SUB : lead0, cx - gapC, sy, Paint.Align.RIGHT, -.02f);
+            text(c, s1, heavy, ss, d1 ? SUB : lead1, cx + gapC, sy, Paint.Align.LEFT, -.02f);
             float sh = ss * R * .36f;
             if (poss == 0) football(c, p, cx - gapC - scoreW - 1.6f * R, sy - sh, .75f * R);
             if (poss == 1) football(c, p, cx + gapC + scoreW + 1.6f * R, sy - sh, .75f * R);
@@ -2194,6 +2232,11 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         if (!rec.isEmpty()) text(c, rec, h.fReg, 1.15f, TER, nx + measure(nm, cond, 1.75f, 0) + .7f * R, top + ch * .46f, Paint.Align.LEFT, 0);
         text(c, ellip(st, h.fSemi, 1.15f, maxW), h.fSemi, 1.15f, stc, nx, top + ch * .78f, Paint.Align.LEFT, 0);
         c.restore();
+        if (GlassPanel.neon()) {      // Neon Grid: a bar down the left edge, magenta while live, cyan otherwise
+            p.setStyle(Paint.Style.FILL); p.setColor(live ? LIVE_C : 0xB319E6FF);
+            c.drawRect(0, top, Math.max(2, .3f * R), top + ch, p);
+            return;
+        }
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, (live ? .14f : .08f) * R)); p.setColor(live ? LIVE_C : EDGE);
         float sw = p.getStrokeWidth() / 2;
         c.drawRoundRect(new RectF(sw, top + sw, w - sw, top + ch - sw), rad, rad, p);

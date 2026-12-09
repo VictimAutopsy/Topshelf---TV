@@ -66,8 +66,11 @@ final class SportsLook {
     /** small capital labels, a line of detail, a control's words (rem) */
     static final float T_LABEL = 1.15f, T_BODY = 1.3f, T_CTRL = 1.3f;
     private static Typeface cond, heavy;
-    static Typeface cond() { if (cond == null) cond = Typeface.create("sans-serif-condensed", Typeface.BOLD); return cond; }
+    /** Neon Grid's faces for every sports screen (Chakra Petch), set by NativeHome when that look is chosen */
+    static Typeface neonCond, neonHeavy;
+    static Typeface cond() { if (GlassPanel.neon() && neonCond != null) return neonCond; if (cond == null) cond = Typeface.create("sans-serif-condensed", Typeface.BOLD); return cond; }
     static Typeface heavy() {
+        if (GlassPanel.neon() && neonHeavy != null) return neonHeavy;
         if (heavy == null) heavy = Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.create("sans-serif-condensed", Typeface.NORMAL), 800, false) : cond();
         return heavy;
     }

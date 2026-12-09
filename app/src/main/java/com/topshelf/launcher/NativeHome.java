@@ -266,6 +266,7 @@ final class NativeHome extends FrameLayout {
             fSemi = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-SemiBold.ttf");
             fDisp = Typeface.createFromAsset(act.getAssets(), "fonts/Orbitron-Bold.ttf");
             fMono = Typeface.createFromAsset(act.getAssets(), "fonts/JetBrainsMono-Regular.ttf");
+            try { SportsLook.neonHeavy = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-Bold.ttf"); SportsLook.neonCond = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-SemiBold.ttf"); } catch (Throwable ignored) { }
         } else if (lk.equals("air")) {
             // On Air: the condensed type of a broadcast's on-screen graphics
             fReg = Typeface.create("sans-serif-condensed", Typeface.NORMAL);

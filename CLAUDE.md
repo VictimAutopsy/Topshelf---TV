@@ -158,6 +158,18 @@ Quick compile check without building:
   apps (`NeonHome.ScanBar`, one gradient moved; not over Home, Movies or video), type-on titles and snapping brackets;
   prompts on Settings, All apps and Sports, Search typed in mono. Alerts, dialogs and the player's pop-ups take the
   look through the On Air branches, `Chamfer` and `Wire` from stage 1).
+  Gap pass against the sketches (1.0.518, Chad: "a lot missing"): Home — the tag on a magenta slanted plate plus
+  `[ MOVIE ]`, always the typed title (no logo art), magenta glow, ★ cyan (`NeonHome.metaLine`), the rotation as a
+  two-line log with a ten-block meter at rest (`drawLog`; the named strip when you go down), LIVE breathing; Movies &
+  TV — cut posters with cyan hairlines (`RoundFrame`, `NeonHome.Hairline`), typed title without logo art, terminal
+  details and `[OK]` hints (`NeonHome.keys`), the prompt beside the page name, magenta progress, the lit name as a
+  magenta plate (wide cards too), Top 10 as "01" on the poster (no number column); Live TV — LIVE TV in the display
+  face with `~/live $`, the details panel in mono/Orbitron, a cut cyan frame and `[● LIVE]` on the preview (no melting
+  edges), `>206` in pink, the live score in pink mono, a hairline under the times; Sports — Chakra Petch everywhere
+  (`SportsLook.neonHeavy/neonCond`), SPORTS title, cyan tab you're in, row headings with folders, cut cards with
+  hairlines, a bar down your teams' cards, the side ahead in cyan, `[● LIVE]`, the lit plate under the card; alerts,
+  Settings' surfaces and section names, app tiles (lock-on / hairline) and loading shapes too. Not done on purpose:
+  scanlines and the clock readouts over Home (trailers; the bar has the clock).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

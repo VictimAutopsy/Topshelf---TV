@@ -108,6 +108,15 @@ final class SportsAlert extends FrameLayout {
         line.setText(d); line.setVisibility(d.isEmpty() ? GONE : VISIBLE);
         setLogo(logoA, a); setLogo(logoB, b);
         setHint(hintText, ok);
+        if (GlassPanel.neon()) {      // Neon Grid: violet-black with a cyan hairline, the score in the look's face, the detail and OK in the terminal's
+            GradientDrawable nb = new GradientDrawable(); nb.setColor(0xF2120A26); nb.setStroke(Math.max(1, h.px(.08f)), 0xB319E6FF);
+            card.setBackground(nb);
+            tag.setBackground(new GlassPanel.Cut(GlassPanel.NEON_MAGENTA)); tag.setPadding(h.px(1.1f), 0, h.px(2f), 0); tag.setLetterSpacing(.18f);
+            headline.setTypeface(SportsLook.heavy()); headline.setLetterSpacing(.02f);
+            line.setTypeface(h.fMono); line.setTextColor(Ui.WHITE_75);
+            hint.setTypeface(h.fMono); hint.setTextColor(GlassPanel.NEON_CYAN); hint.setAllCaps(true);
+            rule.setBackgroundColor(0x4D19E6FF);
+        }
         // its place
         boolean was = bottom;
         bottom = wantsBottom();

@@ -120,7 +120,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         if (pane) {
             leftBg = new View(c); if (air) leftBg.setBackgroundColor(0xFF101013);
             panel.addView(leftBg, new LayoutParams(lw, ph));
-            div = new View(c); div.setBackgroundColor(air ? 0xFF1F1F25 : Ui.WHITE_12);
+            div = new View(c); div.setBackgroundColor(air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_12);
             LayoutParams dl = new LayoutParams(Math.max(1, h.px(.1f)), air ? ph : ph - h.px(6)); dl.leftMargin = lw; dl.topMargin = air ? 0 : h.px(3);
             panel.addView(div, dl);
             setTitle = h.text(air ? SportsLook.heavy() : h.fSemi, air ? 3.2f : 2.6f, Color.WHITE); setTitle.setText("Settings");
@@ -193,10 +193,11 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             if (air) detail.setBackgroundColor(0xFF101013);        // (the other looks' panels have round corners: no plate to poke out of them)
             LayoutParams dtl = new LayoutParams(pw - dx, ph); dtl.leftMargin = dx;
             panel.addView(detail, dtl);
-            dDiv = new View(c); dDiv.setBackgroundColor(air ? 0xFF1F1F25 : Ui.WHITE_12);
+            dDiv = new View(c); dDiv.setBackgroundColor(air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_12);
             LayoutParams ddl = new LayoutParams(Math.max(1, h.px(.1f)), ph); ddl.leftMargin = dx;
             panel.addView(dDiv, ddl);
             dTitle = h.text(air ? SportsLook.heavy() : h.fSemi, air ? 2.75f : 2.2f, Color.WHITE);
+            if (GlassPanel.neon()) { dTitle.setTypeface(h.fDisp); dTitle.setTextColor(GlassPanel.NEON_CYAN); dTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 2.1f * R); dTitle.setLetterSpacing(.12f); }      // (Neon Grid: the section's name cyan, in the display face)
             if (air) { dTitle.setAllCaps(true); dTitle.setLetterSpacing(.03f); }
             dTitle.setMaxLines(2);
             detail.addView(dTitle);
@@ -391,7 +392,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         int n = chOpts.length();
         // (a long list shows the part around the one you're on)
         int max = 9, from = n <= max ? 0 : Math.max(0, Math.min(chSel - max / 2, n - max)), to = Math.min(n, from + max);
-        int line = air ? 0xFF1F1F25 : Ui.WHITE_12, st = GlassPanel.selText();
+        int line = air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_12, st = GlassPanel.selText();
         if (from > 0) dOpts.addView(moreLine("▲  " + from + " more"));
         for (int i = from; i < to; i++) {
             JSONObject o = chOpts.optJSONObject(i); if (o == null) continue;
@@ -483,7 +484,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 else { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); v.setBackground(g); }
             } else {
                 // inside it: a quiet plate with the highlight's colour down its edge
-                GradientDrawable plate = new GradientDrawable(); plate.setColor(air ? 0xFF17171B : Ui.WHITE_12);
+                GradientDrawable plate = new GradientDrawable(); plate.setColor(air ? (GlassPanel.neon() ? 0xFF1A1034 : 0xFF17171B) : Ui.WHITE_12);
                 GradientDrawable edge = new GradientDrawable(); edge.setColor(GlassPanel.selFill());
                 android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { plate, edge });
                 ld.setLayerWidth(1, h.px(.4f)); ld.setLayerGravity(1, Gravity.LEFT | Gravity.FILL_VERTICAL);
@@ -769,7 +770,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
             int st = GlassPanel.selText(), dim = (st & 0x00FFFFFF) | Ui.BLACK_60;
             if (on && GlassPanel.airLike()) r.v.setBackground(new GlassPanel.Cut(GlassPanel.selFill()));
             else if (on) { GradientDrawable g = new GradientDrawable(); g.setCornerRadius(GlassPanel.selRadius(1.5f * R)); g.setColor(GlassPanel.selFill()); r.v.setBackground(g); }
-            else if (pane) r.v.setBackground(new RowBg(air ? 0xFF141418 : Ui.WHITE_7, firstInCard(i) ? 0 : air ? 0xFF1F1F25 : Ui.WHITE_7, Math.max(1, h.px(.1f))));
+            else if (pane) r.v.setBackground(new RowBg(air ? (GlassPanel.neon() ? 0xFF150C2C : 0xFF141418) : Ui.WHITE_7, firstInCard(i) ? 0 : air ? (GlassPanel.neon() ? 0xFF2C2154 : 0xFF1F1F25) : Ui.WHITE_7, Math.max(1, h.px(.1f))));
             else r.v.setBackground(null);
             r.label.setTextColor(on ? st : Color.WHITE);
             r.value.setTextColor(on ? dim : Ui.WHITE_60);
