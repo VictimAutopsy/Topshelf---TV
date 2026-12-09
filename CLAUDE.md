@@ -195,8 +195,9 @@ Quick compile check without building:
   (`NeonHome.RowBox`), the one you're on magenta-outlined on a magenta tint (no slanted On Air bar), the section's
   name cyan in the display face, choices as boxes with the chosen one filled magenta, dashes for group headings.
   1.0.526: the Neon Grid preview's picture is cut to its frame (BgView paints the ground over its two cut corners; the
-  loading cover is a `Chamfer`), and grown it stops 3 rem below the top edge (`PV_TOP` 3, `PV_Y` 3.3 in Neon Grid; it
-  ran off the top before).
+  loading cover is a `Chamfer`), and grown it stops 3 rem below the top edge (`PV_TOP` 3 in Neon Grid; it
+  ran off the top before); since 1.0.578 its bottom is 1.2 rem above the guide (`BIG_H` from `GUIDE_Y`): grown it ran
+  into the guide and the time chip and playlist tab sat over the picture (Chad).
   1.0.528: the title page and Choose a stream in Neon Grid (Chad: "basically unchanged") — `TitleView.Panel.box` /
   `shape` cut every box and picture, `lockOn` replaces the white ring, `nc()` makes the page's near-black violet-black,
   the name typed in the display face with a terminal line (no logo art), mono details and `[KEY]` hints, headings with

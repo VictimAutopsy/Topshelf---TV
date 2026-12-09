@@ -246,7 +246,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         pvLeft = GlassPanel.neon() && !h.portrait;
         /* (Neon Grid: grown, the preview stops 3 rem below the top edge instead of running up to it and off it; its
            bottom edge, and so the guide below it, stay where they were) */
-        if (pvLeft) { PV_TOP = 3f; PV_Y = 3.3f; BIG_H = PV_Y + PV_H; BIG_W = BIG_H * 16 / 9f; }
+        // (Neon Grid's preview at the top left: from 3 rem under the top edge to 1.2 rem above the guide — grown, it ran
+        // half a rem into the guide, and the time chip and the playlist tab sat over the picture: Chad, 1.0.578)
+        if (pvLeft) { PV_TOP = 3f; BIG_H = GUIDE_Y - 1.2f - PV_TOP; PV_Y = Math.max(0, BIG_H - PV_H); BIG_W = BIG_H * 16 / 9f; }
         if (h.portrait) { PV_TOP = h.TOP; PV_W = BIG_W = SW; PV_H = BIG_H = SW * 9 / 16f; PV_Y = 0; GUIDE_X = GP_X; GUIDE_Y = PV_TOP + BIG_H + (nowList ? 15.2f : 15.5f); }
         GUIDE_H = SH - GUIDE_Y - h.BOT;               // (runs to the bottom edge, like the rows on the other tabs)
         setClipChildren(false);
