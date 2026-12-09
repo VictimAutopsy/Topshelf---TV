@@ -1028,6 +1028,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             neonLit.setText(name);
             neonLitSub.setText(sub);
             neonLitSub.setVisibility(sub.isEmpty() ? GONE : VISIBLE);
+            // the row's strip ends about a letter's height under a poster, and a frame only lets a child be as tall as
+            // the room left in it: the name was squeezed and the bottoms of its letters cut off (Chad, 1.0.542). A
+            // negative bottom margin gives it its full height (it still draws past the strip: nothing clips there)
+            ll.bottomMargin = -h.px(6);
             p.row.strip.addView(neonLitBox, ll);
             neonLitBox.setTranslationX(p.getTranslationX());
         }
