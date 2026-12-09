@@ -3733,7 +3733,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 shotAsked = true;
                 postDelayed(new Runnable() { @Override public void run() {
                     if (!isShown() || getWidth() <= 0) { shotAsked = false; return; }
-                    try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c); h.bridge.reportPic("neon-guide", b); } catch (Throwable ignored) { }
+                    if (h.bridge.picWanted("neon-guide")) try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c); h.bridge.reportPic("neon-guide", b); } catch (Throwable ignored) { }
                 } }, 6000);
             }
             if (nowView != null) nowView.build();

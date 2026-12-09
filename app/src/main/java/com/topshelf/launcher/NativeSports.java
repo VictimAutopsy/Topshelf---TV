@@ -740,7 +740,7 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
         if (scan != null) scan.run(true, h.H);
         if (GlassPanel.neon() && !thumb) postDelayed(new Runnable() { @Override public void run() {      // (one half-size picture per version, to check the look off the TV)
             if (!shown || getWidth() <= 0) return;
-            try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(SportsLook.GROUND); c.scale(.5f, .5f); draw(c); h.bridge.reportPic("neon-sports", b); } catch (Throwable ignored) { }
+            if (h.bridge.picWanted("neon-sports")) try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(SportsLook.GROUND); c.scale(.5f, .5f); draw(c); h.bridge.reportPic("neon-sports", b); } catch (Throwable ignored) { }
         } }, 7000);
         // the bars' glass: blurred once when the backdrop was made (not again on every visit), and changed over
         // once the tab has faded in (both at once made the switch the heaviest moment on the graphics chip)

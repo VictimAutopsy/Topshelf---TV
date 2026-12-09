@@ -409,7 +409,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             final String nm = "neon-" + (home ? "home-vod" : type);
             postDelayed(new Runnable() { @Override public void run() {
                 if (!shown || getWidth() <= 0) return;
-                try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c); h.bridge.reportPic(nm, b); } catch (Throwable ignored) { }
+                if (h.bridge.picWanted(nm)) try { Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c); h.bridge.reportPic(nm, b); } catch (Throwable ignored) { }
             } }, 8000);
         }
     }

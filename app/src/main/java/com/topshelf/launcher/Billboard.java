@@ -393,7 +393,7 @@ final class Billboard extends FrameLayout {
     /* Neon Grid: one picture of Home (half size, sent once per version with the reports) so its look can be
        checked off the TV; a playing trailer's picture isn't in it */
     private final Runnable neonShot = new Runnable() { @Override public void run() {
-        if (!shown || getWidth() <= 0) return;
+        if (!shown || getWidth() <= 0 || !h.bridge.picWanted("neon-home")) return;
         try {
             Bitmap b = Bitmap.createBitmap(getWidth() / 2, getHeight() / 2, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b); c.scale(.5f, .5f); draw(c);

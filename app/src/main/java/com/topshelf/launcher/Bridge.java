@@ -899,15 +899,19 @@ public class Bridge {
     }
     /** a picture TopShelf made or fetched, for a report (a streaming service's logo and its tile, say): sent once per
         version and name to reports/shots, like a screenshot. Nothing private goes through here. */
+    /** whether a picture of that name is still to be sent for this version (so a screen isn't drawn for nothing) */
+    boolean picWanted(String name) { return !prefs.getBoolean("pic:" + getVersion() + ":" + name, false); }
     void reportPic(final String name, android.graphics.Bitmap b) {
         if (b == null) return;
         final String key = "pic:" + getVersion() + ":" + name;
         if (prefs.getBoolean(key, false)) return;
         prefs.edit().putBoolean(key, true).apply();
-        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
-        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
-        final byte[] png = o.toByteArray();
+        // (made into a file off the main thread: done here it held the screen up 0.7 s each time — 1.0.564)
+        final android.graphics.Bitmap bm = b;
         io.execute(new Runnable() { @Override public void run() {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            try { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); } catch (Throwable t) { return; }
+            final byte[] png = o.toByteArray();
             String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd-HH-mm", Locale.US).format(new java.util.Date());
             upd().uploadBytes("reports/shots/" + stamp + "-" + getVersion() + "-" + name.replaceAll("[^A-Za-z0-9_-]", "_") + ".png", png, "Picture " + name);
         } });

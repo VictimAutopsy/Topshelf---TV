@@ -240,7 +240,9 @@ Quick compile check without building:
   bar / the area above (his choice) and ▼ on the last goes round to the first.
 - Hold-ups: since 1.0.558 `FreezeWatch` asks the main thread every 0.1 s and, stuck 0.35 s, logs where once per stall
   ("busy: the app was held up in NativeVod.x:123 ← …"; ≤30 an hour, a place not again within a minute) — read those
-  before changing code for the slow frames' "the app was busy with something else".
+  before changing code for the slow frames' "the app was busy with something else". First find (1.0.564): the Neon
+  snapshots' PNG compress ran on the main thread (0.7 s stutters on Home/Movies/title page each new version); now off
+  it in `Bridge.reportPic`, and screens ask `Bridge.picWanted` before drawing one.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).

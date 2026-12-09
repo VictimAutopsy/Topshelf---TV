@@ -2162,6 +2162,7 @@ final class NativeHome extends FrameLayout {
             if (onTab != null && !onTab.equals(tab)) return;
             if (still != null && !still.now()) return;      // (gone already: the picture would be of another screen)
             String nm = appsWanted ? "full-apps" : name;
+            if (!bridge.picWanted("neon-" + nm)) return;      // (sent already for this version: nothing drawn)
             View root = act.getWindow().getDecorView();
             if (root.getWidth() <= 0) return;
             try {
