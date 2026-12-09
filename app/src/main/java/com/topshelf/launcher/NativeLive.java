@@ -244,6 +244,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         h = host; R = host.R; W = host.W; H = host.H; SW = host.SW; SH = host.SH;
         nowList = h.phone && h.portrait;
         pvLeft = GlassPanel.neon() && !h.portrait;
+        /* (Neon Grid: grown, the preview stops 3 rem below the top edge instead of running up to it and off it; its
+           bottom edge, and so the guide below it, stay where they were) */
+        if (pvLeft) { PV_TOP = 3f; PV_Y = 3.3f; BIG_H = PV_Y + PV_H; BIG_W = BIG_H * 16 / 9f; }
         if (h.portrait) { PV_TOP = h.TOP; PV_W = BIG_W = SW; PV_H = BIG_H = SW * 9 / 16f; PV_Y = 0; GUIDE_X = GP_X; GUIDE_Y = PV_TOP + BIG_H + (nowList ? 15.2f : 15.5f); }
         GUIDE_H = SH - GUIDE_Y - h.BOT;               // (runs to the bottom edge, like the rows on the other tabs)
         setClipChildren(false);
@@ -382,6 +385,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         // over the preview until its picture arrives
         pv = new FrameLayout(c);
         pv.setBackgroundColor(Color.BLACK);
+        if (pvLeft) pv.setBackground(new GlassPanel.Chamfer(Color.BLACK, 0, 0));      // (Neon Grid: the loading cover cut like the frame)
         pv.setVisibility(INVISIBLE);
         pvTune = new Tune(BIG_W / 120f);
         pv.addView(pvTune.box, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -389,7 +393,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         pvErr.setGravity(Gravity.CENTER); pvErr.setPadding(h.px(.6f), 0, h.px(.6f), 0); pvErr.setBackgroundColor(Ui.BLACK_60); pvErr.setVisibility(GONE);
         pv.addView(pvErr, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         pv.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), PV_R * R); } });
-        pv.setClipToOutline(true);
+        pv.setClipToOutline(!pvLeft);
         addView(pv, pvLp());
         applyGrow();
 
@@ -3493,6 +3497,12 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                     c.drawRect(0, 0, W, y, vp); c.drawRect(0, y1, W, H, vp); c.drawRect(0, y, x, y1, vp); c.drawRect(x1, y, W, y1, vp);
                     fp.setShader(glowSh); c.save(); c.clipRect(x1, 0, W, y1); c.drawRect(0, 0, W, H, fp); c.restore(); fp.setShader(null);
                 }
+                if (hole) {      // the picture's two corners cut away, so it fits the frame (the ground drawn over them)
+                    float k = 1f * R + wp.getStrokeWidth();
+                    cutP2.reset(); cutP2.moveTo(r.left - 1, r.top - 1); cutP2.lineTo(r.left + k, r.top - 1); cutP2.lineTo(r.left - 1, r.top + k); cutP2.close();
+                    cutP2.moveTo(r.right + 1, r.bottom + 1); cutP2.lineTo(r.right - k, r.bottom + 1); cutP2.lineTo(r.right + 1, r.bottom - k); cutP2.close();
+                    c.drawPath(cutP2, vp);
+                }
                 if (!full) neonFrame(c, r);
                 if (hole && playing != null) liveTag(c, r);
                 return;
@@ -3526,7 +3536,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         private int ex = -1, ey = -1, ex1 = -1, ey1 = -1;
         private Shader eL, eB, eT;
         private final Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint wt = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Path wpath = new Path();
-        private Shader glowSh; private final Paint vp = new Paint();
+        private Shader glowSh; private final Paint vp = new Paint(Paint.ANTI_ALIAS_FLAG); private final Path cutP2 = new Path();
         /** Neon Grid: [● LIVE] on the preview's top left while a channel plays in it */
         private void liveTag(Canvas c, RectF r) {
             wt.setTypeface(h.fMono); wt.setTextSize(.95f * R); wt.setColor(Color.WHITE);

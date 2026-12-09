@@ -187,6 +187,9 @@ Quick compile check without building:
   only; the other looks keep the old layout. Settings in Neon Grid: every setting its own cut box
   (`NeonHome.RowBox`), the one you're on magenta-outlined on a magenta tint (no slanted On Air bar), the section's
   name cyan in the display face, choices as boxes with the chosen one filled magenta, dashes for group headings.
+  1.0.526: the Neon Grid preview's picture is cut to its frame (BgView paints the ground over its two cut corners; the
+  loading cover is a `Chamfer`), and grown it stops 3 rem below the top edge (`PV_TOP` 3, `PV_Y` 3.3 in Neon Grid; it
+  ran off the top before).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
