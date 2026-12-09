@@ -317,6 +317,7 @@ final class StandingsView extends View {
                     if (ck.equals("#gb")) vs[k] = lead == null ? "" : gb(lead, r);
                     else if (ck.equals("#line")) vs[k] = b.cut > 0 ? toLine(b, i, pointsSport(sport)) : "";
                     else { String s = r.s.get(lab); vs[k] = s == null ? "" : s; }
+                    if (lab.equals("L10") && vs[k].indexOf(',') > 0) vs[k] = vs[k].substring(0, vs[k].indexOf(',')).trim();      // (hockey's comes as "6-3-1, 13 PTS": it ran over the points column)
                     if (lab.equals("DIFF") || lab.equals("GD")) diffMax = Math.max(diffMax, Math.abs(numOf(vs[k])));
                 }
                 b.vals.add(vs);
@@ -1351,7 +1352,11 @@ final class StandingsView extends View {
             if (lab.equals("DIFF") || lab.equals("GD")) { diff(c, v, cx[k], cols.get(fit[k]).w * R, mid, base, chosen, dimA); continue; }
             int col = chosen ? 0xEBFFFFFF : k == keyK ? INK : SUB;
             if (lab.equals("LINE") && !chosen) col = v.startsWith("+") ? 0xFF86E8B4 : v.startsWith("−") ? 0xFFFF9A9A : SUB;
-            text(c, v, cx[k], base, k == keyK ? fSemi : fMed, 1.35f, alpha(col, dimA), Paint.Align.RIGHT);
+            // a figure never runs into the column before it: a size smaller when it's long
+            Typeface vf = k == keyK ? fSemi : fMed; float vs2 = 1.35f, room = cols.get(fit[k]).w * R - .5f * R;
+            t.setTypeface(vf); t.setTextSize(vs2 * R); float vw = t.measureText(v);
+            if (vw > room && vw > 0) vs2 = Math.max(.9f, vs2 * room / vw);
+            text(c, v, cx[k], base, vf, vs2, alpha(col, dimA), Paint.Align.RIGHT);
         }
     }
     /** the difference: a small bar either side of zero on a faint track, then the figure */
