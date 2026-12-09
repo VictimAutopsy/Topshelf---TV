@@ -28,10 +28,36 @@ final class SportsLook {
     private SportsLook() { }
 
     // ------------------------------------------------------------------ colours
-    static final int GROUND = 0xFF0A0E13, CARD = 0xFF131A23, EDGE = 0xFF222C38, TRACK = 0xFF161E28, CHIP_EDGE = 0xFF2A3442;
+    /* (not final: Neon Grid swaps the ground, the surfaces and the two signal colours for its own, see look()) */
+    static int GROUND = 0xFF0A0E13, CARD = 0xFF131A23, EDGE = 0xFF222C38, TRACK = 0xFF161E28, CHIP_EDGE = 0xFF2A3442;
     /** text, strongest to faintest */
     static final int INK = 0xFFF2F5F8, SOFT = 0xFFDCE3EA, SUB = 0xFFAEB8C4, TER = 0xFF8E99A8, FAINT = 0xFF6B7787;
-    static final int GOLD = 0xFFFFC23D, LIVE = 0xFFFF7A59, ON_LIVE = 0xFF160400, GREEN = 0xFF3DDC84, RED = 0xFFFF6B6B;
+    static int GOLD = 0xFFFFC23D, LIVE = 0xFFFF7A59, ON_LIVE = 0xFF160400;
+    static final int GREEN = 0xFF3DDC84, RED = 0xFFFF6B6B;
+    /** the colours for the chosen look: Neon Grid's violet-black ground and panels, cyan for "yours / to come"
+        and the focus, magenta for live; every other look keeps the broadcast colours */
+    static void look() {
+        boolean n = GlassPanel.neon();
+        GROUND = n ? 0xFF07050F : 0xFF0A0E13; CARD = n ? 0xFF170C30 : 0xFF131A23; EDGE = n ? 0xFF2C2154 : 0xFF222C38;
+        TRACK = n ? 0xFF120A26 : 0xFF161E28; CHIP_EDGE = n ? 0xFF1E4A60 : 0xFF2A3442;
+        GOLD = n ? GlassPanel.NEON_CYAN : 0xFFFFC23D; LIVE = n ? GlassPanel.NEON_MAGENTA : 0xFFFF7A59; ON_LIVE = n ? 0xFFFFFFFF : 0xFF160400;
+    }
+    private static final android.graphics.Path cut = new android.graphics.Path();
+    /** Neon Grid: a shape with two corners cut (the look's buttons and cards) */
+    static void cutRect(Canvas c, RectF r, float R, Paint p) {
+        GlassPanel.Chamfer.shape(cut, r.left, r.top, r.right, r.bottom, Math.min(r.height() * .3f, .8f * R));
+        c.drawPath(cut, p);
+    }
+    /** a team's badge behind its logo: a white disc, or in Neon Grid a white hexagon with a cyan edge */
+    static void badge(Canvas c, Paint p, float cx, float cy, float rad, float R) {
+        if (!GlassPanel.neon()) { p.setColor(Color.WHITE); c.drawCircle(cx, cy, rad, p); return; }
+        cut.reset();
+        for (int i = 0; i < 6; i++) { double a = Math.toRadians(-90 + 60 * i); float x = cx + (float) Math.cos(a) * rad, y = cy + (float) Math.sin(a) * rad; if (i == 0) cut.moveTo(x, y); else cut.lineTo(x, y); }
+        cut.close();
+        p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); c.drawPath(cut, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2, .16f * R)); p.setColor(GlassPanel.NEON_CYAN); c.drawPath(cut, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE);
+    }
     /** the ring round what the remote is on */
     static final int RING = Ui.WHITE_95;
     static final float RING_W = .16f;
@@ -63,6 +89,11 @@ final class SportsLook {
         float rad = ctrlRadius(r.height());
         p.setStyle(Paint.Style.FILL);
         p.setColor(chosen ? GlassPanel.selFill() : Ui.WHITE_7);
+        if (GlassPanel.neon()) {
+            cutRect(c, r, R, p);
+            if (!chosen) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(CHIP_EDGE); cutRect(c, r, R, p); p.setStyle(Paint.Style.FILL); }
+            return;
+        }
         c.drawRoundRect(r, rad, rad, p);
         if (!chosen) {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(CHIP_EDGE);
@@ -115,6 +146,20 @@ final class SportsLook {
     }
     /** the ring */
     static void ring(Canvas c, Paint p, RectF r, float rad, float R, int alpha) {
+        if (GlassPanel.neon()) {      // Neon Grid: a cyan hairline and the lock-on brackets at the corners
+            int a = Math.max(0, Math.min(255, alpha));
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, .1f * R)); p.setColor(GlassPanel.NEON_CYAN); p.setAlpha(a * 7 / 10);
+            c.drawRect(r, p);
+            float w = Math.max(2.5f, .22f * R), in = w / 2, arm = Math.min(r.width(), r.height()) * .18f;
+            float l = r.left - in, t = r.top - in, rr = r.right + in, b = r.bottom + in;
+            p.setStrokeWidth(w); p.setStrokeCap(Paint.Cap.SQUARE); p.setAlpha(a);
+            c.drawLine(l, t, l + arm, t, p); c.drawLine(l, t, l, t + arm, p);
+            c.drawLine(rr, t, rr - arm, t, p); c.drawLine(rr, t, rr, t + arm, p);
+            c.drawLine(l, b, l + arm, b, p); c.drawLine(l, b, l, b - arm, p);
+            c.drawLine(rr, b, rr - arm, b, p); c.drawLine(rr, b, rr, b - arm, p);
+            p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
+            return;
+        }
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2, RING_W * R));
         p.setColor((RING & 0x00FFFFFF) | ((Color.alpha(RING) * Math.max(0, Math.min(255, alpha)) / 255) << 24));
         c.drawRoundRect(r, rad, rad, p);

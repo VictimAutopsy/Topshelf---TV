@@ -52,7 +52,7 @@ import java.util.Set;
  */
 final class StandingsView extends View {
     // the palette: three greys for text, two surfaces, and colour only where it means something
-    private static final int INK = SportsLook.INK, SUB = SportsLook.SUB, TER = SportsLook.FAINT, PANEL = SportsLook.CARD, EDGE = SportsLook.EDGE,
+    private final int INK = SportsLook.INK, SUB = SportsLook.SUB, TER = SportsLook.FAINT, PANEL = SportsLook.CARD, EDGE = SportsLook.EDGE,
             TRACK = SportsLook.TRACK, IN = SportsLook.GREEN, AMBER = SportsLook.GOLD, RED = SportsLook.RED, BG = SportsLook.GROUND;
     /** {id, ESPN sport, ESPN league, name, tab} */
     private static final String[][] LEAGUES = {

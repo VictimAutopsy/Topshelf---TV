@@ -33,7 +33,7 @@ import java.util.Map;
  * ▲ ▼ move down the page, Back closes it (back into the scoreboard, when it came from there).
  */
 final class GameView extends FrameLayout implements NativeHome.Free {
-    private static final int GROUND = SportsLook.GROUND, CARD = SportsLook.CARD, EDGE = SportsLook.EDGE, GOLD = SportsLook.GOLD, LIVE_C = SportsLook.LIVE, DIM = SportsLook.TER;
+    private final int GROUND = SportsLook.GROUND, CARD = SportsLook.CARD, EDGE = SportsLook.EDGE, GOLD = SportsLook.GOLD, LIVE_C = SportsLook.LIVE, DIM = SportsLook.TER;
     private final NativeHome h;
     private final float R;
     /* A phone (Chad picked it from a sketch, 1.0.464): below the camera cutout a back arrow and GAME, then the compact
@@ -378,7 +378,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 JSONObject t = teams.get(i);
                 float cy = card.top + (5.9f + i * 4.1f) * R, d = 3.2f * R;
                 boolean dim = post && !t.optBoolean("winner");
-                p.setColor(Color.WHITE); c.drawCircle(ix + d / 2, cy, d / 2, p);
+                SportsLook.badge(c, p, ix + d / 2, cy, d / 2, R);
                 Bitmap b = logo(t.optString("logo"));
                 if (b != null) { float sc = Math.min(d * .7f / b.getWidth(), d * .7f / b.getHeight()); float bw = b.getWidth() * sc, bh = b.getHeight() * sc; c.drawBitmap(b, null, new RectF(ix + (d - bw) / 2, cy - bh / 2, ix + (d + bw) / 2, cy + bh / 2), p); }
                 String sc = t.optString("score");
@@ -473,7 +473,7 @@ final class GameView extends FrameLayout implements NativeHome.Free {
                 JSONObject t = teams.get(i);
                 boolean left = i == 0;
                 float lx = left ? 4 * R : w - 4 * R - d;
-                p.setColor(Color.WHITE); c.drawCircle(lx + d / 2, ly + d / 2, d / 2, p);
+                SportsLook.badge(c, p, lx + d / 2, ly + d / 2, d / 2, R);
                 Bitmap b = logo(t.optString("logo"));
                 if (b != null) { float s = Math.min(d * .7f / b.getWidth(), d * .7f / b.getHeight()); float bw = b.getWidth() * s, bh = b.getHeight() * s; c.drawBitmap(b, null, new RectF(lx + (d - bw) / 2, ly + (d - bh) / 2, lx + (d + bw) / 2, ly + (d + bh) / 2), p); }
                 float nx = left ? lx + d + 2 * R : lx - 2 * R;

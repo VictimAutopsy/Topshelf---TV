@@ -149,7 +149,10 @@ Quick compile check without building:
   their folder in mono cyan (`NeonHome.heading`), the lit magenta name under the card you're on (`NativeVod.placeLit`;
   not wide cards or tiles), Top 10 numbers in mono, a blinking terminal line under the page's name on the TV); 4 Live TV (1.0.512, layout unchanged: in `GuideView`
   `tile`/`wire`/`brackets` — cut tiles with a cyan hairline, the show you're on magenta with cyan brackets, cyan GAME
-  tag, a cyan now-line with the time on the chip, mono times); 5 Sports (prompt, hex badges, segmented win meter, lock-on cards); 6 the rest
+  tag, a cyan now-line with the time on the chip, mono times); 5 Sports (1.0.514: `SportsLook.look()` swaps
+  the ground/cards/edges, GOLD→cyan and LIVE→magenta for Neon Grid (those colours are no longer final: classes copy them
+  per instance), `ring` draws cyan brackets, `ctrl` and the scoreboard are cut, `badge` is a white hexagon with a cyan
+  edge behind logos, the win chance is ten segments, `~/sports $` before the tabs); 6 the rest
   (Settings, Search, All apps, alerts, player pop-ups, dialogs) plus glitch cut on tab change and Motion Full / Calm.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),

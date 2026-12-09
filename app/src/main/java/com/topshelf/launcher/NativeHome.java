@@ -258,6 +258,7 @@ final class NativeHome extends FrameLayout {
         try { lk = lookPref(new JSONObject(prefs.getString("ui.settings", "{}"))); } catch (Exception ignored) { }
         GlassPanel.look = lk;
         GlassPanel.airColor = lk.equals("neon") ? GlassPanel.NEON_MAGENTA : 0xFFE8412F;
+        SportsLook.look();      // (Sports' colours follow: Neon Grid's own, or the broadcast colours)
         if (lk.equals("neon")) {
             // Neon Grid: Chakra Petch for everything, Orbitron titles, JetBrains Mono readouts (all OFL, in assets/fonts)
             fReg = Typeface.createFromAsset(act.getAssets(), "fonts/ChakraPetch-Regular.ttf");
