@@ -43,7 +43,31 @@ final class Feeds {
         if (url.startsWith("tmdb:")) return tmdb(h, url.substring(5), type);
         if (url.startsWith("ai:")) return Assistant.tonight(h, type);
         byte[] d = HomeImages.http(url, null);
-        return d == null ? null : new String(d, StandardCharsets.UTF_8);
+        if (d == null) return null;
+        String body = new String(d, StandardCharsets.UTF_8);
+        if (url.startsWith(NativeVod.CINEMETA) && url.endsWith(".json")) body = morePages(url, body);
+        return body;
+    }
+    /* Cinemeta answers a page at a time (genre rows came back with a few dozen): the next pages are asked for
+       ("…/genre=Action&skip=50.json") until the row has about 100 or there's no more (1.0.584, Chad: rows too short). */
+    private static String morePages(String url, String body) {
+        try {
+            JSONObject o = new JSONObject(body);
+            JSONArray all = o.optJSONArray("metas");
+            if (all == null || all.length() < 10) return body;
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (int i = 0; i < all.length(); i++) { JSONObject m = all.optJSONObject(i); if (m != null) ids.add(m.optString("id")); }
+            String base = url.substring(0, url.length() - 5);
+            for (int pg = 0; pg < 3 && all.length() < 100; pg++) {
+                String u = base + (base.lastIndexOf('/') < base.lastIndexOf('=') ? "&" : "/") + "skip=" + all.length() + ".json";
+                byte[] d = HomeImages.http(u, null);
+                JSONArray more = d == null ? null : new JSONObject(new String(d, StandardCharsets.UTF_8)).optJSONArray("metas");
+                int added = 0;
+                if (more != null) for (int i = 0; i < more.length(); i++) { JSONObject m = more.optJSONObject(i); if (m != null && ids.add(m.optString("id"))) { all.put(m); added++; } }
+                if (added == 0) break;
+            }
+            return o.toString();
+        } catch (Throwable e) { return body; }
     }
 
     // ================================================================== Trakt
@@ -122,44 +146,119 @@ final class Feeds {
         { "10764", "Reality" }, { "10766", "Soap" }, { "10767", "Talk" }, { "10768", "War" } };
     private static String genre(int id) { for (String[] g : GENRES) if (g[0].equals(String.valueOf(id))) return g[1]; return null; }
 
+    /** how many TMDB pages (20 each) a row asks for: services and lists had a single page, and after the titles
+        without an IMDb id were left out some rows had a dozen (1.0.584, Chad: "I barely get any results") */
+    private static final int TMDB_PAGES = 4, TMDB_MAX = 80;
+
     private static String tmdb(NativeHome h, String path, String type) throws Exception {
-        String key = tmdbKey(h);
+        final String key = tmdbKey(h);
         if (key.isEmpty()) return null;
         // a service named in the path ({svc3}): its numbers as TMDB has them now
         java.util.regex.Matcher sm = java.util.regex.Pattern.compile("\\{svc(\\d+)\\}").matcher(path);
         if (sm.find()) path = path.substring(0, sm.start()) + java.net.URLEncoder.encode(serviceIds(h, Integer.parseInt(sm.group(1))), "UTF-8") + path.substring(sm.end());
-        String body = tmdbGet(key, path);
-        if (body == null) return null;
-        JSONArray rs = new JSONObject(body).optJSONArray("results"), metas = new JSONArray();
-        String kind = type.equals("series") ? "tv" : "movie";
-        if (rs != null) for (int i = 0; i < rs.length() && metas.length() < 30; i++) {
-            JSONObject x = rs.optJSONObject(i);
-            if (x == null || x.optString("poster_path").isEmpty()) continue;
-            int id = x.optInt("id");
-            // the IMDb id (what addons and the rest of TopShelf go by): one more question per title, remembered
-            String ck = kind + ":" + id, im;
-            synchronized (IMDB) { im = IMDB.get(ck); }
-            if (im == null) {
-                try { String e = tmdbGet(key, "/" + kind + "/" + id + "/external_ids"); im = e == null ? "" : new JSONObject(e).optString("imdb_id"); } catch (Throwable t) { im = ""; }
-                synchronized (IMDB) { IMDB.put(ck, im); }
+        // the pages, side by side
+        final String[] pages = new String[TMDB_PAGES];
+        final String p0 = path;
+        String first = tmdbGet(key, path + (path.contains("?") ? "&" : "?") + "page=1");
+        if (first == null) return null;
+        pages[0] = first;
+        int total = Math.min(TMDB_PAGES, Math.max(1, new JSONObject(first).optInt("total_pages", 1)));
+        java.util.concurrent.ExecutorService ex = POOL;
+        {
+            List<java.util.concurrent.Future<?>> fs = new ArrayList<>();
+            for (int pg = 2; pg <= total; pg++) {
+                final int n = pg;
+                fs.add(ex.submit(new Runnable() { @Override public void run() {
+                    try { pages[n - 1] = tmdbGet(key, p0 + (p0.contains("?") ? "&" : "?") + "page=" + n); } catch (Throwable ignored) { }
+                } }));
             }
-            if (im == null || !im.startsWith("tt")) continue;
-            JSONObject o = new JSONObject();
-            o.put("id", im).put("type", type).put("name", x.optString(kind.equals("tv") ? "name" : "title"));
-            o.put("poster", "https://image.tmdb.org/t/p/w500" + x.optString("poster_path"));
-            if (!x.optString("backdrop_path").isEmpty()) o.put("background", "https://image.tmdb.org/t/p/original" + x.optString("backdrop_path"));
-            o.put("logo", "https://images.metahub.space/logo/medium/" + im + "/img");
-            String date = x.optString(kind.equals("tv") ? "first_air_date" : "release_date");
-            if (date.length() >= 4) o.put("releaseInfo", date.substring(0, 4));
-            if (x.optDouble("vote_average", 0) > 0) o.put("imdbRating", String.format(Locale.US, "%.1f", x.optDouble("vote_average")));
-            o.put("moviedb_id", String.valueOf(id));
-            o.put("description", x.optString("overview"));
-            JSONArray gi = x.optJSONArray("genre_ids"), g = new JSONArray();
-            if (gi != null) for (int k = 0; k < gi.length(); k++) { String n = genre(gi.optInt(k)); if (n != null) g.put(n); }
-            o.put("genres", g);
-            metas.put(o);
+            for (java.util.concurrent.Future<?> f : fs) try { f.get(); } catch (Throwable ignored) { }
+            final String kind = type.equals("series") ? "tv" : "movie";
+            List<JSONObject> rs = new ArrayList<>();
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (String pb : pages) {
+                if (pb == null) continue;
+                JSONArray a = new JSONObject(pb).optJSONArray("results");
+                if (a != null) for (int i = 0; i < a.length(); i++) {
+                    JSONObject x = a.optJSONObject(i);
+                    if (x != null && !x.optString("poster_path").isEmpty() && seen.add(x.optInt("id"))) rs.add(x);
+                }
+            }
+            // the IMDb ids (what addons and the rest of TopShelf go by): one question per title, six at a time, remembered on disk
+            loadImdb(h);
+            fs.clear();
+            for (final JSONObject x : rs) {
+                final String ck = kind + ":" + x.optInt("id");
+                synchronized (IMDB) { if (IMDB.containsKey(ck)) continue; }
+                fs.add(ex.submit(new Runnable() { @Override public void run() {
+                    String im;
+                    try { String e = tmdbGet(key, "/" + ck.replace(':', '/') + "/external_ids"); im = e == null ? null : new JSONObject(e).optString("imdb_id"); } catch (Throwable t) { im = null; }
+                    if (im != null) synchronized (IMDB) { IMDB.put(ck, im); imdbDirty = true; }
+                } }));
+            }
+            for (java.util.concurrent.Future<?> f : fs) try { f.get(); } catch (Throwable ignored) { }
+            saveImdb(h);
+            JSONArray metas = new JSONArray();
+            for (JSONObject x : rs) {
+                if (metas.length() >= TMDB_MAX) break;
+                int id = x.optInt("id");
+                String im;
+                synchronized (IMDB) { im = IMDB.get(kind + ":" + id); }
+                if (im == null || !im.startsWith("tt")) continue;
+                JSONObject o = new JSONObject();
+                o.put("id", im).put("type", type).put("name", x.optString(kind.equals("tv") ? "name" : "title"));
+                o.put("poster", "https://image.tmdb.org/t/p/w500" + x.optString("poster_path"));
+                if (!x.optString("backdrop_path").isEmpty()) o.put("background", "https://image.tmdb.org/t/p/original" + x.optString("backdrop_path"));
+                o.put("logo", "https://images.metahub.space/logo/medium/" + im + "/img");
+                String date = x.optString(kind.equals("tv") ? "first_air_date" : "release_date");
+                if (date.length() >= 4) o.put("releaseInfo", date.substring(0, 4));
+                if (x.optDouble("vote_average", 0) > 0) o.put("imdbRating", String.format(Locale.US, "%.1f", x.optDouble("vote_average")));
+                o.put("moviedb_id", String.valueOf(id));
+                o.put("description", x.optString("overview"));
+                JSONArray gi = x.optJSONArray("genre_ids"), g = new JSONArray();
+                if (gi != null) for (int k = 0; k < gi.length(); k++) { String n = genre(gi.optInt(k)); if (n != null) g.put(n); }
+                o.put("genres", g);
+                metas.put(o);
+            }
+            return new JSONObject().put("metas", metas).toString();
         }
-        return new JSONObject().put("metas", metas).toString();
+    }
+    /** one small pool for every row's TMDB questions (eight services' rows load at once: TMDB answers about 40 a second) */
+    private static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newFixedThreadPool(6, new java.util.concurrent.ThreadFactory() {
+        @Override public Thread newThread(Runnable r) { Thread t = new Thread(r, "tmdb"); t.setDaemon(true); return t; } });
+    // the TMDB → IMDb ids found, kept between starts (a row of 80 would otherwise ask 80 questions each time)
+    private static volatile boolean imdbLoaded, imdbDirty;
+    private static java.io.File imdbFile(NativeHome h) { return new java.io.File(h.act.getFilesDir(), "tmdb-imdb.json"); }
+    private static void loadImdb(NativeHome h) {
+        if (imdbLoaded) return;
+        synchronized (IMDB) {
+            if (imdbLoaded) return;
+            imdbLoaded = true;
+            try {
+                java.io.File f = imdbFile(h);
+                if (!f.exists()) return;
+                byte[] b = new byte[(int) f.length()];
+                java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
+                try { in.readFully(b); } finally { in.close(); }
+                JSONObject o = new JSONObject(new String(b, StandardCharsets.UTF_8));
+                for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) { String k = it.next(); IMDB.put(k, o.optString(k)); }
+            } catch (Throwable ignored) { }
+        }
+    }
+    private static void saveImdb(NativeHome h) {
+        String out;
+        synchronized (IMDB) {
+            if (!imdbDirty) return;
+            imdbDirty = false;
+            if (IMDB.size() > 20000) IMDB.clear();       // (kept from growing without end)
+            out = new JSONObject(IMDB).toString();
+        }
+        try {
+            java.io.File f = imdbFile(h), t = new java.io.File(f.getPath() + ".tmp");
+            java.io.FileOutputStream o = new java.io.FileOutputStream(t);
+            try { o.write(out.getBytes(StandardCharsets.UTF_8)); } finally { o.close(); }
+            t.renameTo(f);
+        } catch (Throwable ignored) { }
     }
 
     /* The streaming services, found by name in TMDB's list of services (their numbers change: Paramount+ is

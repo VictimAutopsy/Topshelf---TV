@@ -295,6 +295,11 @@ Quick compile check without building:
   "[ NHL ]"/"[ TV SHOW ]" hidden when the tag already says it; Sports' kickoff too long for its column is "THU 8:15 PM";
   Standings' chosen row inset so its brackets stay in the panel; during a self-check or look `FreezeWatch` names
   hold-ups from 0.12 s (Settings' late frames were under 0.35 s and never named).
+- Fuller rows on Movies & TV Shows (1.0.584, Chad: rows had 10–12, services "barely any results"): TMDB rows (services,
+  in theaters, airing, coming soon) ask for 4 pages (up to 80 titles) instead of one, the IMDb lookups go six at a time
+  through one shared pool (`Feeds.POOL`) and are kept on disk (`files/tmdb-imdb.json`); service rows count flatrate,
+  free and with-ads; Cinemeta rows ask for more pages ("&skip=N") up to about 100 (`Feeds.morePages`); Trakt's weekly
+  and anticipated lists 60. A row that still comes back under 25 logs "vod: a short row · type · name · count".
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.

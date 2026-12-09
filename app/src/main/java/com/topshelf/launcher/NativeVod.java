@@ -592,11 +592,11 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         }
         addRow("new", mv ? "New releases" : "New this year", CINEMETA + "/catalog/" + type + "/year/genre=" + y + ".json");
         addRow("top", "Top rated", CINEMETA + "/catalog/" + type + "/imdbRating.json");
-        if (tk) addRow("tk-week", "Most watched this week", "trakt:/" + tt + "/watched/weekly?limit=40");
-        if (tk) addRow("tk-ant", "Most anticipated", "trakt:/" + tt + "/anticipated?limit=40");
+        if (tk) addRow("tk-week", "Most watched this week", "trakt:/" + tt + "/watched/weekly?limit=60");
+        if (tk) addRow("tk-ant", "Most anticipated", "trakt:/" + tt + "/anticipated?limit=60");
         if (mv && tm) addRow("tm-soon", "Coming soon", "tmdb:/movie/upcoming?region=US");
         if (tm) for (int si = 0; si < Feeds.SERVICES.length; si++)
-            addRow("tm-sv" + si, "On " + Feeds.SERVICES[si][0], "tmdb:/discover/" + (mv ? "movie" : "tv") + "?with_watch_providers={svc" + si + "}&watch_region=US&with_watch_monetization_types=flatrate&sort_by=popularity.desc");
+            addRow("tm-sv" + si, "On " + Feeds.SERVICES[si][0], "tmdb:/discover/" + (mv ? "movie" : "tv") + "?with_watch_providers={svc" + si + "}&watch_region=US&with_watch_monetization_types=flatrate%7Cfree%7Cads&sort_by=popularity.desc");
         // your addons' own rows (Settings › Addons › show rows), in the addons' order, before the genres
         try { for (JSONObject c : Addons.get(getContext()).catalogs(type)) addRow("a-" + c.optString("id"), c.optString("title"), c.optString("url")); } catch (Throwable ignored) { }
         for (String g : type.equals("movie") ? G_MOVIE : G_SERIES)
@@ -798,12 +798,16 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             }
             try { if (body != null) out = parse(body, pt); } catch (Throwable e) { err = "bad data"; }
             if (fresh && out != null && !out.isEmpty()) writeCache(url, body);
-            final List<JSONObject> res = out; final String er = err;
+            final List<JSONObject> res = out; final String er = err; final boolean fresh0 = fresh;
             main().post(new Runnable() { @Override public void run() {
                 x.loading = false;
                 x.items = res == null ? new ArrayList<JSONObject>() : res;
                 if (res == null) { x.err = er.isEmpty() ? "offline" : er; Diag.ev("vod: a row didn't load (" + x.err + ")"); }
-                else cat.put(url, new Object[] { System.currentTimeMillis(), res });
+                else {
+                    cat.put(url, new Object[] { System.currentTimeMillis(), res });
+                    // (a short row says so in the events, to see which ones still come back thin)
+                    if (fresh0 && res.size() < 25 && !x.id.equals("tk-box")) Diag.ev("vod: a short row · " + t + " · " + x.title + " · " + res.size());
+                }
                 if (!t.equals(type) || !rows.contains(x)) return;
                 int idx = rows.indexOf(x);
                 if (x.view != null) { rowsIn.removeView(x.view); x.view = null; x.strip = null; x.posters.clear(); }
