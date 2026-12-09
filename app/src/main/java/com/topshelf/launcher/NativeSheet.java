@@ -712,6 +712,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
                 l = h.text(h.fReg, 1.8f, Color.WHITE); l.setMaxLines(2); l.setEllipsize(TextUtils.TruncateAt.END);
                 v.addView(l, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
                 val = h.text(h.fReg, 1.65f, Ui.WHITE_60);
+                if (GlassPanel.neon()) { val.setTypeface(h.fMono); val.setAllCaps(true); val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.35f * R); }      // (Neon Grid: values in the terminal's face, capitals)
                 val.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
                 val.setMaxLines(2); val.setEllipsize(TextUtils.TruncateAt.END); val.setMaxWidth(Math.round(pw * .46f));
                 LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT); vl.leftMargin = h.px(1.5f);

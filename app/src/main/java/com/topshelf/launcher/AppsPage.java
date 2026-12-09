@@ -140,6 +140,12 @@ final class AppsPage extends FrameLayout {
     private TextView label(String s) {
         TextView t = h.text(heavy, Ui.TEXT_S, Ui.WHITE_75);
         t.setText(s); t.setLetterSpacing(.14f);
+        if (GlassPanel.neon()) {      // (Neon Grid: "— EVERY APP  ~/apps/every-app", a magenta dash, the folder in mono cyan)
+            t.setText(NeonHome.heading(s, "~/apps", h.fMono)); t.setTextColor(Color.WHITE);
+            android.graphics.drawable.ColorDrawable dash = new android.graphics.drawable.ColorDrawable(GlassPanel.NEON_MAGENTA);
+            dash.setBounds(0, 0, h.px(1.2f), h.px(.26f));
+            t.setCompoundDrawables(dash, null, null, null); t.setCompoundDrawablePadding(h.px(.7f));
+        }
         return t;
     }
 
@@ -261,6 +267,10 @@ final class AppsPage extends FrameLayout {
                 g.setColor(picked ? Ui.WHITE_95 : Ui.WHITE_12);
                 c.setBackground(g);
                 c.setTextColor(picked ? 0xFF0B0B0D : Ui.WHITE_85);
+                if (GlassPanel.neon()) {      // (Neon Grid: the order chosen lit cyan, the others a cyan outline, cut)
+                    c.setBackground(picked ? new GlassPanel.Chamfer(GlassPanel.NEON_CYAN, 0, 0) : new GlassPanel.Chamfer(0x66120A26, 0x8019E6FF, Math.max(1, h.px(.08f))));
+                    c.setTextColor(picked ? 0xFF05060C : 0xFFEAF6FF);
+                }
             }
             c.setPadding(h.px(1.3f), h.px(.6f), h.px(1.3f + (on && air ? 1f : 0)), h.px(.6f));
         }

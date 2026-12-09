@@ -3476,7 +3476,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         void setHole(boolean on) { if (on != hole) { hole = on; invalidate(); } }
         @Override protected void onDraw(Canvas c) {
             if (bgBmp == null) { c.drawColor(0xFF070609); return; }
-            if (!hole) { c.drawBitmap(bgBmp, 0, 0, null); return; }
+            if (!hole) { c.drawBitmap(bgBmp, 0, 0, null); if (GlassPanel.neon() && !h.portrait && !full) neonFrame(c, pvBox()); return; }
             RectF r = pvBox();
             int x = (int) Math.floor(r.left), y = (int) Math.floor(r.top), x1 = (int) Math.ceil(r.right), y1 = (int) Math.ceil(r.bottom);
             // four solid pieces around the box (plain rectangles: cheap)
@@ -3493,9 +3493,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 eT = new ComposeShader(bgSh, new LinearGradient(0, y, 0, y + 2.2f * R * k, Ui.BLACK_60, 0, Shader.TileMode.CLAMP), PorterDuff.Mode.DST_IN);
             }
             if (GlassPanel.neon() && !h.portrait) {      // Neon Grid: a crisp cut frame round the preview, and [● LIVE] on it while a channel plays
-                wp.setStyle(Paint.Style.STROKE); wp.setStrokeWidth(Math.max(1.5f, .12f * R)); wp.setColor(0xB319E6FF);
-                GlassPanel.Chamfer.shape(wpath, r.left - wp.getStrokeWidth(), r.top - wp.getStrokeWidth(), r.right + wp.getStrokeWidth(), r.bottom + wp.getStrokeWidth(), 1f * R);
-                c.drawPath(wpath, wp);
+                neonFrame(c, r);
                 if (playing != null) {
                     wt.setTypeface(h.fMono); wt.setTextSize(.95f * R); wt.setColor(Color.WHITE);
                     String t = "[● LIVE]"; float tw = wt.measureText(t), tx = r.left + 1.2f * R, ty = r.top + 1.1f * R;
@@ -3512,6 +3510,12 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         private int ex = -1, ey = -1, ex1 = -1, ey1 = -1;
         private Shader eL, eB, eT;
         private final Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint wt = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Path wpath = new Path();
+        /** Neon Grid: the preview's cut cyan frame (with a channel playing or not) */
+        private void neonFrame(Canvas c, RectF r) {
+            wp.setStyle(Paint.Style.STROKE); wp.setStrokeWidth(Math.max(1.5f, .12f * R)); wp.setColor(0xB319E6FF);
+            GlassPanel.Chamfer.shape(wpath, r.left - wp.getStrokeWidth(), r.top - wp.getStrokeWidth(), r.right + wp.getStrokeWidth(), r.bottom + wp.getStrokeWidth(), 1f * R);
+            c.drawPath(wpath, wp);
+        }
         private void edge(Canvas c, float l, float t, float r, float b, Shader sh) {
             fp.setShader(sh);
             c.drawRect(l, t, r, b, fp);
@@ -3593,12 +3597,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         /** Neon Grid: the lock-on brackets at a tile's corners */
         private void brackets(Canvas c, RectF r, float a) {
             float arm = Math.min(r.width(), r.height()) * .28f, in = ringP.getStrokeWidth() / 2;
-            float l = r.left + in, t = r.top + in, rr = r.right - in, b = r.bottom - in;
-            ringP.setAlpha(Math.round(255 * a));
-            c.drawLine(l, t, l + arm, t, ringP); c.drawLine(l, t, l, t + arm, ringP);
-            c.drawLine(rr, t, rr - arm, t, ringP); c.drawLine(rr, t, rr, t + arm, ringP);
-            c.drawLine(l, b, l + arm, b, ringP); c.drawLine(l, b, l, b - arm, ringP);
-            c.drawLine(rr, b, rr - arm, b, ringP); c.drawLine(rr, b, rr, b - arm, ringP);
+            ringP.setAlpha(Math.round(255 * a)); ringP.setStyle(Paint.Style.STROKE);
+            // (they bend round the tile's cut corners, as the tile does)
+            GlassPanel.brackets(c, r.left + in, r.top + in, r.right - in, r.bottom - in, Math.min(r.height() * .3f, .8f * R), arm, ringP, cutP);
             ringP.setAlpha(255);
         }
 
@@ -3756,7 +3757,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 Ch ch = list.get(i);
                 float y = head + i * rowPx - sy;
                 boolean cur = i == row, on = playing != null && playing.u.equals(ch.u);
-                if (cur) { fill.setColor(neon ? 0x2E19E6FF : Ui.WHITE_12); rf.set(-2 * R, y, chw - .6f * R, y + cellH); tile(c, rf, 1.2f * R, fill); if (neon) { fill.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(0, y, .42f * R, y + cellH, fill); } }
+                if (cur) { fill.setColor(neon ? 0x1419E6FF : Ui.WHITE_12); rf.set(-2 * R, y, chw - .6f * R, y + cellH); tile(c, rf, 1.2f * R, fill); if (neon) { fill.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(0, y, .42f * R, y + cellH, fill); } }
                 int onC = neon ? NeonHome.PINK_USER : 0xFFFF8A80;
                 tNum.setColor(on ? onC : Ui.WHITE_60); tName.setColor(on ? onC : Color.WHITE);
                 float cx = padL + .9f * R, cy = y + cellH / 2f;

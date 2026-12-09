@@ -175,6 +175,10 @@ Quick compile check without building:
   (`NeonHome.Cursor`), dash row headings, a violet shade over Movies & TV backdrops; `NativeHome.shotLater` sends a
   half-size picture of the whole screen per screen and version (`shots/…-neon-full-<tab>.png`) — check those
   against the sketches.
+  1.0.522: the lock-on follows the cut shape (Chad: the outline stayed square) — `GlassPanel.brackets` bends the
+  brackets round the two cut corners, used by `LockOn`, `SportsLook.ring` and the guide; app tiles cut
+  (`TileView.card`), All apps' order chips and headings, Settings' values in mono capitals, the Live preview's frame
+  also while nothing plays.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

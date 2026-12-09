@@ -42,7 +42,7 @@ final class SportsLook {
         TRACK = n ? 0xFF120A26 : 0xFF161E28; CHIP_EDGE = n ? 0xFF1E4A60 : 0xFF2A3442;
         GOLD = n ? GlassPanel.NEON_CYAN : 0xFFFFC23D; LIVE = n ? GlassPanel.NEON_MAGENTA : 0xFFFF7A59; ON_LIVE = n ? 0xFFFFFFFF : 0xFF160400;
     }
-    private static final android.graphics.Path cut = new android.graphics.Path();
+    private static final android.graphics.Path cut = new android.graphics.Path(), cut2 = new android.graphics.Path();
     /** Neon Grid: a shape with two corners cut (the look's buttons and cards) */
     static void cutRect(Canvas c, RectF r, float R, Paint p) {
         GlassPanel.Chamfer.shape(cut, r.left, r.top, r.right, r.bottom, Math.min(r.height() * .3f, .8f * R));
@@ -151,15 +151,13 @@ final class SportsLook {
     static void ring(Canvas c, Paint p, RectF r, float rad, float R, int alpha) {
         if (GlassPanel.neon()) {      // Neon Grid: a cyan hairline and the lock-on brackets at the corners
             int a = Math.max(0, Math.min(255, alpha));
+            float cut = Math.min(r.height() * .3f, .8f * R);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, .1f * R)); p.setColor(GlassPanel.NEON_CYAN); p.setAlpha(a * 7 / 10);
-            c.drawRect(r, p);
+            GlassPanel.Chamfer.shape(cut2, r.left, r.top, r.right, r.bottom, cut);
+            c.drawPath(cut2, p);      // (the outline follows the cut shape of what you're on)
             float w = Math.max(2.5f, .22f * R), in = w / 2, arm = Math.min(r.width(), r.height()) * .18f;
-            float l = r.left - in, t = r.top - in, rr = r.right + in, b = r.bottom + in;
             p.setStrokeWidth(w); p.setStrokeCap(Paint.Cap.SQUARE); p.setAlpha(a);
-            c.drawLine(l, t, l + arm, t, p); c.drawLine(l, t, l, t + arm, p);
-            c.drawLine(rr, t, rr - arm, t, p); c.drawLine(rr, t, rr, t + arm, p);
-            c.drawLine(l, b, l + arm, b, p); c.drawLine(l, b, l, b - arm, p);
-            c.drawLine(rr, b, rr - arm, b, p); c.drawLine(rr, b, rr, b - arm, p);
+            GlassPanel.brackets(c, r.left - in, r.top - in, r.right + in, r.bottom + in, cut + in * .8f, arm, p, cut2);
             p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
             return;
         }

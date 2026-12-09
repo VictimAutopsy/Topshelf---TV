@@ -2120,10 +2120,11 @@ final class NativeHome extends FrameLayout {
     void shotLater(final String name, final String onTab) {
         postDelayed(new Runnable() { @Override public void run() {
             if (onTab != null && !onTab.equals(tab)) return;
+            String nm = appsWanted ? "full-apps" : name;
             View root = act.getWindow().getDecorView();
             if (root.getWidth() <= 0) return;
-            try { Bitmap b = Bitmap.createBitmap(root.getWidth() / 2, root.getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(0xFF07050F); c.scale(.5f, .5f); root.draw(c); bridge.reportPic("neon-" + name, b); } catch (Throwable ignored) { }
-        } }, 7000);
+            try { Bitmap b = Bitmap.createBitmap(root.getWidth() / 2, root.getHeight() / 2, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(0xFF07050F); c.scale(.5f, .5f); root.draw(c); bridge.reportPic("neon-" + nm, b); } catch (Throwable ignored) { }
+        } }, 3500);
     }
 
     /* On Movies & TV Shows the glass of the bars shows a blurred copy of the title's backdrop (the

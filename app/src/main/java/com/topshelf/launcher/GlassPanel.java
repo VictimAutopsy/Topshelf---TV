@@ -457,6 +457,25 @@ final class GlassPanel extends FrameLayout {
     /* Neon Grid: the thing you're on, locked on — a thin cyan outline, four cyan corner brackets that snap in from a
        little bigger, and one band of cyan light sweeping down it once (0.7 s). Drawn as the card's own foreground,
        so only that card is drawn again while it moves (start()). */
+    private static final android.graphics.Path bpath = new android.graphics.Path();
+    /* Neon Grid's lock-on brackets round a shape with its top left and bottom right corners cut by `cut`: plain
+       L-marks at the two square corners, and at the cut corners a mark that bends round the cut (along the
+       side, across the diagonal, along the top) so the brackets sit on the shape, not on a square around it. */
+    static void brackets(Canvas c, float l, float t, float r, float b, float cut, float arm, Paint p, android.graphics.Path path) {
+        cut = Math.min(cut, Math.min(r - l, b - t) * .45f);
+        float a = Math.max(arm - cut * .5f, arm * .45f);
+        path.reset();
+        // top left (cut): down the left side, the diagonal, along the top
+        path.moveTo(l, t + cut + a); path.lineTo(l, t + cut); path.lineTo(l + cut, t); path.lineTo(l + cut + a, t);
+        // bottom right (cut)
+        path.moveTo(r, b - cut - a); path.lineTo(r, b - cut); path.lineTo(r - cut, b); path.lineTo(r - cut - a, b);
+        // top right and bottom left (square)
+        path.moveTo(r - arm, t); path.lineTo(r, t); path.lineTo(r, t + arm);
+        path.moveTo(l + arm, b); path.lineTo(l, b); path.lineTo(l, b - arm);
+        Paint.Join j = p.getStrokeJoin(); p.setStrokeJoin(Paint.Join.MITER);
+        c.drawPath(path, p);
+        p.setStrokeJoin(j);
+    }
     static final class LockOn extends Drawable {
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), br = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint();
         private float t = 1f;
@@ -475,25 +494,26 @@ final class GlassPanel extends FrameLayout {
             if (calm) { t = 1f; invalidateSelf(); return; }      // (Motion: Calm — the brackets are simply there)
             t = 0f; anim.start();
         }
+        private final android.graphics.Path edge = new android.graphics.Path();
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
-            float w = b.width(), hh = b.height();
-            c.drawRect(b.left + .5f, b.top + .5f, b.right - .5f, b.bottom - .5f, line);
+            float w = b.width(), hh = b.height(), cut = Math.min(hh * .3f, .8f * rem);
+            // the outline follows the card's shape: two corners cut, like the card itself
+            float o = line.getStrokeWidth() / 2;
+            Chamfer.shape(edge, b.left + o, b.top + o, b.right - o, b.bottom - o, cut);
+            c.drawPath(edge, line);
             // the brackets: in over the first third, from 12% bigger
             float k = Math.min(1f, t / .33f), ease = 1f - (1f - k) * (1f - k) * (1f - k), grow = (1f - ease) * .12f;
             float l = b.left - w * grow / 2, tp = b.top - hh * grow / 2, r = b.right + w * grow / 2, bt = b.bottom + hh * grow / 2;
             float arm = Math.min(w, hh) * .16f, in = br.getStrokeWidth() / 2;
             br.setAlpha(Math.round(255 * ease));
             l += in; tp += in; r -= in; bt -= in;
-            c.drawLine(l, tp, l + arm, tp, br); c.drawLine(l, tp, l, tp + arm, br);
-            c.drawLine(r, tp, r - arm, tp, br); c.drawLine(r, tp, r, tp + arm, br);
-            c.drawLine(l, bt, l + arm, bt, br); c.drawLine(l, bt, l, bt - arm, br);
-            c.drawLine(r, bt, r - arm, bt, br); c.drawLine(r, bt, r, bt - arm, br);
-            // the scan: one band down the card, from a fifth of the way in to the end
+            brackets(c, l, tp, r, bt, cut * (1f + grow), arm, br, bpath);
+            // the scan: one band down the card, from a fifth of the way in to the end (inside the card's shape)
             if (t > .2f && t < 1f) {
                 float s = (t - .2f) / .8f, bh = hh * .4f, y = b.top - bh + (hh + bh) * s;
                 band.setShader(new android.graphics.LinearGradient(0, y, 0, y + bh, new int[] { 0x0019E6FF, 0x5519E6FF, 0x0019E6FF }, null, android.graphics.Shader.TileMode.CLAMP));
-                c.save(); c.clipRect(b); c.drawRect(b.left, y, b.right, y + bh, band); c.restore();
+                c.save(); c.clipPath(edge); c.drawRect(b.left, y, b.right, y + bh, band); c.restore();
             }
         }
         @Override public void setAlpha(int a) { }

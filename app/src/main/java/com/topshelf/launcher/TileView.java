@@ -58,6 +58,14 @@ final class TileView extends FrameLayout {
             private int pw, ph;
             @Override protected void dispatchDraw(Canvas cv) {
                 int w = getWidth(), h = getHeight();
+                if (GlassPanel.neon() && w > 0) {      // (Neon Grid: two corners cut; only the corner strips go through the clip)
+                    float k = Math.min(h * .3f, .8f * GlassPanel.rem);
+                    if (w != pw || h != ph) { GlassPanel.Chamfer.shape(p, 0, 0, w, h, k); pw = w; ph = h; }
+                    cv.save(); cv.clipRect(0, k, w, h - k); super.dispatchDraw(cv); cv.restore();
+                    cv.save(); cv.clipRect(0, 0, w, (float) Math.ceil(k)); cv.clipPath(p); super.dispatchDraw(cv); cv.restore();
+                    cv.save(); cv.clipRect(0, (float) Math.floor(h - k), w, h); cv.clipPath(p); super.dispatchDraw(cv); cv.restore();
+                    return;
+                }
                 if (w == 0 || h <= 2 * rad) { super.dispatchDraw(cv); return; }
                 if (w != pw || h != ph) { p.reset(); p.addRoundRect(new RectF(0, 0, w, h), rad, rad, android.graphics.Path.Direction.CW); pw = w; ph = h; }
                 cv.save(); cv.clipRect(0, rad, w, h - rad); super.dispatchDraw(cv); cv.restore();
@@ -71,7 +79,7 @@ final class TileView extends FrameLayout {
         card.setClipToOutline(false);              // the outline still casts the shadow
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setCornerRadius(rad); bg.setColor(0xFF232326);
-        card.setBackground(bg);
+        card.setBackground(GlassPanel.neon() ? new GlassPanel.Chamfer(0xFF1A1034, 0, 0) : bg);
         card.setElevation(shadowsOn && restShadow ? .5f * rem : 0);
         if (android.os.Build.VERSION.SDK_INT >= 28) { card.setOutlineSpotShadowColor(0xFF000000); card.setOutlineAmbientShadowColor(0xFF000000); }
         card.setCameraDistance(80 * rem * 4);
