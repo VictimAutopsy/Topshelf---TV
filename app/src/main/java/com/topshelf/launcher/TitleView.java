@@ -761,7 +761,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         } else if (zone.equals("streams")) {
             List<JSONObject> l = shown();
             if (c == KeyEvent.KEYCODE_DPAD_UP) { if (strSel > 0) strSel--; else if (chipNames().size() > 2) zone = "chips"; }
-            else if (c == KeyEvent.KEYCODE_DPAD_DOWN) { if (strSel < l.size() - 1) strSel++; }
+            else if (c == KeyEvent.KEYCODE_DPAD_DOWN) { if (strSel < l.size() - 1) strSel++; else strSel = 0; }      // (round to the top from the bottom — Chad, 1.0.562)
             else if (ok && strSel < l.size()) { autoTries = 0; JSONObject x = l.get(strSel); filter = null; strSel = streams.indexOf(x); play(x); }
             panel.revealStr();
         } else if (c == KeyEvent.KEYCODE_DPAD_DOWN && !zone.equals("seasons")) { moveZone(1); }

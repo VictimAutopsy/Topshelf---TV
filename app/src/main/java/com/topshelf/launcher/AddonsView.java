@@ -151,8 +151,9 @@ final class AddonsView extends FrameLayout {
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         int c = e.getKeyCode();
         if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_ESCAPE) { close(); return true; }
-        if (c == KeyEvent.KEYCODE_DPAD_UP) { if (sel > 0) sel--; listV.reveal(); listV.invalidate(); }
-        else if (c == KeyEvent.KEYCODE_DPAD_DOWN) { if (sel < list.length() - 1) sel++; listV.reveal(); listV.invalidate(); }
+        // (round both ways — Chad, 1.0.562)
+        if (c == KeyEvent.KEYCODE_DPAD_UP) { if (list.length() > 0) sel = (sel - 1 + list.length()) % list.length(); listV.reveal(); listV.invalidate(); }
+        else if (c == KeyEvent.KEYCODE_DPAD_DOWN) { if (list.length() > 0) sel = (sel + 1) % list.length(); listV.reveal(); listV.invalidate(); }
         else if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER || c == KeyEvent.KEYCODE_BUTTON_A) menu();
         return true;
     }

@@ -1098,7 +1098,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (x.kind.equals("top")) n = Math.min(n, 10);
         lastMove = SystemClock.uptimeMillis();
         if (d == 'u') { if (r == 0) { collapse(true); h.enterTopFromVod(); return true; } r--; }
-        else if (d == 'd') { if (r >= rows.size() - 1) return true; r++; }
+        else if (d == 'd') { if (r >= rows.size() - 1) r = 0; else r++; }      // (round to the top from the bottom — Chad, 1.0.562)
         else if (d == 'l') { if (x.col <= 0) { collapse(true); h.leftEdge(); return true; } x.col--; }      // (off the left edge: the menu)
         else if (d == 'r') { if (x.col >= n - 1) return true; x.col++; }
         collapse(true);

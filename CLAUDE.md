@@ -233,6 +233,11 @@ Quick compile check without building:
   "[ LATER ]"; Settings' foot names keys in brackets (`NeonHome.keyWords`); snapshots skip a screen already gone
   (`NativeHome.Still`) and put video holes on the dark ground (they came out white).
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
+- Going round (Chad asked, 1.0.562): lists and menus go from the bottom to the top and back (Settings' sections, rows
+  and choices, pop-up menus, Live TV's groups and channel list, Addons, a team's page). The top bar goes round sideways
+  (◀ on Home → the last button, Settings; ▶ on it → Home); the side menu up and down. On tab pages (Movies & TV rows,
+  the guide's channels, Recordings, Standings, Search results, a title's streams) ▲ at the top still leaves for the top
+  bar / the area above (his choice) and ▼ on the last goes round to the first.
 - Hold-ups: since 1.0.558 `FreezeWatch` asks the main thread every 0.1 s and, stuck 0.35 s, logs where once per stall
   ("busy: the app was held up in NativeVod.x:123 ← …"; ≤30 an hour, a place not again within a minute) — read those
   before changing code for the slow frames' "the app was busy with something else".

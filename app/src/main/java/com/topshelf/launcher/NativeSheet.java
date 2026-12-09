@@ -820,8 +820,9 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
 
     boolean key(char k) {
         if (pane && focusLeft) {
-            if (k == 'u' && leftSel > 0) { leftSel--; styleLeft(); askSoon(160); }
-            else if (k == 'd' && leftSel < secViews.size() - 1) { leftSel++; styleLeft(); askSoon(160); }
+            // (round from the top to the bottom and back, as every list does — Chad, 1.0.562)
+            int ns = secViews.size();
+            if (ns > 0 && (k == 'u' || k == 'd')) { leftSel = (leftSel + (k == 'd' ? 1 : -1) + ns) % ns; styleLeft(); askSoon(160); }
             else if (k == 'r') enterRows();
             return true;
         }
@@ -829,8 +830,7 @@ final class NativeSheet extends FrameLayout implements NativeHome.Free {
         if (choosing) {
             // in the panel of choices: ▲▼ move, ◀ closes it
             int n = chOpts.length();
-            if (k == 'u' && chSel > 0) { chSel--; drawDetail(); }
-            else if (k == 'd' && chSel < n - 1) { chSel++; drawDetail(); }
+            if (n > 0 && (k == 'u' || k == 'd')) { chSel = (chSel + (k == 'd' ? 1 : -1) + n) % n; drawDetail(); }
             else if (k == 'l') closeChooser(true);
             return true;
         }

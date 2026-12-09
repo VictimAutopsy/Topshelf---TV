@@ -737,7 +737,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
         Sec s = rows.get(r);
         int c = col(r);
         if (d == 'u') { if (r == 0 && noBox) return; r = r == 0 ? -1 : r - 1; }
-        else if (d == 'd') { if (r < rows.size() - 1) r++; else return; }
+        else if (d == 'd') { if (r < rows.size() - 1) r++; else r = 0; }      // (round to the top from the bottom — Chad, 1.0.562)
         else if (d == 'l') { if (c > 0) cols.put(r, c - 1); else return; }
         else if (d == 'r') { if (c < s.cards.size() - 1) cols.put(r, c + 1); else return; }
         mark(true);

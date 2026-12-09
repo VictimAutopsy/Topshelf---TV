@@ -1513,8 +1513,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     private void catsKey(char d) {
         if (moving) { moveKey(d); return; }
         if (d == 'l') { catSettle(); h.leftEdge(); return; }       // (the categories are the leftmost: then the menu)
-        if (d == 'u') { if (cat == 0) return; cat--; catChanged(); }
-        else if (d == 'd') { if (cat < cats.size() - 1) { cat++; catChanged(); } }
+        // (the groups go round both ways — Chad, 1.0.562)
+        if (d == 'u' && !cats.isEmpty()) { cat = (cat - 1 + cats.size()) % cats.size(); catChanged(); }
+        else if (d == 'd' && !cats.isEmpty()) { cat = (cat + 1) % cats.size(); catChanged(); }
         else if (d == 'r') { catSettle(); if (recCat()) { zone = "guide"; drawCats(); drawInfo(); } else if (!list.isEmpty()) { zone = "guide"; drawCats(); guide.reveal(true); schedulePreview(); } }
     }
     /* Moving through the categories only moves the highlight; the channel list, the guide and the
@@ -1542,7 +1543,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         long now = System.currentTimeMillis();
         long[] p = progAt(ch, t);
         if (d == 'u') { if (row == 0) { h.enterTopFromVod(); return; } row--; afterRowMove(); }
-        else if (d == 'd') { if (row < list.size() - 1) { row++; afterRowMove(); } }
+        else if (d == 'd') { row = row < list.size() - 1 ? row + 1 : 0; afterRowMove(); }      // (round to the top from the bottom — Chad, 1.0.562)
         else if (d == 'r') {
             long nt = p != null ? p[1] : t + SLOT;
             long[] nx = nextAfter(ch, t + 1);
@@ -2475,7 +2476,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         void key(char d) {
             if (d == 'l') { zone = "cats"; drawCats(); drawInfo(); invalidate(); return; }
             if (d == 'u') { if (sel == 0) { h.enterTopFromVod(); return; } sel--; }
-            else if (d == 'd') { if (sel < items.size() - 1) sel++; }
+            else if (d == 'd') { if (sel < items.size() - 1) sel++; else sel = 0; }      // (round to the top from the bottom — Chad, 1.0.562)
             else return;
             reveal(true); invalidate(); drawInfo();
         }

@@ -461,7 +461,7 @@ final class StandingsView extends View {
             if (d == 'u') {
                 if (ri > 0) ri--;
                 else { focus = hasViews ? 1 : 0; scrollT = 0; }
-            } else if (d == 'd') { if (ri < pn.flat.size() - 1) ri++; }
+            } else if (d == 'd') { if (ri < pn.flat.size() - 1) ri++; else ri = 0; }      // (round to the top from the bottom — Chad, 1.0.562)
             else {
                 int to = pi + (d == 'r' ? 1 : -1);
                 if (to >= 0 && to < panes.size()) {
@@ -892,8 +892,9 @@ final class StandingsView extends View {
     }
     private void teamMove(char d) {
         int n = teamList(tcol).size();
-        if (d == 'u' && tsel > 0) tsel--;
-        else if (d == 'd' && tsel < n - 1) tsel++;
+        // (round both ways — Chad, 1.0.562)
+        if (d == 'u' && n > 0) tsel = (tsel - 1 + n) % n;
+        else if (d == 'd' && n > 0) tsel = (tsel + 1) % n;
         else if (d == 'l' && tcol == 1 && !teamList(0).isEmpty()) { tcol = 0; tsel = Math.min(tsel, teamList(0).size() - 1); }
         else if (d == 'r' && tcol == 0 && !teamList(1).isEmpty()) { tcol = 1; tsel = Math.min(tsel, teamList(1).size() - 1); }
     }

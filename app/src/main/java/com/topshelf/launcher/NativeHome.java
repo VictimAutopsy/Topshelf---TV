@@ -1679,8 +1679,13 @@ final class NativeHome extends FrameLayout {
             return;
         }
         if (mode.equals("top") && !side) {
-            if (dir == 'l' && topSel > 0) topSel--;
-            else if (dir == 'r' && topSel < topItems.size() - 1) topSel++;
+            // ◀ on the first (Home) goes round to the last button (Settings), ▶ on the last back to Home (Chad, 1.0.562)
+            int n = topItems.size();
+            if ((dir == 'l' || dir == 'r') && n > 0) {
+                int k = topSel;
+                for (int i = 0; i < n; i++) { k = (k + (dir == 'r' ? 1 : -1) + n) % n; if (topItems.get(k).getVisibility() == VISIBLE) break; }
+                topSel = k;
+            }
             else if (dir == 'd') { main.removeCallbacks(hoverTab); exitTop(); return; }
             drawTop();
             // resting on a tab opens it (the top bar keeps the remote), as before
@@ -1694,10 +1699,12 @@ final class NativeHome extends FrameLayout {
                 if (dir == 'l') { if (topSel > rowStart) topSel--; else return; }
                 else if (dir == 'r') { if (topSel < n - 1) topSel++; else { main.removeCallbacks(hoverTab); exitTop(); return; } }
                 else if (dir == 'u') { int k = rowStart - 1; while (k > 0 && topItems.get(k).getVisibility() != VISIBLE) k--; topSel = Math.max(0, k); }
+                else if (dir == 'd') { int k = 0; while (k < rowStart - 1 && topItems.get(k).getVisibility() != VISIBLE) k++; topSel = k; }
                 else return;
             }
-            else if (dir == 'u') { int k = topSel - 1; while (k >= 0 && topItems.get(k).getVisibility() != VISIBLE) k--; if (k < 0) return; topSel = k; }
-            else if (dir == 'd') { int k = topSel + 1; while (k < n && topItems.get(k).getVisibility() != VISIBLE) k++; if (k >= n) return; topSel = k; }
+            // (the side menu goes round too: ▲ on the first to the last, ▼ on the last to the first)
+            else if (dir == 'u') { int end = rowStart >= 0 ? rowStart : n; int k = topSel - 1; while (k >= 0 && topItems.get(k).getVisibility() != VISIBLE) k--; if (k < 0) { k = end - 1; while (k > 0 && topItems.get(k).getVisibility() != VISIBLE) k--; } topSel = Math.max(0, k); }
+            else if (dir == 'd') { int k = topSel + 1; while (k < n && topItems.get(k).getVisibility() != VISIBLE) k++; if (k >= n) { k = 0; while (k < n - 1 && topItems.get(k).getVisibility() != VISIBLE) k++; } topSel = k; }
             else if (dir == 'r') { main.removeCallbacks(hoverTab); exitTop(); return; }
             else return;
             drawTop();
