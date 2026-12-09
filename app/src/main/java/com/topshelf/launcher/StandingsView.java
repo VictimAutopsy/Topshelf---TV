@@ -1395,7 +1395,8 @@ final class StandingsView extends View {
         if (focus != 2 || pi >= panes.size() || ri >= panes.get(pi).flat.size()) { glowSnap = true; return; }
         Pane pn = panes.get(pi);
         float ry = pn.rowY.get(ri);
-        float l = pn.x + .3f * R, tp = ry + .08f * R, rt = pn.x + pn.w - .3f * R, bt = ry + rowH - .08f * R;
+        float in = phone ? .3f : .7f;      // (the remote's ring sits outside the glow: at .3 its brackets ran past the panel's edge)
+        float l = pn.x + in * R, tp = ry + .08f * R, rt = pn.x + pn.w - in * R, bt = ry + rowH - .08f * R;
         if (glowSnap || !motion) { glow.set(l, tp, rt, bt); glowSnap = false; }
         else {
             glow.left += (l - glow.left) * .32f; glow.right += (rt - glow.right) * .32f;

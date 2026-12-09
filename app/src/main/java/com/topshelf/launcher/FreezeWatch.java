@@ -35,18 +35,22 @@ final class FreezeWatch extends Thread {
         java.util.HashMap<String, Long> lastAt = new java.util.HashMap<>();
         while (true) {
             if (!waiting) { waiting = true; postedAt = SystemClock.uptimeMillis(); main.post(pong2); }
-            try { Thread.sleep(100); } catch (InterruptedException e) { return; }
+            // (during a self-check or Claude's look, finer: every 30 ms, named from 0.12 s — Settings' late frames
+            //  were 0.1–0.3 s and never reached 0.35, so nothing said where they came from)
+            boolean fine = SelfCheck.running();
+            try { Thread.sleep(fine ? 30 : 100); } catch (InterruptedException e) { return; }
             long now = SystemClock.uptimeMillis(), stuck = waiting ? now - postedAt : 0;
-            if (!waiting || stuck < 300) { noted = false; sampled = false; continue; }
-            if (!sampled && stuck >= 350) {
+            long thr = fine ? 120 : 350;
+            if (!waiting || stuck < thr - 50) { noted = false; sampled = false; continue; }
+            if (!sampled && stuck >= thr) {
                 sampled = true;
                 try {
                     if (now - hourAt > 3600000L) { hourAt = now; inHour = 0; }
                     String where = where(Looper.getMainLooper().getThread().getStackTrace(), 3);
                     Long was = lastAt.get(where);
-                    if (inHour < 30 && !where.isEmpty() && (was == null || now - was > 60000L)) {
+                    if (inHour < (fine ? 60 : 30) && !where.isEmpty() && (was == null || now - was > (fine ? 5000L : 60000L))) {
                         inHour++; lastAt.put(where, now);
-                        Diag.ev("busy: the app was held up in " + where);
+                        Diag.ev("busy: the app was held up" + (fine ? " " + stuck + " ms+" : "") + " in " + where);
                     }
                 } catch (Throwable ignored) { }
             }

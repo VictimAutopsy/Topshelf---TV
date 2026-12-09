@@ -545,7 +545,10 @@ final class Billboard extends FrameLayout {
         tag.setText(s.tag); tag.setTextColor(s.tagCol);
         if (neon) {
             tag.setText(s.tag.toUpperCase(Locale.US)); tag.setTextColor(Color.WHITE); tag.setVisibility(s.tag.isEmpty() ? GONE : VISIBLE);
-            kindTag.setText("[ " + neonKind(s) + " ]");
+            String kd = neonKind(s), kw = kd.replace(" · LIVE", "");
+            kindTag.setText("[ " + kd + " ]");
+            // (not when the tag already says it: "TV SHOW · TRENDING NOW  [ TV SHOW ]", "… · NHL · YOUR TEAM  [ NHL ]")
+            kindTag.setVisibility(s.tag.toUpperCase(Locale.US).contains(kw) && !(s.live && !s.tag.toUpperCase(Locale.US).contains("LIVE")) ? GONE : VISIBLE);
             prompt.setText(NeonHome.prompt(neonPath(s), s.live ? "watch --live" : "now --rotate"));
             typer.start(s.title.toUpperCase(Locale.US));
         } else title.setText(s.title);

@@ -429,7 +429,7 @@ final class LiveTv {
                 String key = (id != null && !id.trim().isEmpty()) ? id.trim()
                         : "n:" + norm(cur.containsKey("tvg-name") && !cur.get("tvg-name").isEmpty() ? cur.get("tvg-name") : n);
                 ch.put("i", index);
-                ch.put("n", n);
+                ch.put("n", caps(n));
                 ch.put("g", g);
                 ch.put("u", url);
                 ch.put("k", key);
@@ -476,6 +476,40 @@ final class LiveTv {
             else if (ch == ',' && !q) return line.substring(i + 1).trim();
         }
         return "";
+    }
+
+    /** networks' short names some playlists write as words ("Fx West", "Tlc"): put back in capitals */
+    private static final java.util.Set<String> CAPS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "fx", "fxx", "fxm", "tlc", "cnn", "hln", "hbo", "amc", "tnt", "tbs", "espn", "espn2", "espnu", "cbs", "nbc", "abc",
+            "bet", "mtv", "mtv2", "vh1", "cmt", "hgtv", "cnbc", "msnbc", "pbs", "ifc", "tcm", "nfl", "nba", "mlb", "nhl", "nbcsn",
+            "tvland", "sec", "acc", "bbc", "itv", "tsn", "rds", "cpac", "ctv", "cbc", "wwe", "ufc", "ppv", "hd", "fhd", "uhd", "4k"));
+    static String caps(String n) {
+        if (n == null || n.isEmpty()) return n;
+        StringBuilder b = null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[A-Za-z0-9]+").matcher(n);
+        while (m.find()) {
+            String w = m.group();
+            if (w.equals(w.toUpperCase(Locale.US)) || !CAPS.contains(w.toLowerCase(Locale.US))) continue;
+            if (b == null) b = new StringBuilder(n);
+            b.replace(m.start(), m.end(), w.toUpperCase(Locale.US));
+        }
+        return b == null ? n : b.toString();
+    }
+
+    /** raised (superscript) letters: modifier letters and the superscript block */
+    private static boolean raisedCh(char c) { return (c >= 0x1D2C && c <= 0x1D6A) || (c >= 0x2070 && c <= 0x209F) || (c >= 0x02B0 && c <= 0x02B8) || c == 0x1D9C || c == 0x1DA0 || c == 0x1DBB; }
+    /** how many characters at the end are raised letters (with the space before them) */
+    private static int raisedLen(String s) {
+        int i = s.length();
+        while (i > 0 && raisedCh(s.charAt(i - 1))) i--;
+        return s.length() - i;
+    }
+    /** the raised word ending a title, as plain letters ("live", "new"), or null */
+    private static String raisedTail(String s) {
+        int n = raisedLen(s);
+        if (n == 0 || n == s.length()) return null;
+        String t = java.text.Normalizer.normalize(s.substring(s.length() - n), java.text.Normalizer.Form.NFKC);
+        return t;
     }
 
     static String norm(String s) {
@@ -602,8 +636,13 @@ final class LiveTv {
                         String k = names.get(norm(s));
                         if (k != null) addAlias(alias, chanId, k);
                     } else if ("title".equals(tag) && title == null) {
+                        // some guides end a title with a word in raised letters ("America Reports ᴸⁱᵛᵉ", "ᴺᵉʷ"):
+                        // it can't be made capitals and reads as noise, so it goes (a "new" one still counts as new)
+                        String raised = raisedTail(s);
+                        if (raised != null) { if (raised.equalsIgnoreCase("new")) isNew = true; s = s.substring(0, s.length() - raisedLen(s)).trim(); }
                         title = s;
                     } else if ("desc".equals(tag) && desc == null) {
+                        s = s.replace(" -- ", " — ").replace("--", "—");
                         desc = s.length() > 400 ? s.substring(0, 400) + "…" : s;
                     } else if ("sub-title".equals(tag) && sub == null) {
                         sub = s;

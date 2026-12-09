@@ -288,6 +288,13 @@ Quick compile check without building:
   at the self-check's quiet moment (`readyForSelfCheck`: nothing playing, no button for 25 s), any button stops it;
   events go any time. Answers: reports/requests/<id>(-<screen>.jpg|-events.json|.json). Settings › System › Help ›
   Let Claude look turns it off (`S.claudeLook`). Use it after a look change to see the screen it touched.
+- Found with Claude's look and the 1.0.580 self-check (1.0.582): guide titles lose a raised-letter tail ("ᴸⁱᵛᵉ", "ᴺᵉʷ"
+  counts as new) and descriptions' "--" becomes "—" (`LiveTv.raisedTail`); channel names get network short names back in
+  capitals ("Fx West" → "FX West", `LiveTv.caps`); the title page's hint shade is solid under the words (they sat over
+  the cast's faces); matchup poster logos sit below Home's top bar and inside the right edge (`Matchup`, "|v3"); Home's
+  "[ NHL ]"/"[ TV SHOW ]" hidden when the tag already says it; Sports' kickoff too long for its column is "THU 8:15 PM";
+  Standings' chosen row inset so its brackets stay in the panel; during a self-check or look `FreezeWatch` names
+  hold-ups from 0.12 s (Settings' late frames were under 0.35 s and never named).
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.

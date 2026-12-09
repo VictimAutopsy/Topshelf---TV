@@ -49,7 +49,7 @@ final class Matchup {
         SportsData.Team a = e.teams.get(0), b = e.teams.get(1);
         File dir = new File(cacheDir, "matchup");
         dir.mkdirs();
-        String key = (e.lg + "-" + e.id + "-" + Integer.toHexString((fanA + "|" + fanB + "|" + a.logo + b.logo + "|" + scoreSig(e) + "|" + GlassPanel.look + "|v2").hashCode())).replaceAll("[^A-Za-z0-9_-]", "_");
+        String key = (e.lg + "-" + e.id + "-" + Integer.toHexString((fanA + "|" + fanB + "|" + a.logo + b.logo + "|" + scoreSig(e) + "|" + GlassPanel.look + "|v3").hashCode())).replaceAll("[^A-Za-z0-9_-]", "_");
         File out = new File(dir, key + ".jpg");
         if (out.exists() && System.currentTimeMillis() - out.lastModified() < 86400000L && out.length() > 20000) return "file://" + out.getAbsolutePath();
         tidy(dir);
@@ -224,8 +224,12 @@ final class Matchup {
         if (logo != null) {
             float sz = H * .17f, ww = sz * logo.getWidth() / Math.max(1, logo.getHeight());
             if (ww > box.width() * .45f) { sz *= box.width() * .45f / ww; ww = box.width() * .45f; }
-            float cy = H * .15f;
+            // (below Home's top bar and clear of the screen's right edge and clock since 1.0.582: at .15 high the
+            //  logos sat under the bar, and the right-hand one ran off the edge under the clock)
+            sz *= .88f; ww *= .88f;
+            float cy = H * .245f;
             float cx = (box.left + right) / 2f + H * .2f * (1 - cy / H);
+            cx = Math.min(cx, W * .93f - ww / 2);
             RectF d = new RectF(cx - ww / 2, cy - sz / 2, cx + ww / 2, cy + sz / 2);
             Paint bp = new Paint(); bp.setMaskFilter(new BlurMaskFilter(Math.max(4f, logo.getWidth() * .05f), BlurMaskFilter.Blur.NORMAL));
             int[] off = new int[2];

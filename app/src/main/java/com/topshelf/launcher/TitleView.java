@@ -244,9 +244,10 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         panel = new Panel(getContext());
         addView(panel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         title.setVisibility(GONE); meta.setVisibility(GONE); desc.setVisibility(GONE); logo.setVisibility(GONE);
-        // (a shade under the hint: the page scrolls beneath it, and its words were drawn over the cast's faces)
+        // (a shade under the hint: the page scrolls beneath it, and its words were drawn over the cast's faces;
+        //  solid from just above the words since 1.0.582 — the faces still showed through the half-clear part)
         hintShade = new View(getContext());
-        hintShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { nc(0x0007080D), nc(0xD907080D), nc(0xFF07080D) }));
+        hintShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { nc(0x0007080D), nc(0xB307080D), nc(0xF507080D), nc(0xFF07080D), nc(0xFF07080D) }));
         addView(hintShade, new LayoutParams(LayoutParams.MATCH_PARENT, h.px(6.5f), android.view.Gravity.BOTTOM));
         hint = h.text(h.fReg, Ui.TEXT_L, Ui.WHITE_60);
         addView(hint, h.at(5, h.SH - 2.9f, h.px(Math.min(100, h.SW - 10)), LayoutParams.WRAP_CONTENT));

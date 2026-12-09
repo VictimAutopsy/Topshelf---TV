@@ -1961,6 +1961,10 @@ final class NativeSports extends FrameLayout implements NativeHome.Free {
             label(c, word, px, bandY + 2.3f * R);
             long left = it.optLong("at") - System.currentTimeMillis();
             String cd = left <= 0 ? "ANY MINUTE" : left < 3600000L ? "IN " + Math.max(1, left / 60000) + " MIN" : left < 24 * 3600000L ? "IN " + left / 3600000L + "H " + (left % 3600000L) / 60000 + "M" : it.optString("when").toUpperCase(java.util.Locale.US);
+            // (too long for the column even a size smaller — "TOMORROW 8:15 P…" — it says the day's short name: "THU 8:15 PM";
+            //  the scoreboard above already says "tomorrow")
+            if (measure(cd, heavy, 1.6f, 0) > c1w && it.optLong("at") > 0)
+                cd = new java.text.SimpleDateFormat("EEE h:mm a", java.util.Locale.US).format(new java.util.Date(it.optLong("at"))).toUpperCase(java.util.Locale.US);
             float cs2 = Math.max(1.3f, Math.min(2.4f, 2.4f * c1w / Math.max(1f, measure(cd, heavy, 2.4f, 0))));      // ("TOMORROW 8:15 PM" a size smaller, not cut)
             text(c, ellip(cd, heavy, cs2, c1w), heavy, cs2, Color.WHITE, px, bandY + 5.3f * R, Paint.Align.LEFT, 0);
             if (!it.optString("line").isEmpty()) labelled(c, "LINE", it.optString("line"), x2, bandY + 3.1f * R, x2e - x2);
