@@ -122,6 +122,16 @@ final class AllPage extends View {
                 new HomeImages.Done() { @Override public void done(Bitmap bm) { asked.remove(k); if (bm == null) failed.add(k); else invalidate(); } });
         return null;
     }
+    /* the picture for the title you're on: the one before stays until it's ready (no blank flash), and the titles
+       around it are fetched ahead so moving on finds theirs ready */
+    private Bitmap lastBack;
+    private Bitmap backdrop(JSONObject f, int w, int hh) {
+        Bitmap b = pic(back(f), w, hh);
+        if (b != null) lastBack = b;
+        int c = cols();
+        for (int d : new int[] { 1, -1, c, -c }) { int i = sel + d; if (i >= 0 && i < items.size()) pic(back(items.get(i)), w, hh); }
+        return b != null ? b : lastBack;
+    }
     private String back(JSONObject m) { String b = m.optString("background"); return b.isEmpty() ? m.optString("poster") : b; }
 
     // ------------------------------------------------------------------ drawing
@@ -213,7 +223,7 @@ final class AllPage extends View {
         if (l.equals("hero")) {
             // its picture across the top right, fading into the ground at its left and foot
             RectF bk = new RectF(40 * R, 0, h.SW * R, 37 * R);
-            Bitmap b = pic(back(f), (int) bk.width() / 2, (int) bk.height() / 2);
+            Bitmap b = backdrop(f, (int) bk.width() / 2, (int) bk.height() / 2);
             if (b != null) {
                 float s = Math.max(bk.width() / b.getWidth(), bk.height() / b.getHeight());
                 c.save(); c.clipRect(bk);
@@ -251,8 +261,11 @@ final class AllPage extends View {
                 if (i >= items.size()) break;
                 JSONObject m = items.get(i);
                 RectF r = new RectF((gridL() + k * (cw + gx)) * R, y * R, (gridL() + k * (cw + gx) + cw) * R, (y + ch) * R);
+                // (the picture asked for at the card's own size, before the one you're on grows: asked for at the grown
+                //  size it was a second picture, so each card "loaded again" the first time you landed on it)
+                int pw = (int) r.width(), ph = (int) r.height();
                 if (i == sel) { float s = .04f; r.inset(-r.width() * s / 2, -r.height() * s / 2); fr = r; }
-                Bitmap b = l.equals("wide") ? pic(back(m), (int) r.width(), (int) r.height()) : pic(vod.posterUrl(m), (int) r.width(), (int) r.height());
+                Bitmap b = l.equals("wide") ? pic(back(m), pw, ph) : pic(vod.posterUrl(m), pw, ph);
                 card(c, r, b, TONES[i % TONES.length]);
                 if (b == null) {
                     // (no picture yet: its name on the card)
@@ -282,7 +295,7 @@ final class AllPage extends View {
             p.setColor(neon() ? 0xFF120A24 : 0xFF17181E); c.drawRect(x0 * R, 0, h.SW * R, h.SH * R, p);
             p.setColor(neon() ? 0x5919E6FF : 0x26FFFFFF); c.drawRect(x0 * R, 0, x0 * R + Math.max(1, .1f * R), h.SH * R, p);
             RectF bk = new RectF(x0 * R + 1, 0, h.SW * R, 27 * R);
-            Bitmap b = pic(back(f), (int) bk.width(), (int) bk.height());
+            Bitmap b = backdrop(f, (int) bk.width(), (int) bk.height());
             if (b != null) {
                 float s = Math.max(bk.width() / b.getWidth(), bk.height() / b.getHeight());
                 c.save(); c.clipRect(bk);
