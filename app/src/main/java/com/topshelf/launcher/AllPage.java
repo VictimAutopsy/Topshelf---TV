@@ -44,6 +44,9 @@ final class AllPage extends View {
     private final Set<String> asked = new HashSet<>(), failed = new HashSet<>();
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    // (pictures have a paint of their own: drawn with `p`, they took the see-through colour of whatever was drawn just
+    //  before — every poster after the first came out dim, and the backdrop's fades were too faint: glitch, 1.0.588)
+    private final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Path path = new Path();
 
     AllPage(NativeHome host, NativeVod v) {
@@ -140,7 +143,7 @@ final class AllPage extends View {
             // (filled: the picture's middle, cut to the card's shape)
             float s = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());
             float w = b.getWidth() * s, hh = b.getHeight() * s;
-            c.drawBitmap(b, null, new RectF(r.centerX() - w / 2, r.centerY() - hh / 2, r.centerX() + w / 2, r.centerY() + hh / 2), p);
+            c.drawBitmap(b, null, new RectF(r.centerX() - w / 2, r.centerY() - hh / 2, r.centerX() + w / 2, r.centerY() + hh / 2), bp);
         }
         c.restore();
         if (neon()) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, .08f * R)); p.setColor(0x3819E6FF); c.drawPath(path, p); p.setStyle(Paint.Style.FILL); }
@@ -214,12 +217,12 @@ final class AllPage extends View {
             if (b != null) {
                 float s = Math.max(bk.width() / b.getWidth(), bk.height() / b.getHeight());
                 c.save(); c.clipRect(bk);
-                c.drawBitmap(b, null, new RectF(bk.centerX() - b.getWidth() * s / 2, bk.centerY() - b.getHeight() * s / 2, bk.centerX() + b.getWidth() * s / 2, bk.centerY() + b.getHeight() * s / 2), p);
+                c.drawBitmap(b, null, new RectF(bk.centerX() - b.getWidth() * s / 2, bk.centerY() - b.getHeight() * s / 2, bk.centerX() + b.getWidth() * s / 2, bk.centerY() + b.getHeight() * s / 2), bp);
                 c.restore();
             }
             int g0 = ground(), g1 = ground() & 0x00FFFFFF;
-            p.setShader(new LinearGradient(bk.left, 0, bk.left + 38 * R, 0, g0, g1, Shader.TileMode.CLAMP)); c.drawRect(bk, p);
-            p.setShader(new LinearGradient(0, bk.bottom - 14 * R, 0, bk.bottom, g1, g0, Shader.TileMode.CLAMP)); c.drawRect(bk, p);
+            p.setColor(0xFFFFFFFF); p.setShader(new LinearGradient(bk.left, 0, bk.left + 38 * R, 0, g0, g1, Shader.TileMode.CLAMP)); c.drawRect(bk, p);
+            p.setColor(0xFFFFFFFF); p.setShader(new LinearGradient(0, bk.bottom - 14 * R, 0, bk.bottom, g1, g0, Shader.TileMode.CLAMP)); c.drawRect(bk, p);
             p.setShader(null);
             text(c, (neon() ? title.toUpperCase(Locale.US) : title) + "  ·  " + count(), mono(), 1.5f, neon() ? 0xFF8EF2FF : Ui.WHITE_60, PAD, 9f, 60, Paint.Align.LEFT, neon() ? .06f : 0);
             text(c, name(f), face(), 4f, hi(), PAD, 15.6f, 58, Paint.Align.LEFT, neon() ? .05f : 0);
@@ -283,11 +286,11 @@ final class AllPage extends View {
             if (b != null) {
                 float s = Math.max(bk.width() / b.getWidth(), bk.height() / b.getHeight());
                 c.save(); c.clipRect(bk);
-                c.drawBitmap(b, null, new RectF(bk.centerX() - b.getWidth() * s / 2, bk.centerY() - b.getHeight() * s / 2, bk.centerX() + b.getWidth() * s / 2, bk.centerY() + b.getHeight() * s / 2), p);
+                c.drawBitmap(b, null, new RectF(bk.centerX() - b.getWidth() * s / 2, bk.centerY() - b.getHeight() * s / 2, bk.centerX() + b.getWidth() * s / 2, bk.centerY() + b.getHeight() * s / 2), bp);
                 c.restore();
             }
             int g0 = neon() ? 0xFF120A24 : 0xFF17181E;
-            p.setShader(new LinearGradient(0, bk.bottom - 9 * R, 0, bk.bottom, g0 & 0x00FFFFFF, g0, Shader.TileMode.CLAMP)); c.drawRect(bk, p); p.setShader(null);
+            p.setColor(0xFFFFFFFF); p.setShader(new LinearGradient(0, bk.bottom - 9 * R, 0, bk.bottom, g0 & 0x00FFFFFF, g0, Shader.TileMode.CLAMP)); c.drawRect(bk, p); p.setShader(null);
             float tx = x0 + 3.2f, tw = h.SW - tx - 3.2f;
             text(c, name(f), face(), 3f, hi(), tx, 31.5f, tw, Paint.Align.LEFT, neon() ? .05f : 0);
             text(c, meta(f), mono(), 1.5f, soft(), tx, 34.6f, tw, Paint.Align.LEFT, 0);
