@@ -515,7 +515,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (GlassPanel.neon()) {
             heroMeta.setTypeface(h.fMono); heroMeta.setTextColor(Ui.WHITE_85); heroMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 1.3f * R);
             heroHint.setTypeface(h.fMono); heroHint.setTextColor(0xCC19E6FF);
-            if (heroHint.getText().toString().startsWith("OK · Open in Nuvio")) heroHint.setText("[OK] open in nuvio    [HOLD OK] more");
+            if (heroHint.getText().toString().startsWith("OK · Open in Nuvio")) heroHint.setText("[OK] open in Nuvio    [HOLD OK] more");
             heroTitle.setAllCaps(false); heroTitle.setLetterSpacing(.03f);
             label.setShadowLayer(1.2f * R, 0, 0, 0x73FF2E97);
         }
