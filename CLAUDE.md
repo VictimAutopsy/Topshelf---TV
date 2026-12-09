@@ -209,7 +209,7 @@ Quick compile check without building:
   the floating bar's tabs and its clock/weather in mono, Settings' values in mono.
   1.0.532, a second full audit (Chad: "go through the entire thing again meticulously"; four area audits, ~90
   leftovers): `GlassPanel.rr` now cuts square boxes too (On Air's corner of 0 reached Neon Grid as plain squares; thin
-  bars stay square); `NeonHome.keys` brackets arrows and lone keys and keeps the words' case; `NeonHome.Hide` hides the
+  bars stay square; since 1.0.570 a cut is 30% of the narrower side, not the height — the pause sign's bars were slivers); `NeonHome.keys` brackets arrows and lone keys and keeps the words' case; `NeonHome.Hide` hides the
   glow of letters not typed yet (the typing title showed as a magenta ghost). Fixed per area — player (Up next, pause
   and opening screens, lit buttons' brackets, menus), Live full screen (tune-in card, stream info, toolbar's Go live
   and buttons, recordings, banner), NativeStats, Multiview (looks.css `body.look-neon:not(.portrait)`), the title
