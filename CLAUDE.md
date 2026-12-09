@@ -112,7 +112,8 @@ Quick compile check without building:
 - Featured Home's game posters (1.0.482, Chad picked "A · Star players" from a sketch): a game between two teams ALWAYS
   shows TopShelf's matchup poster (`Matchup`): each team's colour panel with its official logo on top and its star
   player's ESPN cut-out photo (`SportsData.stars`: the first leader with a headshot in ESPN's summary of that game; no
-  photo → the logo large and faint), VS (the score and period once it's on) on a plate in the look's highlight. No
+  photo → the logo large and faint), VS (the score and period once it's on) on a plate in the look's highlight, at chest height and smaller since 1.0.560 (at
+  half height it covered a face). No
   photos for those games, even live or finished (his choice): photos of other games, earlier meetings and
   TheSportsDB fan uploads were the "wrong pictures". Other events (races…) take only a photo ESPN files under that
   exact event (`gameArts`: event id in its categories, published after the start).

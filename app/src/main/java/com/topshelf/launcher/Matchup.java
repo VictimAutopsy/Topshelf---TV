@@ -49,7 +49,7 @@ final class Matchup {
         SportsData.Team a = e.teams.get(0), b = e.teams.get(1);
         File dir = new File(cacheDir, "matchup");
         dir.mkdirs();
-        String key = (e.lg + "-" + e.id + "-" + Integer.toHexString((fanA + "|" + fanB + "|" + a.logo + b.logo + "|" + scoreSig(e) + "|" + GlassPanel.look).hashCode())).replaceAll("[^A-Za-z0-9_-]", "_");
+        String key = (e.lg + "-" + e.id + "-" + Integer.toHexString((fanA + "|" + fanB + "|" + a.logo + b.logo + "|" + scoreSig(e) + "|" + GlassPanel.look + "|v2").hashCode())).replaceAll("[^A-Za-z0-9_-]", "_");
         File out = new File(dir, key + ".jpg");
         if (out.exists() && System.currentTimeMillis() - out.lastModified() < 86400000L && out.length() > 20000) return "file://" + out.getAbsolutePath();
         tidy(dir);
@@ -115,9 +115,10 @@ final class Matchup {
         panel(c, pb, new RectF(bL, 0, Math.min(bR, W + slant), H), artB, cb, eb, logoB, seed * 31 + 7, b.nick.isEmpty() ? b.name : b.nick);
 
         // ---- VS (or, once it's begun, the score), on a slanted black plate where the panels meet, with a white glow
-        float vx = aR + gap / 2 + slant * .5f, vy = H * .5f;
+        // (lower and smaller than at first: at half height it sat over the star player's face — Chad, 1.0.560)
+        float vy = H * .76f, vx = aR + gap / 2 + slant * (1 - vy / H);
         Typeface ti = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC);
-        Paint vp = new Paint(Paint.ANTI_ALIAS_FLAG); vp.setTypeface(ti); vp.setTextSize(H * .085f); vp.setTextAlign(Paint.Align.CENTER);
+        Paint vp = new Paint(Paint.ANTI_ALIAS_FLAG); vp.setTypeface(ti); vp.setTextSize(H * .06f); vp.setTextAlign(Paint.Align.CENTER);
         String mid = "VS", per = "";
         if (!sig.isEmpty()) {
             int bar = sig.indexOf('|'); String sc = sig.substring(0, bar); per = sig.substring(bar + 1);
@@ -127,7 +128,7 @@ final class Matchup {
         }
         float tw = vp.measureText(mid);
         Path plate = new Path();
-        float pw = tw * .8f + H * .05f, ph = H * .075f, sk = ph * .45f;
+        float pw = tw * .62f + H * .03f, ph = H * .05f, sk = ph * .45f;
         plate.moveTo(vx - pw + sk, vy - ph); plate.lineTo(vx + pw + sk, vy - ph); plate.lineTo(vx + pw - sk, vy + ph); plate.lineTo(vx - pw - sk, vy + ph); plate.close();
         Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG); glow.setColor(Ui.WHITE_40); glow.setMaskFilter(new BlurMaskFilter(H * .03f, BlurMaskFilter.Blur.NORMAL));
         c.drawPath(plate, glow);
