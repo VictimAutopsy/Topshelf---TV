@@ -570,7 +570,10 @@ final class Billboard extends FrameLayout {
             int i = (cur + k) % deck.size();
             Slide o = deck.get(i);
             if (b.length() > 0) b.append("  //  ");
-            b.append(String.format(Locale.US, "%02d ", i + 1)).append(o.strip.toUpperCase(Locale.US));
+            // (each one by its name, short — the kind alone, "MOVIE // TV SHOW", said little)
+            String nm = o.title.isEmpty() ? o.strip : o.title;
+            if (nm.length() > 22) nm = nm.substring(0, 21).trim() + "…";
+            b.append(String.format(Locale.US, "%02d ", i + 1)).append(nm.toUpperCase(Locale.US));
             if (o.live) {
                 int st = b.length();
                 b.append("  ● LIVE").append(o.score.isEmpty() ? "" : " " + o.score);

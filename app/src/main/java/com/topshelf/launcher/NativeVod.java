@@ -732,11 +732,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
             x.strip.addView(p, h.at(px0, 1.55f, h.px(cardW(x)), h.px(cardH(x))));
             if (x.kind.equals("top") && GlassPanel.neon()) {
                 // Neon Grid: "01" in the display face, cyan with a glow, on the poster's top left corner
-                TextView num = h.text(h.fDisp, 3.1f, GlassPanel.NEON_CYAN);
+                TextView num = h.text(h.fDisp, 2.4f, GlassPanel.NEON_CYAN);
                 num.setText(String.format(Locale.US, "%02d", c + 1)); num.setIncludeFontPadding(false);
                 num.setShadowLayer(1.1f * R, 0, 0, 0xCC19E6FF);
+                // (on a dark cut plate: posters often carry their own badges in that corner, and the number sat on them)
+                num.setBackground(new GlassPanel.Chamfer(0xE607050F, 0x8019E6FF, Math.max(1, h.px(.08f))));
+                num.setPadding(h.px(.6f), h.px(.35f), h.px(.7f), h.px(.35f));
                 FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
-                nl.leftMargin = h.px(.9f); nl.topMargin = h.px(.8f);
+                nl.leftMargin = 0; nl.topMargin = 0;
                 p.addView(num, nl);
             } else if (x.kind.equals("top")) {
                 // the number, big and quiet, to the poster's left

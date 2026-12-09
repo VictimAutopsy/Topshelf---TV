@@ -1140,7 +1140,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 c.drawText(cnt, w - padX - 1.2f * R, cy + tc.getTextSize() * .35f, tc);
                 float avail = w - 2 * padX - 2.4f * R - tc.measureText(cnt) - .8f * R;
                 tn.setColor(f || cur ? Color.WHITE : 0xD1FFFFFF);
-                String name = (ct.fav ? "★ " : ct.rec ? "● " : "") + ct.name;
+                String name = (ct.fav ? "★ " : ct.rec ? "● " : "") + (neonC ? NeonHome.plain(ct.name) : ct.name);
                 c.drawText(TextUtils.ellipsize(name, tn, Math.max(1, avail), TextUtils.TruncateAt.END).toString(), padX + 1.2f * R, cy + tn.getTextSize() * .35f, tn);
             }
         }
@@ -1159,9 +1159,9 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         boolean playingThis = playing != null && playing.u.equals(ch.u);
         String more = hasCatchUp(ch) ? "hold OK · More & catch-up" : "hold OK · More";
         iHint.setText(!prev ? "OK · Watch  ·  " + more
-                : playingThis ? "OK · Full screen  ·  " + more : "OK · Preview  ·  OK again · Full screen  ·  " + more);
+                : playingThis ? "OK · Full screen  ·  " + more : GlassPanel.neon() ? "OK · Preview  ·  OK · twice for full screen  ·  " + more : "OK · Preview  ·  OK again · Full screen  ·  " + more);
         if (GlassPanel.neon()) iHint.setText(NeonHome.keys(iHint.getText().toString()));
-        if (GlassPanel.neon()) iChan.setText((onNow ? "[● LIVE]  " : "") + "ch." + chNum(ch) + "  //  " + ch.n.toUpperCase(Locale.US) + (ch.g.isEmpty() ? "" : "  //  " + ch.g.toLowerCase(Locale.US)) + (hasCatchUp(ch) ? "  //  catch-up " + ch.cd + "d" : ""));
+        if (GlassPanel.neon()) iChan.setText((onNow ? "[● LIVE]  " : "") + "ch." + chNum(ch) + "  //  " + ch.n.toUpperCase(Locale.US) + (ch.g.isEmpty() ? "" : "  //  " + NeonHome.plain(ch.g).toLowerCase(Locale.US)) + (hasCatchUp(ch) ? "  //  catch-up " + ch.cd + "d" : ""));
         else iChan.setText((onNow ? "● ON NOW   " : "") + chNum(ch) + "  ·  " + ch.n + (ch.g.isEmpty() ? "" : "  ·  " + ch.g) + (hasCatchUp(ch) ? "  ·  ⟲ CATCH-UP " + ch.cd + (ch.cd == 1 ? " DAY" : " DAYS") : ""));
         iTitle.setText(p != null ? (tx[0].isEmpty() ? "Untitled" : tx[0]) : ch.n);
         if (GlassPanel.neon()) iTitle.setText(iTitle.getText().toString().toUpperCase(Locale.US));
@@ -2244,6 +2244,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
     } };
     private void toggleOsd() { if (osd.getAlpha() > .5f) { main().removeCallbacks(osdHide); osdHide.run(); } else showOsd(); }
     private void showOsd() {
+        if (GlassPanel.neon() && !h.phone) h.shotLater("full-live-bar", null);
         if (playing == null || zap) return;
         warmAhead();
         drawOsd();
@@ -3916,7 +3917,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                     names.put(ch.u + "|" + (int) tw, sl);
                 }
                 c.save(); c.translate(tx, cy - sl.getHeight() / 2f); sl.draw(c); c.restore();
-                if (fav) { tSmall.setColor(0xFFFFD60A); c.drawText("★", chw - .6f * R - 1.9f * R, cy + tSmall.getTextSize() * .35f, tSmall); tSmall.setColor(Ui.WHITE_60); }
+                if (fav) { tSmall.setColor(neon ? NeonHome.PINK_USER : 0xFFFFD60A); c.drawText("★", chw - .6f * R - 1.9f * R, cy + tSmall.getTextSize() * .35f, tSmall); tSmall.setColor(Ui.WHITE_60); }
             }
             c.restore();
             // the times along the top
@@ -3949,7 +3950,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             }
             c.restore();
             // the category button in the corner
-            String cn = cat < cats.size() ? cats.get(cat).name : "";
+            String cn = cat < cats.size() ? (neon ? NeonHome.plain(cats.get(cat).name) : cats.get(cat).name) : "";
             float bw = Math.min(20.8f * R, tCat.measureText(cn) + 3.6f * R), by = (head - 2.3f * R) / 2;
             fill.setColor(neon ? 0x40FF2E97 : 0x38FF453A);
             c.save(); c.translate(padL, 0);
@@ -4107,7 +4108,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             c.save(); c.clipRect(x0, y, x1, y + cellH);
             float ty = y + .75f * R + tTitle.getTextSize();
             float bx = tx;
-            if (bell) { float bs = tTitle.getTextSize(); HomeIcons.at(c, HomeIcons.BELL, bx + bs * .5f, ty - bs * .36f, bs * 1.1f, 0xFFFFD60A); bx += bs * 1.45f; }
+            if (bell) { float bs = tTitle.getTextSize(); HomeIcons.at(c, HomeIcons.BELL, bx + bs * .5f, ty - bs * .36f, bs * 1.1f, neon ? GlassPanel.NEON_CYAN : 0xFFFFD60A); bx += bs * 1.45f; }
             if (recMark) { recDot.setColor(0xFFFF453A); float rr = .42f * R; c.drawCircle(bx + rr, ty - tTitle.getTextSize() * .36f, rr, recDot); bx += 2 * rr + .55f * R; }
             boolean onNow = game != null && state == 2 && game.state.equals("in");
             if (game != null) bx += gameTag(c, bx, ty - tTitle.getTextSize() * .36f, onNow, f ? 255 : alpha);

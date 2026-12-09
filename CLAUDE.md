@@ -214,6 +214,14 @@ Quick compile check without building:
   (backdrop, headings, tiles, hairlines), Settings' grounds and text box, Sports (WATCH ON button, side cards,
   edit/fantasy cards, mono times, violet grounds), GameView and Standings (hairlines `SportsLook.hair`, headings,
   win-chance chart, chips), alerts' hint. Live TV's "LIVE TV" name is hidden in Neon Grid (it sat under the top bar).
+  1.0.534, refinement (Chad: "find anything wrong or out of place … and things that can be done better"): from the
+  flight report — the title page had the most slow frames ("the graphics chip"): its Neon title is laid out once per
+  title (not every frame), and cut shapes never carry a paint's shadow (`GlassPanel.drawCut`: a path's shadow is done
+  without the graphics chip each frame); typed titles take about a third of a second and keep their glow off until
+  whole (`NeonHome.Typer`). From the snapshots — Top 10's "01" on a dark cut plate (posters' own badges sat under
+  it), the rotation log names what comes next (not just MOVIE / TV SHOW), playlist group names without emoji
+  (`NeonHome.plain`), the guide's favourite stars pink and bells cyan, "[OK] twice for full screen". More snapshots:
+  `neon-full-player`, `-live-bar`, `-menu`, `-dialog`, `-search`.
   Every effect moves small things or one ready-made picture: never a full-screen redraw every frame.
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut

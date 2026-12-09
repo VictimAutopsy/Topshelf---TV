@@ -413,7 +413,15 @@ final class GlassPanel extends FrameLayout {
         float o = p.getStyle() == Paint.Style.STROKE ? p.getStrokeWidth() / 2 : 0;
         float hh = b - t, k = Math.min(hh * .3f, .8f * rem);
         if (rx * 2 >= Math.min(r - l, hh) * .98f && Math.abs((r - l) - hh) < 1.5f) { c.drawRoundRect(l, t, r, b, rx, ry, p); return; }      // (a round dot stays round)
-        synchronized (rrPath) { Chamfer.shape(rrPath, l + o, t + o, r - o, b - o, k); c.drawPath(rrPath, p); }
+        synchronized (rrPath) { Chamfer.shape(rrPath, l + o, t + o, r - o, b - o, k); drawCut(c, rrPath, p); }
+    }
+    /** draws a cut shape without the paint's shadow: a path's shadow is worked out without the graphics chip on every
+        frame (the title page had the most slow frames, all "the graphics chip") */
+    static void drawCut(Canvas c, android.graphics.Path path, Paint p) {
+        if (android.os.Build.VERSION.SDK_INT >= 29 && p.getShadowLayerRadius() > 0) {
+            float r = p.getShadowLayerRadius(), dx = p.getShadowLayerDx(), dy = p.getShadowLayerDy(); int col = p.getShadowLayerColor();
+            p.clearShadowLayer(); c.drawPath(path, p); p.setShadowLayer(r, dx, dy, col);
+        } else c.drawPath(path, p);
     }
     /** a plain shape drawable that is cut, not rounded, in Neon Grid (ovals stay ovals) */
     static android.graphics.drawable.GradientDrawable gd() { return new Gd(); }

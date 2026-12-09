@@ -164,6 +164,7 @@ final class NativeDialog extends FrameLayout {
 
     void show() {
         shown = true;
+        if (GlassPanel.neon() && !h.phone) h.shotLater("full-dialog", null);
         setVisibility(VISIBLE);
         scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(Ui.BASE).start();
         panel.setAlpha(0f); panel.setScaleX(.94f); panel.setScaleY(.94f);

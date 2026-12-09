@@ -60,24 +60,32 @@ final class NeonHome {
         private final TextView v;
         private String text = "";
         private int shown, blinks;
+        private float glowR = -1, glowDx, glowDy; private int glowC;
         Typer(TextView v) { this.v = v; }
         void start(String t) {
             stop();
             text = t == null ? "" : t;
+            if (glowR < 0) { glowR = v.getShadowRadius(); glowDx = v.getShadowDx(); glowDy = v.getShadowDy(); glowC = v.getShadowColor(); }
             if (GlassPanel.calm) { finish(); return; }      // (Motion: Calm — the whole title at once)
             shown = 0; blinks = 0;
+            glow(false);
             paint();
-            v.postDelayed(this, 160);
+            v.postDelayed(this, 120);
         }
+        /* The title's glow is a blur the graphics chip redoes each time the text changes: it is off while the
+           letters come in (a dozen quick changes) and back on once the title is whole. */
+        private void glow(boolean on) { if (on) v.setShadowLayer(glowR, glowDx, glowDy, glowC); else v.setShadowLayer(0, 0, 0, 0); }
         void stop() { v.removeCallbacks(this); }
         /** straight to the whole title, no cursor */
-        void finish() { stop(); shown = text.length(); blinks = 99; paint(); }
+        void finish() { stop(); shown = text.length(); blinks = 99; glow(true); paint(); }
         @Override public void run() {
             if (shown < text.length()) {
-                shown = Math.min(text.length(), shown + Math.max(1, text.length() / 28));
+                // (about a third of a second for any title: quick enough to keep up with the remote)
+                shown = Math.min(text.length(), shown + Math.max(1, (text.length() + 11) / 12));
+                if (shown >= text.length()) glow(true);
                 paint();
-                v.postDelayed(this, 38);
-            } else if (blinks < 7) {
+                v.postDelayed(this, 30);
+            } else if (blinks < 5) {
                 blinks++;
                 paint();
                 v.postDelayed(this, 480);
@@ -275,5 +283,19 @@ final class NeonHome {
     /** letters not typed yet: see-through, and without the title's glow (it showed the whole title as a ghost) */
     static final class Hide extends android.text.style.CharacterStyle {
         @Override public void updateDrawState(android.text.TextPaint tp) { tp.setColor(Color.TRANSPARENT); tp.clearShadowLayer(); }
+    }
+
+    /** a name from outside (a playlist's group) without the emoji some providers put in it: they come in the TV's
+        own cartoon style and don't sit in a terminal line */
+    static String plain(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i); i += Character.charCount(cp);
+            int t = Character.getType(cp);
+            if (t == Character.OTHER_SYMBOL || t == Character.SURROGATE || cp == 0xFE0F || cp == 0x200D || (cp >= 0x1F000 && cp <= 0x1FAFF)) continue;
+            b.appendCodePoint(cp);
+        }
+        return b.toString().trim().replaceAll("\\s{2,}", " ");
     }
 }

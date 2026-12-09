@@ -936,6 +936,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     private boolean barShown() { return bar.getAlpha() > .5f; }
     private long barAt;
     private void showBar() {
+        if (GlassPanel.neon() && !h.phone) h.shotLater("full-player", null);
         barAt = SystemClock.uptimeMillis();
         bar.animate().alpha(1f).setDuration(Ui.BASE).start();
         ctl.invalidate();

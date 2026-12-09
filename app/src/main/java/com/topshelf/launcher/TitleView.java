@@ -1395,7 +1395,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (!nn()) { c.drawRoundRect(r, rad, rad, pt); return; }
             float o = pt.getStyle() == Paint.Style.STROKE ? pt.getStrokeWidth() / 2 : 0;
             GlassPanel.Chamfer.shape(cut, r.left + o, r.top + o, r.right - o, r.bottom - o, Math.min(r.height() * .3f, .8f * R));
-            c.drawPath(cut, pt);
+            GlassPanel.drawCut(c, cut, pt);
         }
         /** a picture's clip: rounded, or cut in Neon Grid */
         private void shape(android.graphics.Path path, RectF r, float rad) {
@@ -1587,21 +1587,27 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             p.setShader(new LinearGradient(0, hh - 6 * R, 0, hh, nc(0x0007080D), nc(0xF207080D), Shader.TileMode.CLAMP)); c.drawRect(0, hh - 6 * R, w, hh, p); p.setShader(null);
             return moving;
         }
+        private String neonHeroKey; private android.text.StaticLayout neonHeroPl, neonHeroSl;
         private void drawHero(Canvas c, int w) {
             float x = 5 * R;
             JSONObject f = full != null ? full : item;
             // logo (or the name)
             Bitmap lb = logo.getDrawable() instanceof android.graphics.drawable.BitmapDrawable ? ((android.graphics.drawable.BitmapDrawable) logo.getDrawable()).getBitmap() : null;
             if (nn()) {      // Neon Grid: the terminal line, then the name in the display face with a magenta glow (no logo art)
-                small.setTypeface(h.fMono); small.setTextSize(1.4f * R);
-                CharSequence pr = NeonHome.shortPrompt(series ? "~/shows" : "~/movies", "open " + NeonHome.slug(item.optString("name")), false);
-                android.text.StaticLayout pl = android.text.StaticLayout.Builder.obtain(pr, 0, pr.length(), small, Math.round(cw(80))).setMaxLines(1).build();
-                big.setTypeface(h.fDisp); big.setTextSize(4.4f * R); big.setColor(Color.WHITE); big.setShadowLayer(1.6f * R, 0, 0, 0x8CFF2E97); big.setLetterSpacing(.03f);
-                String t = item.optString("name").toUpperCase(Locale.US);
-                android.text.StaticLayout sl = android.text.StaticLayout.Builder.obtain(t, 0, t.length(), big, Math.round(cw(76))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0, 1f).build();
-                c.save(); c.translate(x, 17.5f * R - sl.getHeight() - pl.getHeight() - .8f * R); pl.draw(c); c.restore();
-                c.save(); c.translate(x, 17.5f * R - sl.getHeight()); sl.draw(c); c.restore();
-                big.clearShadowLayer(); big.setTypeface(h.fSemi); big.setLetterSpacing(0); small.setTypeface(h.fMed);
+                /* (laid out once per title and width — it was made again, glow and all, on every frame of a scroll,
+                   and the title page was the screen with the most slow frames) */
+                String key = item.optString("name") + "|" + series + "|" + Math.round(cw(80));
+                if (!key.equals(neonHeroKey)) {
+                    neonHeroKey = key;
+                    TextPaint sp = new TextPaint(small); sp.setTypeface(h.fMono); sp.setTextSize(1.4f * R);
+                    CharSequence pr = NeonHome.shortPrompt(series ? "~/shows" : "~/movies", "open " + NeonHome.slug(item.optString("name")), false);
+                    neonHeroPl = android.text.StaticLayout.Builder.obtain(pr, 0, pr.length(), sp, Math.round(cw(80))).setMaxLines(1).build();
+                    TextPaint bg2 = new TextPaint(big); bg2.setTypeface(h.fDisp); bg2.setTextSize(4.4f * R); bg2.setColor(Color.WHITE); bg2.setShadowLayer(1.6f * R, 0, 0, 0x8CFF2E97); bg2.setLetterSpacing(.03f);
+                    String t = item.optString("name").toUpperCase(Locale.US);
+                    neonHeroSl = android.text.StaticLayout.Builder.obtain(t, 0, t.length(), bg2, Math.round(cw(76))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0, 1f).build();
+                }
+                c.save(); c.translate(x, 17.5f * R - neonHeroSl.getHeight() - neonHeroPl.getHeight() - .8f * R); neonHeroPl.draw(c); c.restore();
+                c.save(); c.translate(x, 17.5f * R - neonHeroSl.getHeight()); neonHeroSl.draw(c); c.restore();
             } else if (lb != null) {
                 float sc = Math.min(cw(48) / lb.getWidth(), 12.5f * R / lb.getHeight());
                 c.drawBitmap(lb, null, new RectF(x, 17.5f * R - lb.getHeight() * sc, x + lb.getWidth() * sc, 17.5f * R), bp);
@@ -2007,7 +2013,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             if (air) { label = label.toUpperCase(Locale.US); bw = th.measureText(label) + 6.2f * R; }
             rf.set(x, y, x + bw, y + bh);
             if (GlassPanel.look.equals("glass") || GlassPanel.look.equals("spot")) {
-                if (focused) { p.setShadowLayer(1.6f * R, 0, .4f * R, Ui.BLACK_55); p.setColor(Color.WHITE); box(c, rf, bh / 2, p); p.clearShadowLayer(); }
+                if (focused) { if (!nn()) p.setShadowLayer(1.6f * R, 0, .4f * R, Ui.BLACK_55); p.setColor(Color.WHITE); box(c, rf, bh / 2, p); p.clearShadowLayer(); }      // (no shadow on a cut shape: a path's shadow is drawn without the graphics chip, every frame)
                 else { p.setColor(primary ? 0x4DFFFFFF : Ui.WHITE_20); box(c, rf, bh / 2, p); }
             } else {
                 // the look's own buttons (On Air's cut bars, the shelf's lit plates, Photo Ink's prints)
@@ -2094,7 +2100,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 if (f) c.scale(1.05f, 1.05f, cx + cardW / 2, y + cardH / 2);
                 rq.set(cx, y, cx + cardW, y + cardH);
                 hit(cx, y, cx + cardW, y + cardH, "episodes", i, true);
-                if (f) { p.setShadowLayer(2f * R, 0, .6f * R, Ui.BLACK_70); p.setColor(0xFF000000); box(c, rq, R, p); p.clearShadowLayer(); }
+                if (f) { if (!nn()) p.setShadowLayer(2f * R, 0, .6f * R, Ui.BLACK_70); p.setColor(0xFF000000); box(c, rq, R, p); p.clearShadowLayer(); }      // (Neon Grid: no shadow under a cut shape — see the hero's buttons)
                 String th0 = e.optString("thumbnail"), th1 = epStill(e);
                 Bitmap b = th0.isEmpty() ? thumb(th1, null, Math.round(cardW), Math.round(cardH)) : thumb(th0, th1 != null && th1.equals(th0) ? null : th1, Math.round(cardW), Math.round(cardH));
                 // not seen yet: its picture blurred (no spoilers); seen: the picture itself
