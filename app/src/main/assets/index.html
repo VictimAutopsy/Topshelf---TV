@@ -1287,7 +1287,7 @@ function buildAllSettings() {
     ...(IS_TV && B.selfCheck ? [{ label: 'Run a self-check', value: () => 'TopShelf tests its own screens (about a minute)', ok: () => { closeSettings(); setTimeout(() => B.selfCheck(), 600); } }] : []),
     ...(!IS_TV && typeof lkOn === 'function' && lkOn() ? [{ label: 'Report a glitch on the TV', value: () => `When ${lkTvName()}'s screen looks wrong`,
       ok: async () => { const r = await lkSend({ type: 'glitch' }); if (r) toast(r.ok ? `${lkTvName()} is sending what just happened` : `${lkTvName()} needs an update first`); } }] : []),
-    ...(IS_TV && B.reportGlitch ? [{ label: 'Report a glitch', value: () => 'Send what just happened', ok: () => { closeSettings(); setTimeout(() => B.reportGlitch(''), 400); toast('Sending what just happened…'); } }] : []),
+    ...(IS_TV && B.reportGlitch ? [{ label: 'Report a glitch', value: () => 'Send what just happened · or hold ★ anywhere', ok: () => { closeSettings(); setTimeout(() => B.reportGlitch(''), 400); toast('Sending what just happened…'); } }] : []),
     ...(!IS_TV && lkOn() ? [{ label: 'TV diagnostic report', value: () => 'Test ' + lkTvName() + ' and send the report', ok: () => showMenu([
         ['play', 'Run a new test on the TV', () => diagFromPhone(false)],
         ['save', 'Get the last report from the TV', () => diagFromPhone(true)]], null, 'TV diagnostic report') }] : []),

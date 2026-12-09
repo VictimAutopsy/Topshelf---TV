@@ -120,7 +120,7 @@ const SET_INFO = {
   'Backup & restore': { about: 'Saves all your settings to a file, or brings them back from one.', how: 'OK to open' },
   'Diagnostic report': { about: 'Runs a test of this TV and sends the results, so a problem can be tracked down.', how: 'OK to run it' },
   'Run a self-check': { about: 'TopShelf opens each of its own screens and checks them. It takes about a minute.', how: 'OK to start' },
-  'Report a glitch': { about: 'Sends a record of what TopShelf was just doing, with a picture of the screen. Use it straight after something looks or goes wrong.', how: 'OK to send' },
+  'Report a glitch': { about: 'Sends a record of what TopShelf was just doing, with a picture of the screen. Use it straight after something looks or goes wrong. Quicker: hold the remote\'s ★ button for about a second on any screen — the picture is then of that screen.', how: 'OK to send' },
   'Anthropic API key': { about: 'Your own key from console.anthropic.com. With it, Claude answers what you ask with the mic.' },
   'Claude model': { about: 'Which Claude model answers.',
     opts: [['Haiku', 'fastest, simplest answers'], ['Sonnet', 'smart and quick (recommended)'], ['Opus', 'smartest, slower, costs most']] },

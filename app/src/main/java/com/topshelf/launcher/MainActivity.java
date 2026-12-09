@@ -368,6 +368,20 @@ public class MainActivity extends Activity {
     }
     boolean homeHasKeys() { return home != null && !homeBroken && homeOwner.equals("native") && home.ownsKeys(); }
 
+    /** the remote's ★ held (Chad picked it, 1.0.552): a glitch report from wherever you are, with a picture of the
+        screen as it is right then (not Settings', as from Settings › Report a glitch) */
+    void glitchFromStar() {
+        runOnUiThread(new Runnable() { @Override public void run() {
+            if (inFront) {
+                if (home != null) home.toast("Sending what just happened…");
+                bridge.reportGlitch("★ held", true);
+            } else {
+                android.widget.Toast.makeText(MainActivity.this, "TopShelf: sending what just happened…", android.widget.Toast.LENGTH_SHORT).show();
+                bridge.reportGlitch("★ held in another app", false);
+            }
+        } });
+    }
+
     private static java.lang.ref.WeakReference<MainActivity> sCurrent;
     /** the running TopShelf screen, if any (for broadcast receivers) */
     static MainActivity current() { return sCurrent == null ? null : sCurrent.get(); }

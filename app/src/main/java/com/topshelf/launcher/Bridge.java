@@ -874,9 +874,11 @@ public class Bridge {
     /** the deeper diagnostics (TV state, event timeline, the app's own log) for the report */
     @JavascriptInterface public String nhDiagExtra() { return Diag.all(act, null, null).toString(); }
     /** right after a glitch: the TV's state, the timeline and the log (and a screenshot) sent at once */
-    @JavascriptInterface public void reportGlitch(final String note) {
+    @JavascriptInterface public void reportGlitch(final String note) { reportGlitch(note, true); }
+    /** the report; with a picture of TopShelf's screen unless another app is in front (it would be a stale one) */
+    void reportGlitch(final String note, boolean shot) {
         Diag.ev("glitch reported" + (note == null || note.isEmpty() ? "" : ": " + note));
-        nhShot("glitch");
+        if (shot) nhShot("glitch");
         io.execute(new Runnable() { @Override public void run() {
             String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new java.util.Date());
             String e = upd().upload("reports/" + stamp + "-" + getVersion() + "-glitch.json", Diag.all(act, "note", note == null ? "" : note).toString(), "Glitch report " + getVersion());

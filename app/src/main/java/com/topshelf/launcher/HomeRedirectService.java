@@ -53,7 +53,8 @@ public class HomeRedirectService extends AccessibilityService {
     /* The Home button itself: answered here, before Android acts on it, so Google's home screen never
        shows (it used to come up for a moment before TopShelf was swapped in). A long press still opens
        Google TV's side panel. Every other key goes on untouched. */
-    private long homeDownAt;
+    private long homeDownAt, starDownAt;
+    private boolean starSent;
     @Override
     protected boolean onKeyEvent(android.view.KeyEvent e) {
         // (which code the remote's other buttons send — the ★ button's, to hook it up — in the report)
@@ -62,9 +63,30 @@ public class HomeRedirectService extends AccessibilityService {
             Diag.ev("remote button: " + android.view.KeyEvent.keyCodeToString(kc) + " (" + kc + ")");
         /* The remote's ★ button asks Claude (Settings › System › Assistant › ★ button), from anywhere: Google TV's own
            ★ set-up only lists ordinary apps, so it's taken here instead. */
+        /* Held (0.8 s) it sends a glitch report from wherever you are instead (Chad picked it, 1.0.552); it goes as soon
+           as the hold is long enough, so the picture is of the screen you were looking at. */
         if (starKey(kc)) {
             SharedPreferences sp = getSharedPreferences(Bridge.PREFS, Context.MODE_PRIVATE);
-            if (sp.getBoolean("aiStar", true) && !Assistant.key(this).isEmpty()) {
+            boolean askOn = sp.getBoolean("aiStar", true) && !Assistant.key(this).isEmpty();      // (off: a short press does nothing now that the button is TopShelf's)
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) { starDownAt = e.getEventTime(); starSent = false; }
+                else if (!starSent && e.getEventTime() - starDownAt >= 800) {
+                    starSent = true;
+                    MainActivity m = MainActivity.current();
+                    if (m != null) m.glitchFromStar();
+                    else Diag.ev("remote button: ★ held, but TopShelf isn't running to send a report");
+                }
+                return true;
+            }
+            if (e.getAction() == android.view.KeyEvent.ACTION_UP && !starSent && e.getEventTime() - starDownAt >= 800) {
+                // (a remote that sends no repeats while held: the report goes on letting go)
+                starSent = true;
+                MainActivity m = MainActivity.current();
+                if (m != null) m.glitchFromStar();
+                return true;
+            }
+            if (e.getAction() == android.view.KeyEvent.ACTION_UP && starSent) return true;
+            if (askOn) {
                 if (e.getAction() == android.view.KeyEvent.ACTION_UP) {
                     Intent ask = new Intent(Intent.ACTION_MAIN).setClassName(getPackageName(), getPackageName() + ".AskClaude")
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
@@ -72,6 +94,7 @@ public class HomeRedirectService extends AccessibilityService {
                 }
                 return true;
             }
+            return true;
         }
         if (e.getKeyCode() != android.view.KeyEvent.KEYCODE_HOME) return false;
         SharedPreferences prefs = getSharedPreferences(Bridge.PREFS, Context.MODE_PRIVATE);
