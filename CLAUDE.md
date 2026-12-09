@@ -38,6 +38,13 @@ GitHub is the only real copy. Several chats work on TopShelf, and an older chat 
    slow ("title page · drawing", "… · the app was busy with something else"), and frames over 0.1 s are in a
    report's events as "slow frame: …". Use it to find what to fix before changing draw code for speed.
 
+Shortcuts (1.0.578): `tools/release.sh "what's new" [-m "commit message"]` does steps 1–5 in one go (pulls both,
+takes "next", runs the checks, builds, commits app/ tools/ CLAUDE.md, pushes — building again if another chat pushed —
+and publishes with the safety net). `python3 tools/report.py [day] [--csv DIR]` reads the reports: a day's flight
+summary against Chad's targets and the day before, the latest self-check, and glitch/crash reports since (with the
+"busy:" hold-ups), and with --csv writes the health dashboard's rows. `publish-update.sh` retries its push when the
+TV's uploads win the race.
+
 Before publishing, run the checks (GitHub runs them on every push too, see .github/workflows/checks.yml):
 `bash tools/checks/run-all.sh /path/to/android.jar` — compiles, every page script parses, every setting is in a
 Settings section, report scrubbing removes keys and logins, and the page opens without a script error.

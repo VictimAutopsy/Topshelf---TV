@@ -54,5 +54,10 @@ mkdir -p "$REPO/reports"; [ -f "$REPO/reports/README.md" ] || echo "Diagnostic r
 cd "$REPO"
 git add -A
 git commit -qm "TopShelf $NAME" -m "$NOTES"
-git push -q origin HEAD:main
+# (the TV uploads reports to this repository at any moment: a push that loses that race pulls and tries again)
+for try in 1 2 3 4; do
+  if git push -q origin HEAD:main 2>/dev/null; then break; fi
+  [ "$try" = 4 ] && stop "couldn't push the updates repository (tried 4 times)"
+  sleep 2; git pull -q --rebase origin main || stop "couldn't bring the updates repository up to date"
+done
 echo "Published $NAME ($CODE)"
