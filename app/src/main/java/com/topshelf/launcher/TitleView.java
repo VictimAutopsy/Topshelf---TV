@@ -332,6 +332,12 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
     }
 
     private void gotMeta(JSONObject f) {
+        // (an addon's empty fields come as JSON's null and read "null" on the page — "Director null": dropped here)
+        if (f != null) {
+            List<String> drop = new ArrayList<>();
+            for (java.util.Iterator<String> it = f.keys(); it.hasNext(); ) { String k = it.next(); Object v = f.opt(k); if (v == null || v == JSONObject.NULL || (v instanceof String && (((String) v).trim().equalsIgnoreCase("null") || ((String) v).trim().isEmpty()))) drop.add(k); }
+            for (String k : drop) f.remove(k);
+        }
         full = f;
         panel.invalidate(); drawHint();
         loadExtras();
@@ -1807,8 +1813,8 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             p.setColor(GlassPanel.NEON_MAGENTA); c.drawRect(r.left, r.top + 1.2f * R, r.left + .32f * R, r.bottom - .4f * R, p);
         }
         String namesAll(Object o) {
-            if (o instanceof JSONArray) { JSONArray a = (JSONArray) o; List<String> l = new ArrayList<>(); for (int i = 0; i < a.length() && l.size() < 4; i++) l.add(a.optString(i)); return TextUtils.join(", ", l); }
-            return o == null ? "" : String.valueOf(o).trim();
+            if (o instanceof JSONArray) { JSONArray a = (JSONArray) o; List<String> l = new ArrayList<>(); for (int i = 0; i < a.length() && l.size() < 4; i++) { String v = realName(a.opt(i)); if (!v.isEmpty()) l.add(v); } return TextUtils.join(", ", l); }
+            return realName(o);
         }
         /** a show's next new episode, e.g. "NEW EPISODE FRI, OCT 31" */
         private String nextAiring() {
@@ -2008,8 +2014,14 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
             }
         }
         private String names(Object o) {
-            if (o instanceof JSONArray) { JSONArray a = (JSONArray) o; List<String> l = new ArrayList<>(); for (int i = 0; i < a.length() && l.size() < 2; i++) l.add(a.optString(i)); return TextUtils.join(", ", l); }
-            return o == null ? "" : String.valueOf(o).trim();
+            if (o instanceof JSONArray) { JSONArray a = (JSONArray) o; List<String> l = new ArrayList<>(); for (int i = 0; i < a.length() && l.size() < 2; i++) { String v = realName(a.opt(i)); if (!v.isEmpty()) l.add(v); } return TextUtils.join(", ", l); }
+            return realName(o);
+        }
+        /** a name, or "" for an empty one (an addon's missing director came through as JSON's null: "Director null") */
+        private String realName(Object o) {
+            if (o == null || o == JSONObject.NULL) return "";
+            String v = String.valueOf(o).trim();
+            return v.equalsIgnoreCase("null") || v.equalsIgnoreCase("undefined") ? "" : v;
         }
         private float outline(Canvas c, String s, float x, float y) {
             small.setTextSize(1.3f * R);
