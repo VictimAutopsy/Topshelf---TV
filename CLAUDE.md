@@ -231,6 +231,9 @@ Quick compile check without building:
 - Freezes: `FreezeWatch` notes the main thread's stack when it hasn't answered for 3 s (prefs `lastFreeze`, a `freeze:` event),
   and the crash report carries it plus the main thread's part of Android's trace (`MainActivity.traceOf`; it used to be cut
   before any thread).
+- One screen: a second MainActivity made while the first is alive (seen after updates: BootReceiver opened it, the next
+  Home press built another — start-up picture, rows loaded again) brings the first forward with its intent and closes
+  before making anything (`MainActivity.handOver`, 1.0.554; it logs the launch: "screen: a second one was asked for").
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.

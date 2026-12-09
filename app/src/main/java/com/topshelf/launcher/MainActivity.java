@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (handOver()) return;
         startMark("screen being made");
         // (why a screen is made more than once in a launch: each costs a whole start-up's work)
         made++;
@@ -380,6 +381,37 @@ public class MainActivity extends Activity {
                 bridge.reportGlitch("★ held in another app", false);
             }
         } });
+    }
+
+    /* A second TopShelf screen asked for while the first is still alive (after an update, the first is opened by
+       BootReceiver; a Home press then got a second one made: the start-up picture, every row loaded again — Chad,
+       1.0.554). The first one is brought forward with what was asked for, and this one closes before it makes
+       anything. Where the launch came from is noted, to find the cause. */
+    private boolean dup;
+    private boolean handOver() {
+        final MainActivity prev = current();
+        if (prev == null || prev == this || prev.isFinishing() || prev.isDestroyed() || prev.isChangingConfigurations()) return false;
+        Intent in = getIntent();
+        String why = "screen: a second one was asked for (" + (in == null ? "no intent" : in.getAction() + " " + in.getCategories()
+                + " flags 0x" + Integer.toHexString(in.getFlags()) + (in.getExtras() != null ? " " + in.getExtras().keySet() : ""))
+                + " · task " + getTaskId() + ", the first's " + prev.getTaskId() + ")";
+        boolean moved = false;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
+                android.app.ActivityManager.RecentTaskInfo ti = t.getTaskInfo();
+                @SuppressWarnings("deprecation") int id = Build.VERSION.SDK_INT >= 29 ? ti.taskId : ti.persistentId;
+                if (id == prev.getTaskId()) { t.moveToFront(); moved = true; break; }
+            }
+        } catch (Throwable e) { why += " · couldn't bring it forward: " + e.getMessage(); }
+        Diag.ev(why + (moved ? " → the first one brought forward" : " → made anyway"));
+        if (!moved) return false;
+        dup = true;
+        final Intent pass = in;
+        prev.main.post(new Runnable() { @Override public void run() { if (pass != null && !prev.isDestroyed()) prev.onNewIntent(pass); } });
+        finish();
+        overridePendingTransition(0, 0);
+        return true;
     }
 
     private static java.lang.ref.WeakReference<MainActivity> sCurrent;
@@ -1288,6 +1320,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (dup) { super.onDestroy(); return; }      // (a second screen that handed over: it made nothing)
         Diag.ev("screen: closed (" + (isFinishing() ? "it was finished" : isChangingConfigurations() ? "the device's settings changed" : "Android took it back") + ")");
         try { if (nplayer != null) nplayer.stop(); } catch (Throwable ignored) { }
         // (if Android makes the screen again in the same process, the new one starts its own: two doorbell connections
