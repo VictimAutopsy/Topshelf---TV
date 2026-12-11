@@ -104,6 +104,9 @@ def latest_selfcheck():
         return
     print(f"== Self-check {d.get('version')} ({os.path.basename(fs[-1])[:16]}, {'finished' if d.get('finished') else 'stopped'})")
     for s in d.get("steps", []):
+        if "screen" not in s:
+            print(f"  (stopped: {s.get('stopped', '?')})")
+            continue
         flag = "" if s.get("onTimePct", 100) >= 95 else "   <— under 95%"
         print(f"  {s['screen']:<12} {s.get('onTimePct')}% on time, appeared in {s.get('appearMs')} ms, {s.get('memoryMB')} MB{flag}")
     for e in d.get("events", []):
