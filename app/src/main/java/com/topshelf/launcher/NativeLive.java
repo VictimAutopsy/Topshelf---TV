@@ -767,11 +767,97 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         synchronized (PREP_LOCK) { return prepList != null && prepStamp == st ? prepList : null; }
     }
 
+    /* A new playlist link (Chad, 18 Dec: a new login from the provider) changes every channel's address, and
+       favourites, recents, hidden channels and the last channels are kept by address, so they all vanished. Any
+       of them no longer in the list is matched again here: by the Xtream stream number (the same channel under
+       a new login or server), else by the channel's name (kept with favourites in "favNames", and with hidden
+       channels), and saved under the new address. One that matches nothing is kept as it was, so going back to
+       the old link brings it back. */
+    private void rematch(List<Ch> all) {
+        if (all == null || all.isEmpty()) return;
+        Map<String, Ch> at = new HashMap<>();
+        for (Ch c : all) at.put(c.u, c);
+        Set<String> urls = at.keySet();
+        JSONObject names = prefObj("favNames");
+        // the regular case (nothing missing): only the favourites' names are kept up to date, no matching
+        boolean missing = false;
+        for (String k : new String[] { "favs", "liveRecent" }) { JSONArray a = pref(k); for (int i = 0; i < a.length() && !missing; i++) if (!urls.contains(a.optString(i))) missing = true; }
+        JSONArray hc0 = pref("liveHiddenChans"); for (int i = 0; i < hc0.length() && !missing; i++) { JSONObject o = hc0.optJSONObject(i); if (o != null && !urls.contains(o.optString("u"))) missing = true; }
+        for (String k : new String[] { "liveLast", "livePrev" }) { String u = prefStr(k); if (u != null && !urls.contains(u)) missing = true; }
+        if (!missing) {
+            JSONArray f = pref("favs"); JSONObject nn = new JSONObject();
+            try { for (int i = 0; i < f.length(); i++) nn.put(f.optString(i), at.get(f.optString(i)).n); } catch (Exception ignored) { return; }
+            if (!nn.toString().equals(names.toString())) putPref("favNames", nn.toString());
+            return;
+        }
+        Map<String, Ch> bySid = new HashMap<>(), byName = new HashMap<>();
+        Set<String> twoSid = new HashSet<>(), twoName = new HashSet<>();
+        for (Ch c : all) {
+            String[] x = CatchUp.fromChannel(c.u);
+            if (x != null) { if (bySid.containsKey(x[3])) twoSid.add(x[3]); else bySid.put(x[3], c); }
+            String nm = c.n.trim().toLowerCase(Locale.US);
+            if (!nm.isEmpty()) { if (byName.containsKey(nm)) twoName.add(nm); else byName.put(nm, c); }
+        }
+        for (String s : twoSid) bySid.remove(s);
+        for (String s : twoName) byName.remove(s);
+        int moved = 0, lost = 0;
+        try {
+            // favourites
+            JSONArray f = pref("favs"), nf = new JSONArray(); JSONObject nn = new JSONObject(); boolean ch = false;
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < f.length(); i++) {
+                String u = f.optString(i), n = names.optString(u, ""), to = urls.contains(u) ? u : newAddress(u, n, bySid, byName);
+                if (to == null) { to = u; lost++; } else if (!to.equals(u)) { moved++; ch = true; }
+                if (!seen.add(to)) { ch = true; continue; }
+                nf.put(to);
+                Ch c = at.get(to);
+                nn.put(to, c != null ? c.n : n);
+            }
+            if (ch) putPref("favs", nf.toString());
+            if (ch || !nn.toString().equals(names.toString())) putPref("favNames", nn.toString());
+            if (ch) h.page("LV.favs=new Set(readJSON('favs',[]))");
+            // recents
+            JSONArray r = pref("liveRecent"), nr = new JSONArray(); boolean rc = false; seen.clear();
+            for (int i = 0; i < r.length(); i++) {
+                String u = r.optString(i), to = urls.contains(u) ? u : newAddress(u, "", bySid, byName);
+                if (to == null) to = u; else if (!to.equals(u)) rc = true;
+                if (seen.add(to)) nr.put(to); else rc = true;
+            }
+            if (rc) putPref("liveRecent", nr.toString());
+            // hidden channels ({u, n})
+            JSONArray hc = pref("liveHiddenChans"); boolean hcc = false;
+            for (int i = 0; i < hc.length(); i++) {
+                JSONObject o = hc.optJSONObject(i); if (o == null) continue;
+                String u = o.optString("u"); if (urls.contains(u)) continue;
+                String to = newAddress(u, o.optString("n"), bySid, byName);
+                if (to != null) { o.put("u", to); hcc = true; }
+            }
+            if (hcc) putPref("liveHiddenChans", hc.toString());
+            // the last channel and the one before it
+            for (String k : new String[] { "liveLast", "livePrev" }) {
+                String u = prefStr(k); if (u == null || urls.contains(u)) continue;
+                String to = newAddress(u, "", bySid, byName);
+                if (to != null) putPref(k, JSONObject.quote(to));
+            }
+        } catch (Exception e) { Diag.ev("live: matching favourites to the new channel list failed · " + e.getClass().getSimpleName()); return; }
+        if (moved > 0 || lost > 0) Diag.ev("live: favourites matched to the new channel list · " + moved + " found again" + (lost > 0 ? " · " + lost + " not in it" : ""));
+    }
+
+    /** the address a channel from an old playlist link has now: same Xtream stream number, else the same name */
+    private static String newAddress(String old, String name, Map<String, Ch> bySid, Map<String, Ch> byName) {
+        String[] x = CatchUp.fromChannel(old);
+        if (x != null) { Ch c = bySid.get(x[3]); if (c != null) return c.u; }
+        if (name != null && !name.trim().isEmpty()) { Ch c = byName.get(name.trim().toLowerCase(Locale.US)); if (c != null) return c.u; }
+        return null;
+    }
+    private JSONObject prefObj(String k) { try { String s = h.prefs.getString("ui." + k, null); return s == null ? new JSONObject() : new JSONObject(s); } catch (Exception e) { return new JSONObject(); } }
+
     void load() {
         chans.clear(); byUrl.clear();
         java.io.File chFile = h.bridge.live.channelsFile();
         List<Ch> pre = prepared(chFile);
         if (pre == null) { Diag.ev("live: channel list read on the screen's thread"); pre = shared(chFile); }
+        rematch(pre);
         Set<String> hidCh = hiddenChans();
         if (hidCh.isEmpty()) chans.addAll(pre); else for (Ch c : pre) if (!hidCh.contains(c.u)) chans.add(c);
         favs.clear(); JSONArray f = pref("favs"); for (int i = 0; i < f.length(); i++) favs.add(f.optString(i));
@@ -1706,6 +1792,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         else { favs.add(ch.u); h.toast("Added " + ch.n + " to Favorites"); }
         JSONArray a = new JSONArray(); for (String u : favs) a.put(u);
         putPref("favs", a.toString());
+        try { JSONObject nm = new JSONObject(); for (String u : favs) { Ch x = byUrl.get(u); nm.put(u, x != null ? x.n : prefObj("favNames").optString(u, "")); } putPref("favNames", nm.toString()); } catch (Exception ignored) { }
         h.page("LV.favs=new Set(readJSON('favs',[]))");
         boolean viewingFavs = cats.get(cat).fav;
         if (viewingFavs) { buildList(); row = Math.min(row, Math.max(0, list.size() - 1)); guide.build(); }

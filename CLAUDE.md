@@ -319,6 +319,10 @@ Quick compile check without building:
 - Glitch reports: holding the remote's ★ 0.8 s sends one from any screen with a picture of that screen (Chad picked it,
   1.0.552: `HomeRedirectService` → `MainActivity.glitchFromStar`; another app in front: no picture); a short press is
   still the assistant. Settings › System › Report a glitch too.
+- A new playlist link (18 Dec, Chad: his favourites vanished after he changed his M3U link): favourites, recents, hidden
+  channels and the last channels are kept by the channel's address, which carries the login and server. Opening Live TV
+  matches any of them no longer in the list again (`NativeLive.rematch`): by the Xtream stream number, else by name
+  (favourites' names are kept in `ui.favNames`), and saves them under the new address; ones that match nothing stay.
 - Diagnostics: `Diag.ev("...")`. Lines are scrubbed of keys and logins, but don't log full stream or addon links anyway.
 
 ## Working with Chad
