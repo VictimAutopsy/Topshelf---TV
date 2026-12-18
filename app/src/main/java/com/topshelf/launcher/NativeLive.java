@@ -791,23 +791,24 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             return;
         }
         Map<String, Ch> bySid = new HashMap<>(), byName = new HashMap<>();
-        Set<String> twoSid = new HashSet<>(), twoName = new HashSet<>();
+        Set<String> twoSid = new HashSet<>();
         for (Ch c : all) {
             String[] x = CatchUp.fromChannel(c.u);
-            if (x != null) { if (bySid.containsKey(x[3])) twoSid.add(x[3]); else bySid.put(x[3], c); }
+            // (a big playlist lists one channel in several groups: the same number on the same server is the same
+            // channel, so the first is taken; only the same number on two different servers is left unmatched)
+            if (x != null) { Ch o = bySid.get(x[3]); if (o == null) bySid.put(x[3], c); else { String[] y = CatchUp.fromChannel(o.u); if (y == null || !y[0].equalsIgnoreCase(x[0])) twoSid.add(x[3]); } }
             String nm = c.n.trim().toLowerCase(Locale.US);
-            if (!nm.isEmpty()) { if (byName.containsKey(nm)) twoName.add(nm); else byName.put(nm, c); }
+            if (!nm.isEmpty() && !byName.containsKey(nm)) byName.put(nm, c);
         }
         for (String s : twoSid) bySid.remove(s);
-        for (String s : twoName) byName.remove(s);
-        int moved = 0, lost = 0;
+        int moved = 0, lost = 0; String whyNot = "";
         try {
             // favourites
             JSONArray f = pref("favs"), nf = new JSONArray(); JSONObject nn = new JSONObject(); boolean ch = false;
             Set<String> seen = new HashSet<>();
             for (int i = 0; i < f.length(); i++) {
                 String u = f.optString(i), n = names.optString(u, ""), to = urls.contains(u) ? u : newAddress(u, n, bySid, byName);
-                if (to == null) { to = u; lost++; } else if (!to.equals(u)) { moved++; ch = true; }
+                if (to == null) { to = u; lost++; String[] ox = CatchUp.fromChannel(u); if (ox == null) whyNot += "no stream number"; else if (twoSid.contains(ox[3])) whyNot += "number on two servers"; else whyNot += "number not in the list"; whyNot += n.isEmpty() ? " · no name; " : " · name not in the list; "; } else if (!to.equals(u)) { moved++; ch = true; }
                 if (!seen.add(to)) { ch = true; continue; }
                 nf.put(to);
                 Ch c = at.get(to);
@@ -840,7 +841,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 if (to != null) putPref(k, JSONObject.quote(to));
             }
         } catch (Exception e) { Diag.ev("live: matching favourites to the new channel list failed · " + e.getClass().getSimpleName()); return; }
-        if (moved > 0 || lost > 0) Diag.ev("live: favourites matched to the new channel list · " + moved + " found again" + (lost > 0 ? " · " + lost + " not in it" : ""));
+        if (moved > 0 || lost > 0) Diag.ev("live: favourites matched to the new channel list · " + moved + " found again" + (lost > 0 ? " · " + lost + " not in it (" + whyNot.trim() + ")" : ""));
     }
 
     /** the address a channel from an old playlist link has now: same Xtream stream number, else the same name */

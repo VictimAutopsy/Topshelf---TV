@@ -322,7 +322,8 @@ Quick compile check without building:
 - A new playlist link (18 Dec, Chad: his favourites vanished after he changed his M3U link): favourites, recents, hidden
   channels and the last channels are kept by the channel's address, which carries the login and server. Opening Live TV
   matches any of them no longer in the list again (`NativeLive.rematch`): by the Xtream stream number, else by name
-  (favourites' names are kept in `ui.favNames`), and saves them under the new address; ones that match nothing stay.
+  (favourites' names are kept in `ui.favNames`), and saves them under the new address; ones that match nothing stay. A number listed in several groups (same server) is one
+  channel and matches its first (1.0.598: 1.0.596 skipped those and found 1 of Chad's 10); the event says why any didn't match.
 - Diagnostics: `Diag.ev("...")`. Lines are scrubbed of keys and logins, but don't log full stream or addon links anyway.
 
 ## Working with Chad
