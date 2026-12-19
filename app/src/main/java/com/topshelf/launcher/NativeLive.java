@@ -773,6 +773,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
        a new login or server), else by the channel's name (kept with favourites in "favNames", and with hidden
        channels), and saved under the new address. One that matches nothing is kept as it was, so going back to
        the old link brings it back. */
+    private static List<Ch> matchedList;
     private void rematch(List<Ch> all) {
         if (all == null || all.isEmpty()) return;
         Map<String, Ch> at = new HashMap<>();
@@ -790,6 +791,10 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
             if (!nn.toString().equals(names.toString())) putPref("favNames", nn.toString());
             return;
         }
+        // matching reads every channel's address (a regex each: 0.9 s on the screen's thread with Chad's list, 18 Dec),
+        // so it's done once per channel list; ones left unmatched don't make every opening of Live TV do it again
+        if (all == matchedList) return;
+        matchedList = all;
         Map<String, Ch> bySid = new HashMap<>(), byName = new HashMap<>();
         Set<String> twoSid = new HashSet<>();
         for (Ch c : all) {
