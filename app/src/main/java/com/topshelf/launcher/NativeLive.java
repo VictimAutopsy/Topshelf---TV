@@ -785,7 +785,12 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         for (String k : new String[] { "favs", "liveRecent" }) { JSONArray a = pref(k); for (int i = 0; i < a.length() && !missing; i++) if (!urls.contains(a.optString(i))) missing = true; }
         JSONArray hc0 = pref("liveHiddenChans"); for (int i = 0; i < hc0.length() && !missing; i++) { JSONObject o = hc0.optJSONObject(i); if (o != null && !urls.contains(o.optString("u"))) missing = true; }
         for (String k : new String[] { "liveLast", "livePrev" }) { String u = prefStr(k); if (u != null && !urls.contains(u)) missing = true; }
-        if (!missing) {
+        // (what's still to be recorded and reminders too: until 1.0.602 they stayed on the old address and login)
+        Map<String, String> later = new LinkedHashMap<>();
+        try { for (String u : rec().addresses()) if (!u.isEmpty() && !urls.contains(u)) later.put(u, ""); } catch (Throwable ignored) { }
+        JSONArray rem = Reminders.list(h);
+        for (int i = 0; i < rem.length(); i++) { JSONObject o = rem.optJSONObject(i); if (o != null && o.optLong("at") > System.currentTimeMillis() && !o.optString("u").isEmpty() && !urls.contains(o.optString("u"))) later.put(o.optString("u"), o.optString("n")); }
+        if (!missing && later.isEmpty()) {
             JSONArray f = pref("favs"); JSONObject nn = new JSONObject();
             try { for (int i = 0; i < f.length(); i++) nn.put(f.optString(i), at.get(f.optString(i)).n); } catch (Exception ignored) { return; }
             if (!nn.toString().equals(names.toString())) putPref("favNames", nn.toString());
@@ -844,6 +849,19 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 String u = prefStr(k); if (u == null || urls.contains(u)) continue;
                 String to = newAddress(u, "", bySid, byName);
                 if (to != null) putPref(k, JSONObject.quote(to));
+            }
+            // recordings coming up, series rules and reminders
+            if (!later.isEmpty()) {
+                for (JSONObject x : rec().list()) if (later.containsKey(x.optString("u"))) later.put(x.optString("u"), x.optString("n"));
+                for (JSONObject x : rec().rules()) if (later.containsKey(x.optString("u"))) later.put(x.optString("u"), x.optString("n"));
+                Map<String, String[]> toRec = new HashMap<>(); Map<String, String> toRem = new HashMap<>();
+                for (Map.Entry<String, String> x : later.entrySet()) {
+                    String to = newAddress(x.getKey(), x.getValue(), bySid, byName);
+                    Ch c = to == null ? null : at.get(to);
+                    if (c != null) { toRec.put(x.getKey(), new String[] { c.u, c.k, c.ua }); toRem.put(x.getKey(), c.u); }
+                }
+                int nr2 = rec().readdress(toRec), nm2 = Reminders.readdress(h, toRem);
+                Diag.ev("live: a new playlist link · " + nr2 + " recordings or series and " + nm2 + " reminders moved to it" + (toRec.size() < later.size() ? " · " + (later.size() - toRec.size()) + " channels not in it" : ""));
             }
         } catch (Exception e) { Diag.ev("live: matching favourites to the new channel list failed · " + e.getClass().getSimpleName()); return; }
         if (moved > 0 || lost > 0) Diag.ev("live: favourites matched to the new channel list · " + moved + " found again" + (lost > 0 ? " · " + lost + " not in it (" + whyNot.trim() + ")" : ""));

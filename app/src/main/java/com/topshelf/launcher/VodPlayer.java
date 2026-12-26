@@ -570,7 +570,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     }
     /** the separator in labels: " · ", in Neon Grid " // " */
     private static String sep() { return GlassPanel.neon() ? " // " : " · "; }
-    private final Runnable syncLater = new Runnable() { @Override public void run() { syncButtons(); } };
+    private final Runnable syncLater = new Runnable() { @Override public void run() { syncButtons(); placeCues(); } };
     /** once the bar has finished coming or going */
     private void syncSoon() { removeCallbacks(syncLater); postDelayed(syncLater, Ui.MOVE + 50); }
     private void hideSkip() { segNow = null; skipBtn.animate().cancel(); skipBtn.animate().alpha(0f).setDuration(Ui.FAST).withEndAction(new Runnable() { @Override public void run() { if (segNow == null) skipBtn.setVisibility(GONE); } }).start(); }
@@ -824,6 +824,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         checkSkip();
         checkUpNext();
         syncButtons();
+        placeCues();
         prepareNext();
         /* the bar (all of it) goes once nothing's happened for 7 s while playing: it used to stay up after a menu
            (More, Subtitles) had closed, since nothing set it going again */
@@ -934,11 +935,25 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         syncSoon();
     } };
     private boolean barShown() { return bar.getAlpha() > .5f; }
+    /* Subtitles sit where the controls come up, so while those are on screen the subtitles move up above the
+       timeline (a snapshot of 21 Dec: the words ran behind back 10 / pause / ahead 30). Not on a phone, whose
+       controls are all over the screen. */
+    private boolean cuesUp;
+    private float cuesLift() { return h.px(11.5f); }
+    private void placeCues() {
+        boolean up = !h.phone && (barShown() || SystemClock.uptimeMillis() - barAt < Ui.BASE + 100);
+        if (up == cuesUp) return;
+        cuesUp = up;
+        cues.animate().cancel();
+        cues.animate().translationY(up ? -cuesLift() : 0).setDuration(Ui.FAST).start();
+        pics.invalidate();
+    }
     private long barAt;
     private void showBar() {
         if (GlassPanel.neon() && !h.phone) h.shotLater("full-player", null);
         barAt = SystemClock.uptimeMillis();
         bar.animate().alpha(1f).setDuration(Ui.BASE).start();
+        placeCues();
         ctl.invalidate();
         removeCallbacks(barHide); postDelayed(barHide, 6000);
         syncSoon();
@@ -1553,6 +1568,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
                 if (q.positionAnchor == androidx.media3.common.text.Cue.ANCHOR_TYPE_MIDDLE) x -= cw / 2f; else if (q.positionAnchor == androidx.media3.common.text.Cue.ANCHOR_TYPE_END) x -= cw;
                 float y = q.line != androidx.media3.common.text.Cue.DIMEN_UNSET && q.lineType == androidx.media3.common.text.Cue.LINE_TYPE_FRACTION ? oy + q.line * vh : oy + vh * .9f - ch;
                 if (q.lineAnchor == androidx.media3.common.text.Cue.ANCHOR_TYPE_MIDDLE) y -= ch / 2f; else if (q.lineAnchor == androidx.media3.common.text.Cue.ANCHOR_TYPE_END) y -= ch;
+                if (cuesUp && y + ch > hh - h.px(15.6f)) y = Math.max(0, y - cuesLift());      // (clear of the controls, as the written ones)
                 c.drawBitmap(q.bitmap, null, new RectF(x, y, x + cw, y + ch), pp);
             }
         }

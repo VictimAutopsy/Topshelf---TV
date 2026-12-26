@@ -497,7 +497,7 @@ final class LiveTv {
     }
 
     /** raised (superscript) letters: modifier letters and the superscript block */
-    private static boolean raisedCh(char c) { return (c >= 0x1D2C && c <= 0x1D6A) || (c >= 0x2070 && c <= 0x209F) || (c >= 0x02B0 && c <= 0x02B8) || c == 0x1D9C || c == 0x1DA0 || c == 0x1DBB; }
+    private static boolean raisedCh(char c) { return (c >= 0x1D2C && c <= 0x1D6A) || (c >= 0x2070 && c <= 0x209F) || (c >= 0x02B0 && c <= 0x02B8) || (c >= 0x1D9B && c <= 0x1DBF); }      // (the last block has the small raised I of "ᴸᶦᵛᵉ": without it only half the word went)
     /** how many characters at the end are raised letters (with the space before them) */
     private static int raisedLen(String s) {
         int i = s.length();

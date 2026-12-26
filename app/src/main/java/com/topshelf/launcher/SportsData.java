@@ -1385,7 +1385,8 @@ final class SportsData {
                 for (Ev e : l) if (!e.state.equals("post") && items.size() < 20) items.add(e);
                 title = lg.name + " · Coming up";
             }
-            if (items.isEmpty()) for (Ev e : l) if (e.at > yest) items.add(e);
+            // (nothing today or ahead: the last day's finished games, under a heading that says so)
+            if (items.isEmpty()) { for (Ev e : l) if (e.at > yest) items.add(e); title = lg.name + " · Yesterday"; }
             Row r = new Row(); r.id = "lg-" + id;
             if (items.isEmpty()) {
                 String er = errNow.get(id);

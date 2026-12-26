@@ -959,7 +959,11 @@ final class NativePlayer implements Player.Listener {
     private void stopPlayer() {
         main.removeCallbacks(keptCheck); kept = false;
         if (player != null) {
-            try { main.removeCallbacks(watch); player.removeListener(this); player.stop(); player.clearVideoSurface(); player.release(); } catch (Throwable t) {}
+            // (each step by itself: one that failed used to skip release(), and the decoder with its memory stayed)
+            main.removeCallbacks(watch);
+            try { player.removeListener(this); player.stop(); } catch (Throwable t) { Diag.ev("video: stopping failed (" + t.getClass().getSimpleName() + ")"); }
+            try { player.clearVideoSurface(); } catch (Throwable ignored) { }
+            try { player.release(); } catch (Throwable t) { Diag.ev("video: letting the player go failed (" + t.getClass().getSimpleName() + ")"); }
             act.keepAwake(false);
             player = null;
         }

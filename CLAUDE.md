@@ -324,6 +324,12 @@ Quick compile check without building:
   matches any of them no longer in the list again (`NativeLive.rematch`): by the Xtream stream number, else by name
   (favourites' names are kept in `ui.favNames`), and saves them under the new address; ones that match nothing stay. A number listed in several groups (same server) is one
   channel and matches its first (1.0.598: 1.0.596 skipped those and found 1 of Chad's 10); the event says why any didn't match. The matching runs once per channel list (1.0.600: left with unmatched ones it ran on every opening of Live TV, a 0.9 s hold-up on the screen's thread).
+- From a review (26 Dec; goes out with the first version after 1.0.600): a new playlist link also moves recordings still to
+  come, series rules and reminders (`NativeLive.rematch` → `Recorder.readdress`, `Reminders.readdress`); subtitles sit above
+  the movie player's controls while they're up, TV only (`VodPlayer.placeCues`); `NeonSound` plays off the screen's thread;
+  `NativePlayer.stopPlayer` always reaches `release()`. Memory lines name more parts (code, stacks, system, swapped, native,
+  threads), also before and 20 s after the doorbell's live video: memory went from ~450 to ~1000 MB on 24 Dec and stayed. The
+  doorbell's live view is a suspect, NOT proven: read those lines before changing anything for it.
 - Diagnostics: `Diag.ev("...")`. Lines are scrubbed of keys and logins, but don't log full stream or addon links anyway.
 
 ## Working with Chad

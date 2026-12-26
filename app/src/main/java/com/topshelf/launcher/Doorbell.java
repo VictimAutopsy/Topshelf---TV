@@ -187,6 +187,7 @@ final class Doorbell extends FrameLayout {
         liveDot.setVisibility(VISIBLE); liveDot.setAlpha(.35f);
         status.setText("Connecting to the doorbell…");
         Diag.ev("doorbell: live video asked for");
+        Diag.mem("before the doorbell's live video");
         postDelayed(liveTimeout, 30000);
         new Thread(new Runnable() { @Override public void run() {
             String ticket = null, err = "";
@@ -257,6 +258,8 @@ final class Doorbell extends FrameLayout {
         postDelayed(new Runnable() { @Override public void run() {
             try { liveHost.removeView(w); w.loadUrl("about:blank"); w.destroy(); } catch (Throwable ignored) { }
         } }, 600);
+        // (24 Dec: TopShelf kept about 450 MB more from the evening of a full five-minute live view on: is it this?)
+        postDelayed(new Runnable() { @Override public void run() { Diag.mem("20 s after the doorbell's live video"); } }, 20000);
     }
 
     /* Ring's live view, as ring-client-api does it: a one-time ticket opens Ring's signalling socket; TopShelf
@@ -271,7 +274,7 @@ final class Doorbell extends FrameLayout {
         + "const v=document.getElementById('v');\n"
         + "function send(m){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(m)); }\n"
         + "function sess(method,extra){ send({method, dialog_id:dialog, body:Object.assign({doorbot_id:ID, session_id:session}, extra||{})}); }\n"
-        + "function bye(){ clearInterval(ping); try{ send({reason:{code:0,text:''}, method:'close'}); }catch(e){} setTimeout(()=>{ try{ws.close()}catch(e){} try{pc.close()}catch(e){} },300); }\n"
+        + "function bye(){ clearInterval(ping); try{ v.pause(); const s=v.srcObject; v.srcObject=null; if(s) s.getTracks().forEach(t=>t.stop()); }catch(e){} try{ send({reason:{code:0,text:''}, method:'close'}); }catch(e){} setTimeout(()=>{ try{ws.close()}catch(e){} try{pc.close()}catch(e){} },300); }\n"
         + "function end(why){ if(done) return; done=true; bye(); RL.ended(why); }\n"
         + "window.stopLive=()=>{ if(!done){ done=true; bye(); } };\n"
         + "try {\n"

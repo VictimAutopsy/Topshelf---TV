@@ -40,7 +40,13 @@ final class Diag {
                 Debug.MemoryInfo mi = new Debug.MemoryInfo();
                 Debug.getMemoryInfo(mi);
                 String g = mi.getMemoryStat("summary.graphics"), n = mi.getMemoryStat("summary.native-heap"), j = mi.getMemoryStat("summary.java-heap");
-                ev("mem · " + where + " · graphics " + mb(g) + " MB · pictures/native " + mb(n) + " MB · java " + mb(j) + " MB · total " + Math.round(mi.getTotalPss() / 1024.0) + " MB");
+                /* The three above missed most of it on 25 Dec (420 of 1000 MB): the rest is named too. "other" is what
+                   Android can't put a name to (video decoders' buffers land there), "swapped" what it moved out of the
+                   way, "native held" what TopShelf's native side has asked for and not given back. */
+                ev("mem · " + where + " · graphics " + mb(g) + " MB · pictures/native " + mb(n) + " MB · java " + mb(j) + " MB · total " + Math.round(mi.getTotalPss() / 1024.0) + " MB"
+                        + " · code " + mb(mi.getMemoryStat("summary.code")) + " · stacks " + mb(mi.getMemoryStat("summary.stack")) + " · other " + mb(mi.getMemoryStat("summary.private-other"))
+                        + " · system " + mb(mi.getMemoryStat("summary.system")) + " · swapped " + mb(mi.getMemoryStat("summary.total-swap"))
+                        + " · native held " + (Debug.getNativeHeapAllocatedSize() >> 20) + " · threads " + Thread.activeCount());
             } catch (Throwable ignored) { }
         } });
     }

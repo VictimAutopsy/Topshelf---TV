@@ -382,7 +382,7 @@ function spBuildRows() {
       items = evs.filter(e => e.state !== 'post').slice(0, 20);
       title = `${lg.name} · Coming up`;
     }
-    if (!items.length) items = evs.filter(e => e.at > yest);
+    if (!items.length) { items = evs.filter(e => e.at > yest); title = `${lg.name} · Yesterday`; }
     if (!items.length) { rows.push({ id: 'lg-' + id, title: lg.name, items: [], note: SP.busy[id] ? 'Loading…' : (SP.errs && SP.errs[id]) ? `Couldn't load (${SP.errs[id]})` : 'No games in the next few days' }); continue; }
     rows.push({ id: 'lg-' + id, title, items: items.sort((a, b) => ({ in: 0, pre: 1, post: 2 }[a.state] - { in: 0, pre: 1, post: 2 }[b.state]) || a.at - b.at).slice(0, 40) });
   }

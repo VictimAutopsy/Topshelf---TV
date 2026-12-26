@@ -193,6 +193,28 @@ final class Recorder {
         save();
     }
 
+    /** the channels (by address) of what's still to be recorded: recordings coming up and series rules */
+    synchronized Set<String> addresses() {
+        Set<String> s = new HashSet<>();
+        for (int i = 0; i < recs.length(); i++) { JSONObject r = recs.optJSONObject(i); if (r != null && "scheduled".equals(r.optString("status"))) s.add(r.optString("u")); }
+        for (int i = 0; i < rules.length(); i++) { JSONObject r = rules.optJSONObject(i); if (r != null) s.add(r.optString("u")); }
+        return s;
+    }
+    /** a new playlist link: recordings coming up and series rules move to their channel's new address (old → {address,
+        guide key, user agent}), or they'd be recorded from an address and login that no longer work */
+    synchronized int readdress(java.util.Map<String, String[]> to) {
+        int n = 0;
+        for (JSONArray a : new JSONArray[] { recs, rules }) for (int i = 0; i < a.length(); i++) {
+            JSONObject r = a.optJSONObject(i);
+            if (r == null || a == recs && !"scheduled".equals(r.optString("status"))) continue;
+            String[] x = to.get(r.optString("u"));
+            if (x == null) continue;
+            try { r.put("u", x[0]); if (!x[1].isEmpty()) r.put("k", x[1]); r.put("ua", x[2]); n++; } catch (Exception ignored) { }
+        }
+        if (n > 0) save();
+        return n;
+    }
+
     // ================================================================== series
 
     synchronized JSONObject addRule(JSONObject ch, String title, String mode) {

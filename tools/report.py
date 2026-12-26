@@ -19,6 +19,9 @@ TARGETS = [
     ("Fresh start (median)", "fresh start", "median", 3000, "ms"),
     ("Channel first picture (median)", "first picture · live channel", "median", 1500, "ms"),
     ("Channel first picture (p90)", "first picture · live channel", "p90", 3000, "ms"),
+    # (no target set for these two: shown so a slow start isn't missed)
+    ("Movie or episode first picture (median)", "first picture · movie or episode", "median", None, "ms"),
+    ("Continue watching first picture (median)", "first picture · continue watching", "median", None, "ms"),
 ]
 BAD_WORDS = ("crash", "freeze", "closed", "killed", "not responding", "anr")
 
@@ -65,7 +68,7 @@ def summary(d):
 
 
 def met(label, v, target, unit):
-    if v is None:
+    if v is None or target is None:
         return "  —  "
     if unit.startswith("% ≥"):
         return " met " if v >= target else "MISSED"
@@ -85,7 +88,9 @@ def show_day(day, prev):
         u = unit.replace("% ≥", "%")
         change = "" if was is None or v is None else f"   was {was}{u}"
         cnt = f"  [{n}]" if n else ""
-        print(f"  {met(label, v, target, unit)}  {label}: {v}{u} (target {target}{u}){cnt}{change}")
+        value = "none that day" if v is None else f"{v}{u}"
+        goal = "" if target is None else f" (target {target}{u})"
+        print(f"  {met(label, v, target, unit):^6}  {label}: {value}{goal}{cnt}{change}")
     sf = d.get("slowFrames", {})
     if sf:
         top = sorted(sf.items(), key=lambda kv: -kv[1].get("ms", 0))[:5]

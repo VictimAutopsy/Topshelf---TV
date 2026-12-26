@@ -64,6 +64,27 @@ final class Reminders {
         h.toast("We'll remind you when “" + title + "” starts (" + time(h, at) + ")");
     }
 
+    /** a new playlist link: reminders move to their channel's new address (their ids are made from it, so each is set again) */
+    static int readdress(NativeHome h, java.util.Map<String, String> to) {
+        JSONArray a = list(h), out = new JSONArray();
+        int n = 0;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            String u = to.get(o.optString("u")), was = o.optString("id");
+            long at = o.optLong("at");
+            if (u != null && at > System.currentTimeMillis()) try {
+                o.put("u", u).put("id", id(u, at));
+                ReminderReceiver.cancel(h.act, was);
+                ReminderReceiver.schedule(h.act, o.optString("id"), at, "Starting soon: " + o.optString("title"), o.optString("num") + " · " + o.optString("n") + " at " + time(h, at), u);
+                n++;
+            } catch (Exception ignored) { }
+            out.put(o);
+        }
+        if (n > 0) save(h, out);
+        return n;
+    }
+
     static void remove(NativeHome h, String rid, boolean quiet) {
         JSONArray a = list(h), out = new JSONArray();
         String title = null;

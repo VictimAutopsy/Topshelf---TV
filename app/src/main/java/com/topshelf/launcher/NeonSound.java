@@ -49,8 +49,25 @@ final class NeonSound {
             if (now - lastMove < 70) return;
             lastMove = now;
         }
-        float v = which == MOVE || which == LINE ? .22f : which == TAB ? .3f : .32f;
-        try { pool.play(ids[which], v, v, 1, 0, 1f); } catch (Throwable ignored) { }
+        final float v = which == MOVE || which == LINE ? .22f : which == TAB ? .3f : .32f;
+        final int id = ids[which];
+        /* Never on the screen's thread: the first sound after a quiet spell wakes the TV's sound output, and play()
+           waits for it (self-check, 22 Dec: 120 ms+ in SoundPool._play on changing tab, a 0.2 s frame). */
+        final long asked = android.os.SystemClock.uptimeMillis();
+        player().post(new Runnable() { @Override public void run() {
+            if (android.os.SystemClock.uptimeMillis() - asked > 250) return;      // (too late to belong to its key press)
+            try { pool.play(id, v, v, 1, 0, 1f); } catch (Throwable ignored) { }
+        } });
+    }
+    private static android.os.Handler player;
+    /** the sounds' own thread (play() is only called from the screen's thread) */
+    private static android.os.Handler player() {
+        if (player == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("neon-play", android.os.Process.THREAD_PRIORITY_AUDIO);
+            t.start();
+            player = new android.os.Handler(t.getLooper());
+        }
+        return player;
     }
 
     // ---- the sounds (mono, -1..1)
