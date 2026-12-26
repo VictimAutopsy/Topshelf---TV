@@ -1427,6 +1427,7 @@ public class Bridge {
             if (o.has("rotate") && !isTv()) ed.putString("rotate", o.getString("rotate"));
             boolean ok = ed.commit();
             Progress.reset();
+            if (act.trakt != null) act.trakt.forgetLists();
             return ok;
         } catch (Exception e) { return false; }
     }

@@ -240,7 +240,8 @@ final class NativeSearch {
         c.setTimeInMillis(at);
         boolean h24 = "24".equals(h.S.optString("clock", "12"));
         String t = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm a", Locale.US).format(c.getTime());
-        int dd = c.get(Calendar.DAY_OF_YEAR) - n.get(Calendar.DAY_OF_YEAR) + (c.get(Calendar.YEAR) - n.get(Calendar.YEAR)) * 365;
+        int dd = c.get(Calendar.DAY_OF_YEAR) - n.get(Calendar.DAY_OF_YEAR);
+        if (c.get(Calendar.YEAR) > n.get(Calendar.YEAR)) dd += n.getActualMaximum(Calendar.DAY_OF_YEAR);
         if (dd == 0) return "Today " + t;
         if (dd == 1) return "Tomorrow " + t;
         return new SimpleDateFormat("EEE", Locale.US).format(c.getTime()) + " " + t;

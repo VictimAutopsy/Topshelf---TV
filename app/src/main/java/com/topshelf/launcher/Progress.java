@@ -37,13 +37,17 @@ final class Progress {
     /** a copy of everything (for work on another thread) */
     static synchronized JSONObject snapshot(Context c) { try { return new JSONObject(all(c).toString()); } catch (Exception e) { return new JSONObject(); } }
     static synchronized JSONObject get(Context c, String id) { return id == null || id.isEmpty() ? null : all(c).optJSONObject(id); }
-    /** finished (or nearly: the last 4 minutes or 8% are credits) */
+    /** finished: the credits had begun (where the episode's are known), else inside the last stretch that is usually
+        credits: 8% of it, at least a minute and a half and at most 8 minutes. (It was "the last 4 minutes or 8%": a
+        22-minute episode left 4 minutes before its end counted as finished, and so did a 3-hour film 14 minutes before.) */
     static boolean done(JSONObject p) {
         if (p.optBoolean("watched")) return true;
-        long pos = p.optLong("pos"), dur = p.optLong("dur");
+        long pos = p.optLong("pos"), dur = p.optLong("dur"), cred = p.optLong("cred");
         if (dur <= 0) return p.optDouble("pct", 0) >= 92;
-        return pos > dur * .92 || dur - pos < 4 * 60000L;
+        if (cred > 0 && cred > dur / 2 && pos >= cred) return true;
+        return dur - pos <= creditsLength(dur);
     }
+    static long creditsLength(long dur) { return Math.min(dur / 2, Math.max(90000L, Math.min(8 * 60000L, dur * 8 / 100))); }
     static double fraction(JSONObject p) {
         long pos = p.optLong("pos"), dur = p.optLong("dur");
         return dur > 0 ? Math.min(1, pos / (double) dur) : Math.min(1, p.optDouble("pct", 0) / 100.0);
@@ -66,8 +70,10 @@ final class Progress {
                     .put("show", show).put("season", season).put("episode", episode);
             JSONObject old = a.optJSONObject(id);
             JSONObject src = info != null ? info : old;
-            if (src != null) for (String k : new String[] { "title", "label", "stream", "next" }) if (src.has(k)) o.put(k, src.get(k));
+            if (src != null) for (String k : new String[] { "title", "label", "stream", "next", "cred" }) if (src.has(k)) o.put(k, src.get(k));
             a.put(id, o);
+            // (finished: kept with the watched ones too. This list holds only the last 400, so older ticks used to fade away)
+            if (done(o) && !watched(c, id)) { Set<String> s = new HashSet<>(watchedCache); s.add(id); storeWatched(c, s); }
             trim(a);
         } catch (Exception ignored) { }
         store(c, a);
@@ -107,19 +113,37 @@ final class Progress {
         } catch (Exception ignored) { }
         store(c, a);
     }
-    /** watched (from Trakt's history): ticks in the episode lists */
-    static synchronized void markWatched(Context c, Set<String> ids) {
-        Set<String> s = new HashSet<>(ids);
-        p(c).edit().putString("ui.vodWatched", new JSONArray(s).toString()).apply();
+    /** From Trakt's history: what it has is watched here too, and what it had last time and no longer has (you took it
+        out there) isn't any more. Things watched only here stay: Trakt's list used to replace this one whole.
+        True when anything changed. */
+    static synchronized boolean mergeWatched(Context c, Set<String> now, Set<String> gone) {
+        watched(c, "");
+        Set<String> s = new HashSet<>(watchedCache);
+        s.removeAll(gone);
+        s.addAll(now);
+        if (s.equals(watchedCache)) return false;
+        storeWatched(c, s);
+        Runnable r = onChange; if (r != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
+        return true;
+    }
+    private static void storeWatched(Context c, Set<String> s) {
         watchedCache = s;
+        p(c).edit().putString("ui.vodWatched", new JSONArray(s).toString()).apply();
+    }
+    /** a title you've finished: a film watched, or a show with every episode out so far watched (Trakt says which) */
+    static synchronized boolean finished(Context c, JSONObject m) {
+        String id = m == null ? "" : m.optString("id");
+        if (!id.startsWith("tt")) return false;
+        JSONObject x = all(c).optJSONObject(id);
+        if (x != null && !done(x) && fraction(x) > .02) return false;       // (part-way through it again)
+        return (x != null && done(x)) || watched(c, id);
     }
     private static Set<String> watchedCache;
     /** no longer watched (you unmarked it here) */
     static synchronized void unmarkWatched(Context c, String id) {
         if (!watched(c, id)) return;
         Set<String> s = new HashSet<>(watchedCache); s.remove(id);
-        p(c).edit().putString("ui.vodWatched", new JSONArray(s).toString()).apply();
-        watchedCache = s;
+        storeWatched(c, s);
     }
     /** marked watched / not watched here (an episode, a season, a whole show) */
     static synchronized void setWatched(Context c, java.util.Collection<String> ids, boolean on) {
@@ -128,12 +152,11 @@ final class Progress {
         JSONObject a = all(c);
         boolean changed = false;
         for (String id : ids) {
-            if (on) s.add(id); else s.remove(id);
+            if (on) s.add(id); else { s.remove(id); s.remove(id.split(":")[0]); }       // (one episode less: the show isn't finished)
             if (!on && a.has(id)) { a.remove(id); changed = true; }                    // (and where you'd got to)
             if (on && a.optJSONObject(id) != null) { try { a.optJSONObject(id).put("watched", true); changed = true; } catch (Exception ignored) { } }
         }
-        p(c).edit().putString("ui.vodWatched", new JSONArray(s).toString()).apply();
-        watchedCache = s;
+        storeWatched(c, s);
         if (changed) store(c, a);
         else { Runnable r = onChange; if (r != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(r); }
     }

@@ -120,7 +120,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     private String sub = "";
     private String allTitle = "", allUrl = "", allTy;
     private List<JSONObject> allItems;
-    private int allCursor; private boolean allLoading, allDone;
+    private int allCursor, allHid; private boolean allLoading, allDone;
     private final List<Object[]> subStack = new ArrayList<>();
     private int gridN() { return Math.max(2, (int) ((h.SW - PAD) / (PW + GAP))); }
     private String pageName() {
@@ -136,7 +136,9 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         if (to.equals("all") && from != null) {
             allTitle = from.title; allUrl = from.url; allTy = from.ty;
             allItems = new ArrayList<>(); for (JSONObject m : items) if (!m.optBoolean("more")) allItems.add(m);
-            allCursor = Feeds.startCursor(allUrl, allItems.size()); allDone = !Feeds.canPage(allUrl); allLoading = false;
+            int from0 = allItems.size();
+            Object[] whole = cat.get(allUrl); if (whole != null) from0 = Math.max(from0, asList(whole[1]).size());      // (the row may leave watched ones out)
+            allCursor = Feeds.startCursor(allUrl, from0); allDone = !Feeds.canPage(allUrl); allLoading = false;
         }
         reopen("", 0);
     }
@@ -161,9 +163,20 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
     }
     /** the row a title is in (a phone's tap) */
     private Row rowOf(JSONObject m) { for (Row x : rows) if (x.items != null && x.items.contains(m)) return x; return null; }
+    /** Settings › Movies & TV › Watched titles: "Leave out" — films you've seen and shows you're through with aren't in
+        the rows (the rows you made yourself, Top 10 with its numbers and the tiles stay whole) */
+    private boolean hideSeen() { return h.S.optBoolean("hideSeen", false); }
+    private boolean hides(Row x) { return hideSeen() && !x.cw && !x.cal && !x.mine && !x.grid && !x.kind.equals("top") && !x.kind.equals("tile") && x.url != null; }
+    private List<JSONObject> unseen(List<JSONObject> l) {
+        List<JSONObject> out = new ArrayList<>();
+        for (JSONObject m : l) if (m.optBoolean("more") || m.optBoolean("tile") || !Progress.finished(getContext(), m)) out.add(m);
+        return out;
+    }
     /** a row's "View all" card at its end (not Continue watching, My List, the calendar, Top 10 or tiles) */
     private List<JSONObject> withMore(Row x, List<JSONObject> l) {
-        if (home || x.grid || x.url == null || x.cw || x.cal || x.mine || l == null || l.size() < 8 || x.url.startsWith("ai:")) return l;
+        int had = l == null ? 0 : l.size();
+        if (l != null && hides(x)) l = unseen(l);
+        if (home || x.grid || x.url == null || x.cw || x.cal || x.mine || l == null || had < 8 || x.url.startsWith("ai:")) return l;
         if (!x.kind.equals("poster") && !x.kind.equals("wide")) return l;
         List<JSONObject> out = new ArrayList<>(l);
         try {
@@ -207,10 +220,16 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 if (!sub.equals("all") || !url.equals(allUrl)) return;
                 java.util.Set<String> have = new java.util.HashSet<>(); for (JSONObject m : allItems) have.add(m.optString("id"));
                 List<JSONObject> fresh = new ArrayList<>();
-                if (a != null) for (JSONObject m : a) if (have.add(m.optString("id"))) { allItems.add(m); fresh.add(m); }
+                if (a != null) for (JSONObject m : a) if (have.add(m.optString("id"))) fresh.add(m);
                 if (g == null || fresh.isEmpty() || "-1".equals(g[1])) allDone = true;
                 else try { allCursor = Integer.parseInt(g[1]); } catch (Exception e) { allDone = true; }
+                if (hideSeen() && !fresh.isEmpty()) {
+                    int n0 = fresh.size(); fresh = unseen(fresh); allHid += n0 - fresh.size();
+                    if (fresh.isEmpty() && !allDone && allHid < 400) { gridMore(); return; }       // (a whole batch you've seen: the next one)
+                }
+                allItems.addAll(fresh);
                 if (fresh.isEmpty()) return;
+                allHid = 0;
                 if (allTv()) { if (allPage != null) allPage.grew(); return; }
                 // fill the last row, then new ones
                 int n = gridN(); boolean redo = false; int lastAt = rows.size() - 1;
@@ -1396,6 +1415,9 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
                 h.toast(was ? "Marked “" + m.optString("name") + "” as not watched" : "Marked “" + m.optString("name") + "” as watched");
             } });
         }
+        if (h.act.trakt != null && h.act.trakt.connected() && m.optString("id").startsWith("tt")) {
+            labels.add(h.rateLabel(m)); acts.add(new Runnable() { @Override public void run() { h.rateMenu(m, false); } });
+        }
         h.showMenu(labels, acts, anchor, scale, m.optString("name"));
     }
 
@@ -1484,7 +1506,10 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         for (int i = 0; i < mine.length(); i++) if (home || type.equals(mine.optJSONObject(i).optString("type"))) any = true;
         addCw();
         if (any) { Row m = new Row(); m.id = "mine"; m.title = "My List"; m.mine = true; rows.add(m); }
-        for (Row o : old) if (!o.mine && !o.cw && !o.cal && !o.id.equals("browse") && !o.id.equals("genres")) { o.view = null; o.strip = null; o.posters.clear(); rows.add(o); }
+        for (Row o : old) if (!o.mine && !o.cw && !o.cal && !o.id.equals("browse") && !o.id.equals("genres")) {
+            o.view = null; o.strip = null; o.posters.clear(); rows.add(o);
+            if (o.items != null && hides(o)) { o.items = unseen(o.items); o.col = Math.max(0, Math.min(o.col, o.items.size() - 1)); }      // (just finished: gone from its rows)
+        }
         applyKinds();
         sizeRowsIn();
     }

@@ -1186,7 +1186,17 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
     private void playBest() {
         String tgt = binge != null && !streamsFor.isEmpty() ? streamsFor : target();
         if (tgt.isEmpty()) { h.toast("Still loading the episodes…"); return; }
-        if (series && binge == null) { JSONObject u = upNext(); if (u != null) selectEpisode(u); }
+        if (series && binge == null) {
+            JSONObject u = upNext(); if (u != null) selectEpisode(u);
+            // (caught up: the next one isn't out yet. It used to look for streams and say none were found)
+            if (u != null && !released(u)) {
+                String d = u.optString("released", u.optString("firstAired"));
+                try { d = new java.text.SimpleDateFormat("EEEE, MMMM d", Locale.US).format(new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.substring(0, 10))); } catch (Exception e) { d = "later"; }
+                h.toast("You're caught up. S" + u.optInt("season") + " \u00B7 E" + u.optInt("episode", u.optInt("number")) + " comes out " + (d.equals("later") ? d : "on " + d));
+                pendingBest = false;
+                return;
+            }
+        }
         if (!tgt.equals(streamsFor)) askStreams(tgt);
         boolean waiting = asked.containsValue("…");
         int b = bestIndex();

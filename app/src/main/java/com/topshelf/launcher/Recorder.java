@@ -71,7 +71,7 @@ final class Recorder {
             JSONObject r = recs.optJSONObject(i);
             if (r != null && "recording".equals(r.optString("status"))) {
                 try {
-                    if (r.optLong("end") + POST > now) r.put("status", "scheduled");            // (it's picked up again)
+                    if (stopOf(r) > now) r.put("status", "scheduled");            // (it's picked up again)
                     else { r.put("status", hasData(r) ? "done" : "failed"); if (!hasData(r)) r.put("err", "TopShelf was stopped while recording"); else r.put("err", "Cut short: TopShelf was stopped"); }
                 } catch (Exception ignored) { }
             }
@@ -215,6 +215,92 @@ final class Recorder {
         return n;
     }
 
+    /** another channel's recording at the same time (its title), or null */
+    synchronized String clash(String id) {
+        JSONObject r = raw(id);
+        if (r == null) return null;
+        for (int i = 0; i < recs.length(); i++) {
+            JSONObject x = recs.optJSONObject(i);
+            String st = x == null ? "" : x.optString("status");
+            if ((!st.equals("scheduled") && !st.equals("recording")) || x.optString("id").equals(id) || x.optString("u").equals(r.optString("u"))) continue;
+            if (x.optLong("start") < r.optLong("end") && r.optLong("start") < x.optLong("end")) return x.optString("title");
+        }
+        return null;
+    }
+
+    /* The guide's times move (a game put back, a film added before it): what's still to be recorded follows its
+       programme. The same title at the same time: only its end. Otherwise the nearest airing within four hours that is
+       the same episode, or the only one of that title. */
+    private int retime(LiveTv g) {
+        int n = 0;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < recs.length(); i++) {
+            JSONObject r = recs.optJSONObject(i);
+            if (r == null || !"scheduled".equals(r.optString("status")) || r.optInt("drops") > 0) continue;
+            long s = r.optLong("start"), e = r.optLong("end");
+            String t = r.optString("title").trim(), k = r.optString("k");
+            if (s < now + 120000 || k.isEmpty() || t.equals(r.optString("n"))) continue;
+            List<long[]> tt = new ArrayList<>(); List<String[]> xx = new ArrayList<>();
+            g.progs(k, s - 4 * 3600_000L, e + 4 * 3600_000L, tt, xx);
+            String key = epKey(t, r.optString("desc"), r.optString("ep"), 0);
+            boolean named = !key.endsWith("|@0");
+            long[] best = null, only = null; int same = 0; boolean there = false;
+            for (int j = 0; j < tt.size(); j++) {
+                long[] se = tt.get(j); String[] x = xx.get(j);
+                if (!x[0].trim().equalsIgnoreCase(t)) continue;
+                if (Math.abs(se[0] - s) < 60000) { there = true; best = se; break; }
+                if (se[0] < now) continue;
+                same++; only = se;
+                if (named && key.equals(epKey(x[0], x[1], x.length > 2 ? x[2] : "", 0)) && (best == null || Math.abs(se[0] - s) < Math.abs(best[0] - s))) best = se;
+            }
+            if (best == null && same == 1) best = only;
+            if (best == null || (there && best[1] == e)) continue;
+            try { r.put("start", best[0]).put("end", best[1]); } catch (Exception ignored) { continue; }
+            n++;
+            if (!there) arm(r);
+            Diag.ev("record: “" + t + "” moved in the guide by " + Math.round((best[0] - s) / 60000f) + " min, its end by " + Math.round((best[1] - e) / 60000f));
+        }
+        return n;
+    }
+
+    // ---- a game that runs over
+    /** the Sports tab's scores (set by Home): is the game on this channel still going? */
+    interface Sports { void ask(String u, long start, long end, SportsData.Over cb); }
+    static volatile Sports sports;
+    private static final long OVER_STEP = 10 * 60_000L, OVER_MAX = 4 * 3600_000L;
+    private static long stopOf(JSONObject r) { return r.optLong("end") + POST + r.optLong("over"); }
+    /* A minute and a half before a recording would stop: while the game it's of is still going it carries on ten minutes
+       at a time (the guide gives a game a fixed length; recordings used to end three minutes after that, whatever the
+       score). A game the Sports tab doesn't follow ("A vs B", "A @ B" in its title): half an hour more, once. Never
+       into another recording's time. */
+    private void overLater(final String id, long stop) {
+        main.postDelayed(new Runnable() { @Override public void run() {
+            final JSONObject r = find(id); Capture c0 = capture(id);
+            if (r == null || c0 == null || c0.stopAt != stop || r.optBoolean("stopAsked")) return;
+            final SportsData.Over cb = new SportsData.Over() { @Override public void answer(int st) {
+                boolean looks = r.optString("title").matches("(?i).*(\\bvs?\\.? |\\s@\\s).*");
+                if (st == 1) over(id, stop, OVER_STEP); else if (st < 0 && looks && r.optLong("over") == 0) over(id, stop, 3 * OVER_STEP);
+            } };
+            Sports s = sports;
+            try { if (s == null) cb.answer(-1); else s.ask(r.optString("u"), r.optLong("start"), r.optLong("end"), cb); } catch (Throwable t) { Diag.ev("record: couldn't ask about the game " + t); }
+        } }, Math.max(1000, stop - 90_000L - System.currentTimeMillis()));
+    }
+    private synchronized void over(String id, long stop, long more) {
+        JSONObject r = raw(id); Capture c = active.get(id);
+        if (r == null || c == null || c.stopAt != stop || r.optBoolean("stopAsked") || r.optLong("over") >= OVER_MAX) return;       // (stopAt: asked for once already)
+        long was = stopOf(r), to = was + more;
+        for (int i = 0; i < recs.length(); i++) {
+            JSONObject x = recs.optJSONObject(i);
+            if (x != null && "scheduled".equals(x.optString("status")) && !x.optString("id").equals(id) && x.optLong("start") - PRE >= was - 60_000L) to = Math.min(to, x.optLong("start") - PRE);
+        }
+        if (to <= was + 30_000L) return;
+        try { r.put("over", r.optLong("over") + to - was); } catch (Exception ignored) { return; }
+        c.stopAt = to;
+        save();
+        Diag.ev("record: the game's still on, " + Math.round((to - was) / 60000f) + " more minutes");
+        overLater(id, to);
+    }
+
     // ================================================================== series
 
     synchronized JSONObject addRule(JSONObject ch, String title, String mode) {
@@ -265,6 +351,7 @@ final class Recorder {
     private synchronized void scanNow(LiveTv g) throws Exception {
         long now = System.currentTimeMillis();
         int added = 0;
+        if (retime(g) > 0) save();
         for (int i = 0; i < rules.length(); i++) {
             JSONObject rule = rules.optJSONObject(i);
             if (rule == null) continue;
@@ -323,7 +410,9 @@ final class Recorder {
     }
     private void armScan() {
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-        if (am == null || rules.length() == 0) return;
+        boolean any = rules.length() > 0;
+        for (int i = 0; i < recs.length() && !any; i++) any = recs.optJSONObject(i) != null && "scheduled".equals(recs.optJSONObject(i).optString("status"));
+        if (am == null || !any) return;
         Intent i = new Intent(app, RecordReceiver.class).setAction("topshelf.record.scan");
         PendingIntent p = PendingIntent.getBroadcast(app, 7301, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 6 * 3600_000L, p); } catch (Exception ignored) { }
@@ -336,7 +425,7 @@ final class Recorder {
         for (int i = 0; i < recs.length(); i++) {
             JSONObject r = recs.optJSONObject(i);
             if (r == null || !"scheduled".equals(r.optString("status"))) continue;
-            if (r.optLong("end") + POST <= now) {
+            if (stopOf(r) <= now) {
                 try { r.put("status", "failed"); r.put("err", "Missed: the TV was off or TopShelf wasn't running"); } catch (Exception ignored) { }
                 dirty = true;
                 continue;
@@ -385,7 +474,7 @@ final class Recorder {
         if (!st.equals("scheduled") && !st.equals("recording")) return false;
         if (active.containsKey(id)) return true;
         long now = System.currentTimeMillis();
-        if (r.optLong("end") + POST <= now) {
+        if (stopOf(r) <= now) {
             try { r.put("status", hasData(r) ? "done" : "failed"); if (!hasData(r)) r.put("err", "Missed"); } catch (Exception ignored) { }
             save(); return false;
         }
@@ -414,7 +503,8 @@ final class Recorder {
             }
         });
         c.append = dir.exists() && new File(dir, "index.m3u8").exists();
-        c.stopAt = r.optLong("end") + POST;
+        c.stopAt = stopOf(r);
+        overLater(id, c.stopAt);
         active.put(id, c);
         try { r.put("status", "recording"); if (!r.has("began")) r.put("began", now); } catch (Exception ignored) { }
         save();
@@ -442,7 +532,7 @@ final class Recorder {
             try {
                 r.put("bytes", c.bytes()); r.put("secs", Math.round(c.seconds()));
                 if (c.hasData()) { r.put("from", c.startWall()); r.put("to", c.endWall()); }
-                boolean early = now < r.optLong("end") + POST - 20000 && !r.optBoolean("stopAsked");
+                boolean early = now < stopOf(r) - 20000 && !r.optBoolean("stopAsked");
                 int tries = retries.containsKey(id) ? retries.get(id) : 0;
                 if (early && tries < 30) {
                     // the channel dropped: carry on (into the same recording) in a few seconds

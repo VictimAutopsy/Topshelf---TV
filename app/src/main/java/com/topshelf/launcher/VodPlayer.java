@@ -468,14 +468,34 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         upCard.animate().cancel();
         upCard.animate().alpha(0f).setDuration(Ui.FAST).withEndAction(new Runnable() { @Override public void run() { if (!upShown) upCard.setVisibility(GONE); } }).start();
     }
+    private void finished() {
+        int[] se = seasonEpisode();
+        Progress.put(getContext(), videoId, 1, 1, "series".equals(item.optString("type")) ? item.optString("id") : "", se[0], se[1], null);
+    }
+    /** a movie that ended (or was left in its credits), or the last episode of a show there is: how was it? Asked once,
+        and not when you've rated it already (Settings › Movies & TV › Ask for a rating) */
+    private void askRating(final JSONObject m) {
+        final Trakt t = h.act.trakt;
+        if (m == null || fallback != null || t == null || !t.connected() || !h.S.optBoolean("askRate", true) || !m.optString("id").startsWith("tt")) return;
+        if (t.rating(m.optString("type"), m.optString("id")) > 0) return;
+        final String k = m.optString("type") + ":" + m.optString("id");
+        org.json.JSONArray was; try { was = new org.json.JSONArray(h.prefs.getString("tk.asked", "[]")); } catch (Exception e) { was = new org.json.JSONArray(); }
+        for (int i = 0; i < was.length(); i++) if (k.equals(was.optString(i))) return;
+        final org.json.JSONArray nu = new org.json.JSONArray(); for (int i = Math.max(0, was.length() - 299); i < was.length(); i++) nu.put(was.optString(i));
+        nu.put(k);
+        postDelayed(new Runnable() { @Override public void run() {
+            if (shownNow() || !h.titleOpenNow() || h.menuOpen()) return;
+            h.prefs.edit().putString("tk.asked", nu.toString()).apply();
+            h.rateMenu(m, true);
+        } }, 900);
+    }
     /** the next episode now (this one counts as watched) */
     private void goNext() {
         if (next == null) return;
-        int[] se = seasonEpisode();
-        Progress.put(getContext(), videoId, 1, 1, "series".equals(item.optString("type")) ? item.optString("id") : "", se[0], se[1], null);
         final JSONObject nx = next, was = stream; final TitleView tv = from;
         upShown = false;
         close();
+        finished();            // (after closing: closing keeps where you were, and wrote over it when the credits are long)
         if (tv != null) tv.afterEpisode(nx, was);
     }
     private final List<long[]> segs = new ArrayList<>();           // {start, end, kind: 0 intro, 1 recap, 2 credits}
@@ -579,7 +599,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         long[] g = segNow;
         if (g == null) return;
         NativePlayer np = h.act.nativePlayer();
-        if (g[2] == 2 && next != null) { final JSONObject nx = next, was = stream; final TitleView tv = from; close(); if (tv != null) tv.afterEpisode(nx, was); return; }
+        if (g[2] == 2 && next != null) { goNext(); return; }
         if (np != null) np.seekMs(g[1]);
         hideSkip();
     }
@@ -716,6 +736,8 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         hideOpening(false); carryOnNote = null;
         save();
         scrobble("stop");
+        JSONObject pr = ready && from != null ? Progress.get(getContext(), videoId) : null;
+        if (pr != null && Progress.done(pr) && next == null && !sleepEnd) askRating(item);
         removeCallbacks(saveTick); removeCallbacks(tick); removeCallbacks(barHide); removeCallbacks(noPicture); removeCallbacks(waitLog); removeCallbacks(upTick);
         upShown = false; upCard.setVisibility(GONE);
         segs.clear(); segNow = null; skipBtn.setVisibility(GONE); skipBtn.setAlpha(0f);
@@ -751,6 +773,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             for (String k : new String[] { "id", "type", "name", "poster", "background", "logo", "year", "rating", "runtime", "desc" }) t.put(k, item.optString(k));
             if (item.optJSONArray("genres") != null) t.put("genres", item.optJSONArray("genres"));
             o.put("title", t).put("label", label);
+            for (long[] g : segs) if (g[2] == 2) o.put("cred", g[0]);          // (where the credits start: from there on it's finished)
             if (stream != null) o.put("stream", new JSONObject().put("addon", stream.optString("_addon")).put("name", stream.optString("name")).put("title", stream.optString("title")));
             if (next != null) {
                 String nl = "S" + next.optInt("season") + " · E" + next.optInt("episode", next.optInt("number")) + "  " + next.optString("name", next.optString("title"));
@@ -877,12 +900,10 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         else if (ev.equals("cues")) showCues(data);
         else if (ev.equals("cuesimg")) pics.invalidate();
         else if (ev.equals("ended")) {
-            save();
-            int[] se = seasonEpisode();
-            Progress.put(getContext(), videoId, 1, 1, "series".equals(item.optString("type")) ? item.optString("id") : "", se[0], se[1], null);
             final JSONObject nx = next, was = stream; final TitleView tv = from;
-            if (sleepEnd) { sleepEnd = false; close(); Diag.ev("vod: sleep timer stopped the player at the end"); h.toast("Sleep timer: stopped at the end"); return; }
+            if (sleepEnd) { close(); sleepEnd = false; finished(); Diag.ev("vod: sleep timer stopped the player at the end"); h.toast("Sleep timer: stopped at the end"); return; }
             close();
+            finished();
             if (nx != null && tv != null) { tv.afterEpisode(nx, was); h.toast("Up next: " + nx.optString("name", nx.optString("title")) + "   ·   Back to stop"); }
         } else if (ev.equals("error")) {
             // (the Live TV watchdog's own verdicts: a big file still loading isn't a broken stream)
@@ -1009,12 +1030,17 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (ok && !barShown() && skipShown()) { doSkip(); return true; }
         if (!barShown()) {
             // the bar's away: ◀ ▶ skip straight away, anything else brings it up
-            if (c == KeyEvent.KEYCODE_DPAD_LEFT) skip(-10000);
-            else if (c == KeyEvent.KEYCODE_DPAD_RIGHT) skip(30000);
-            row = 1; sel = playIndex();
+            boolean l = c == KeyEvent.KEYCODE_DPAD_LEFT, rr = c == KeyEvent.KEYCODE_DPAD_RIGHT;
+            if (l) skip(-10000);
+            else if (rr) skip(30000);
+            sel = playIndex(); quick = l || rr;
+            // (…and you're on the timeline then: more presses go on along it, the picture showing each spot. They used to
+            //  land on the buttons, so the second press only walked from one button to the next)
+            row = (l || rr) && np != null && dur(np) > 0 ? 0 : 1;
             showBar();
             return true;
         }
+        if (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN) quick = false;
         if (c == KeyEvent.KEYCODE_DPAD_UP) { if (row == 1) { row = 0; scrubbing = false; } }
         else if (c == KeyEvent.KEYCODE_DPAD_DOWN) { if (row == 0) { commitScrub(); row = 1; } }
         else if (c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -1023,7 +1049,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
             else if (np != null && dur(np) > 0) {
                 long now = SystemClock.uptimeMillis();
                 scrubRun = now - lastScrubAt < 450 ? scrubRun + 1 : 0; lastScrubAt = now;
-                long step = scrubRun < 4 ? 10000 : scrubRun < 12 ? 30000 : 60000;
+                long step = scrubRun < 4 ? (quick && right ? 30000 : 10000) : scrubRun < 12 ? 30000 : 60000;
                 if (!scrubbing) { scrubbing = true; scrubBegin(np); }
                 scrubTo = Math.max(0, Math.min(dur(np) - 2000, scrubTo + (right ? step : -step)));
                 removeCallbacks(scrubCommit); postDelayed(scrubCommit, 1300);    // (a moment to look at where you are)
@@ -1140,6 +1166,7 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
     }
     @Override public void dragEnd(char axis, float v) { if (dragScrub) { dragScrub = false; commitScrub(); showBar(); } }
 
+    private boolean quick;             // on the timeline from pressing ◀ ▶ with the controls away: ▶ goes on 30 s at a time, as it began
     private final Runnable scrubCommit = new Runnable() { @Override public void run() { commitScrub(); } };
     private void commitScrub() {
         removeCallbacks(scrubCommit);
@@ -1165,7 +1192,9 @@ final class VodPlayer extends FrameLayout implements NativeHome.Free {
         if (!scrubbing) return;
         NativePlayer np = h.act.nativePlayer();
         long now = SystemClock.uptimeMillis();
-        if (np != null && scrubTo != liveAsked && now - liveAt >= 260) { np.scrubSeek(scrubTo); liveAsked = scrubTo; liveAt = now; }
+        // (the last spot's picture first, for up to 1.2 s: with a big file a new spot every quarter second meant that
+        //  none of them ever arrived while the button was held)
+        if (np != null && scrubTo != liveAsked && now - liveAt >= (np.arrived() ? 200 : 1200)) { np.scrubSeek(scrubTo); liveAsked = scrubTo; liveAt = now; }
         postDelayed(this, 80);
     } };
     /** scrubbing ends: at the chosen spot (exactly), or back where it started; playing again if it was */

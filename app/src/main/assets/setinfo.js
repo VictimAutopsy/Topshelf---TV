@@ -75,6 +75,8 @@ const SET_INFO = {
     cur: () => S.ambientBars === false ? 2 : S.ambientStyle === 'reflection' ? 1 : 0 },
   'Trailer outro': { about: 'Trailers from YouTube often end with the channel\'s own closing card. TopShelf stops where an outro has been marked; when none is marked, it stops this many seconds before the end.' },
   'Continue watching': { about: 'The movies and episodes you\'ve started, as Home and the tabs list them.', how: 'OK to clear the list' },
+  'Watched titles': { about: 'Whether the rows on Movies and TV Shows list what you\'ve already seen. "Leave out" hides movies you\'ve watched, and shows with every episode so far watched (Trakt says which). My List, Continue watching and Top 10 stay whole.', opts: ['Show', 'Leave out'] },
+  'Ask for a rating': { about: 'When a movie or a show\'s last episode ends, TopShelf asks for your rating from 1 to 10 and saves it on Trakt. It asks once per title, and only with Trakt connected. Any time: hold OK on a poster › Rate it on Trakt.', opts: ['On', 'Off'] },
   'Next episode': { about: 'When an episode ends: the next one starts by itself, or TopShelf asks first.', opts: ['Automatic', 'Ask each time'] },
   'Subtitle size': { about: 'How big subtitles are in TopShelf\'s player.', opts: ['Small', 'Medium', 'Large', 'Extra large'] },
   'Subtitle background': { about: 'What sits behind subtitles so they stay readable over a bright picture.', opts: ['Dark box', 'Shadow only'] },

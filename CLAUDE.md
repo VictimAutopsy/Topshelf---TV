@@ -338,6 +338,27 @@ Quick compile check without building:
   not 1.2 (one stopped for 4.6 s just after starting). The flight report splits it: "movie start · server answered / video arriving /
   decoder ready". Also: "UNCACHED" streams no longer get the Cached label; a channel listed twice under one name is last in "Watch on…"
   as "second copy" (kept as a spare); recent searches keep the name chosen, not the letters typed.
+- Trakt, deeper (1.0.604; Chad picked the watchlist, hiding watched titles and rating from a list): Trakt gives `/sync/watched/…`,
+  the watchlist and ratings in pages since summer 2026 (100 a page unless asked for more, seasons only with
+  `extended=progress`): every sync said "100 episodes watched". `Trakt.paged` fetches them all or fails, never half a list.
+  `Progress.mergeWatched` adds to the ticks and takes away only what Trakt itself dropped (it used to replace them whole).
+  A show whose aired episodes are all watched counts as finished (its own id is in the watched set). Kept in
+  files/trakt-state.json. The history is asked for when `last_activities` moved, else twice a day. My List and the
+  watchlist are the same both ways (`listSync`): Trakt drops a title from its watchlist once you start it, that one stays
+  on My List; many missing at once is taken as a fault and put back, not deleted on Trakt; My List holds 200. Changes that
+  couldn't be sent wait in the pref `tk.pend`. Settings › Movies & TV › Watched titles (`S.hideSeen`, off by default) and
+  Ask for a rating (`S.askRate`): once per title, as a movie or a show's last episode ends; any time from a poster's menu.
+- Finished means in the credits: where IntroDB marks them, else the last 8% (at least 1.5, at most 8 minutes), not "the last 4
+  minutes" (1.0.604, `Progress.done`). Next episode and Skip credits mark the episode after closing, which wrote over it.
+- "Pictures while you skip" was already there (the film itself jumps as you go along the timeline), but hard to find: ◀ ▶ with
+  the controls away skipped once and then walked along the buttons. Now it goes on along the timeline (1.0.604), and
+  each spot's picture gets up to 1.2 s to arrive before the next is asked for. Don't add separately fetched pictures.
+- Recordings (1.0.604): a game that's still going at the end of its slot is recorded on, 10 minutes at a time (up to 4 hours),
+  by the Sports tab's scores (`SportsData.stillOn`; one it doesn't follow with "vs" or "@" in its title: 30 minutes
+  once), never into another recording. What's to come follows its show when the guide moves it (`Recorder.retime`), and two at
+  the same time on different channels are pointed out as you set the second.
+- The Sports index of the guide is made again when a new guide was downloaded or after 3 hours, not every 10 minutes (a second's
+  work each time, all day while a channel was on).
 - Diagnostics: `Diag.ev("...")`. Lines are scrubbed of keys and logins, but don't log full stream or addon links anyway.
 
 ## Working with Chad

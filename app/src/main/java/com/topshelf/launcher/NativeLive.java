@@ -2408,7 +2408,12 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
                 : rec().add(chJson(ch), now, now + 3600_000L, ch.n, "", "", null);
         if (r == null) { h.toast("Couldn't set that recording"); return; }
         long st = r.optLong("start");
-        h.toast(st <= now ? "● Recording “" + r.optString("title") + "” until " + fmt(r.optLong("end")) : "● “" + r.optString("title") + "” will record at " + fmt(st) + " · " + day(st));
+        // (another recording at the same time on another channel: most providers give one stream at a time)
+        String[] xc = CatchUp.fromChannel(ch.u);
+        Integer mc = xc == null ? null : MAX_CONS.get(xc[0] + "|" + xc[1]);
+        String clash = mc != null && mc > 1 ? null : rec().clash(r.optString("id"));
+        h.toast((st <= now ? "● Recording “" + r.optString("title") + "” until " + fmt(r.optLong("end")) : "● “" + r.optString("title") + "” will record at " + fmt(st) + " · " + day(st))
+                + (clash == null ? "" : "   ·   At the same time as “" + clash + "”: your provider may only allow one"));
         recChanged.run();
     }
     private void recordSeries(Ch ch, String title, String mode) {

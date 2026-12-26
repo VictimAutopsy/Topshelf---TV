@@ -878,6 +878,8 @@ final class NativePlayer implements Player.Listener {
     void seekMs(long ms) { if (player != null) player.seekTo(Math.max(0, ms)); }
     /** scrubbing: to the nearest key frame (quick), until scrubDone() puts exact seeking back */
     void scrubSeek(long ms) { if (player == null) return; player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC); player.seekTo(Math.max(0, ms)); }
+    /** the picture of the last spot asked for is there */
+    boolean arrived() { return player == null || player.getPlaybackState() == Player.STATE_READY; }
     void scrubDone() { if (player != null) player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT); }
     boolean vod() { return "vod".equals(kind); }
 

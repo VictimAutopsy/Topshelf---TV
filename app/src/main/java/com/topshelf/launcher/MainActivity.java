@@ -1355,6 +1355,7 @@ public class MainActivity extends Activity {
         // (if Android makes the screen again in the same process, the new one starts its own: two doorbell connections
         // with the same identity would keep pushing each other off)
         try { if (ring != null) ring.stop(); } catch (Throwable ignored) { }
+        try { if (trakt != null) trakt.dispose(); } catch (Throwable ignored) { }
         if (packageReceiver != null) {
             try { unregisterReceiver(packageReceiver); } catch (Exception ignored) { }
         }

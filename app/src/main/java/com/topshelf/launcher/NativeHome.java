@@ -482,6 +482,7 @@ final class NativeHome extends FrameLayout {
             if (vodS != null) vodS.addonsChanged();
             if (vodH != null) vodH.addonsChanged();
         } };
+        Recorder.sports = new Recorder.Sports() { @Override public void ask(String u, long start, long end, SportsData.Over cb) { sportsData().stillOn(u, start, end, cb); } };
         Progress.onChange = new Runnable() { @Override public void run() {
             if (vodM != null) vodM.cwChanged();
             if (vodS != null) vodS.cwChanged();
@@ -2593,6 +2594,13 @@ final class NativeHome extends FrameLayout {
         titleView.openPlay(m);
     }
     void stopTrailers() { if (vod != null) vod.stopTrailer(); if (titleView != null) titleView.stopTrailer(); }
+    /** My List was changed by the Trakt sync: the rows and the page follow */
+    void listChanged() {
+        if (vodM != null) vodM.cwChanged();
+        if (vodS != null) vodS.cwChanged();
+        if (vodH != null) vodH.cwChanged();
+        page("V.mine=readJSON('mylist',[]);window.tshelfRebuild&&tshelfRebuild();typeof searchRefresh==='function'&&searchRefresh()");
+    }
     /** adds to / removes from My List (Movies & TV's rows follow) */
     void toggleMyList(JSONObject m) {
         if (vod != null) { vod.toggleList(m); return; }
@@ -2616,7 +2624,7 @@ final class NativeHome extends FrameLayout {
     /** TopShelf left the screen: a playing movie stops (where you were is kept) */
     void vodPause() { if (vodPlayer != null && vodPlayer.shownNow()) vodPlayer.close(); stopTrailers(); }
     void vodEvent(int id, String ev, String data) { if (vodPlayer != null) vodPlayer.event(id, ev, data); }
-    private boolean titleOpenNow() { return titleView != null && titleView.shownNow(); }
+    boolean titleOpenNow() { return titleView != null && titleView.shownNow(); }
     boolean vodPlayingNow() { return vodPlayer != null && vodPlayer.shownNow(); }
     /** which screen is up, for the flight recorder (Flight): the names of screens, never what's on them */
     String flightScreen() {
@@ -2990,6 +2998,27 @@ final class NativeHome extends FrameLayout {
             if (mode.equals("shelf")) exitShelf();
             showMenu(labels, acts, null, 1f, o.optString("title"));
         } catch (Exception ignored) { }
+    }
+
+    boolean menuOpen() { return mode.equals("menu"); }
+    // ---- rating a title on Trakt
+    String rateLabel(JSONObject m) { int n = act.trakt == null ? 0 : act.trakt.rating(m.optString("type"), m.optString("id")); return n > 0 ? "Your rating: " + n + " / 10" : "Rate it on Trakt…"; }
+    private static final String[] RATE_WORDS = { "", "Awful", "Terrible", "Bad", "Poor", "Meh", "Fair", "Good", "Great", "Superb", "A favourite" };
+    /** 10 down to 1. As a title ends "Not now" comes first: an OK too many mustn't rate anything */
+    void rateMenu(final JSONObject m, boolean atEnd) {
+        final Trakt t = act.trakt;
+        if (t == null || !t.connected()) return;
+        final String ty = m.optString("type"), id = m.optString("id"), name = m.optString("name");
+        int was = t.rating(ty, id);
+        List<String> labels = new ArrayList<>(); List<Runnable> acts = new ArrayList<>();
+        if (atEnd) { labels.add("Not now"); acts.add(new Runnable() { @Override public void run() { } }); }
+        for (int n = 10; n >= 1; n--) {
+            final int k = n;
+            labels.add((n == was ? "\u2713  " : "") + n + "  \u00B7  " + RATE_WORDS[n]);
+            acts.add(new Runnable() { @Override public void run() { t.rate(ty, id, k); toast("Rated \u201C" + name + "\u201D " + k + " out of 10"); } });
+        }
+        if (was > 0) { labels.add("Take your rating away"); acts.add(new Runnable() { @Override public void run() { t.rate(ty, id, 0); toast("Your rating of \u201C" + name + "\u201D is gone"); } }); }
+        showMenu(labels, acts, null, 1f, atEnd ? "How was " + name + "?" : name);
     }
 
     /** a menu next to a picture (or in the middle): labels and what each does */
@@ -4319,6 +4348,7 @@ final class NativeHome extends FrameLayout {
         boolean oldNoDock = noDock();
         boolean oldMotion = motion();
         String oldTmdb = S.optString("tmdbKey", ""), oldLook = S.optString("vodLook", "shelves");
+        boolean oldSeen = S.optBoolean("hideSeen", false);
         String oldWx = S.optString("wxLat") + S.optString("wxLon") + S.optString("wxUnit");
         readSettings();
         if (!oldWx.equals(S.optString("wxLat") + S.optString("wxLon") + S.optString("wxUnit"))) main.post(wxLoad);
@@ -4326,6 +4356,7 @@ final class NativeHome extends FrameLayout {
         // Settings › Home › Menu changed: Home is made again in the other style
         if (side != sideWanted() || (!side && !portrait && !barStyle.equals(barStylePref(S))) || !homeStyle.equals(homeStyleWanted()) || (side && !menuStyle.equals(menuStylePref(S))) || !GlassPanel.look.equals(lookPref(S))) { main.postDelayed(new Runnable() { @Override public void run() { act.recreate(); } }, 700); return; }
         if (!oldLook.equals(S.optString("vodLook", "shelves"))) { if (vodM != null) vodM.lookChanged(); if (vodS != null) vodS.lookChanged(); }
+        if (oldSeen != S.optBoolean("hideSeen", false)) { if (vodM != null) vodM.addonsChanged(); if (vodS != null) vodS.addonsChanged(); if (vodH != null) vodH.addonsChanged(); }
         // a TMDB key added or removed: Movies & TV Shows make their rows again (TMDB's rows come or go)
         if (!oldTmdb.equals(S.optString("tmdbKey", ""))) { if (vodM != null) vodM.addonsChanged(); if (vodS != null) vodS.addonsChanged(); }
         if (what.equals("apps") || what.equals("all")) { loadApps(); applyFocus(false, ' '); }

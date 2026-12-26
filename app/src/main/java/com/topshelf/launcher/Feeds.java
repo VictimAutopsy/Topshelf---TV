@@ -83,10 +83,16 @@ final class Feeds {
         for (int i = 0; i < a.length(); i++) {
             JSONObject x = a.optJSONObject(i);
             if (x == null) continue;
-            JSONObject m = x.optJSONObject(key) != null ? x.optJSONObject(key) : x;     // (popular lists come bare, the rest wrapped)
+            JSONObject o = traktMeta(x.optJSONObject(key) != null ? x.optJSONObject(key) : x, type);     // (popular lists come bare, the rest wrapped)
+            if (o != null) metas.put(o);
+        }
+        return new JSONObject().put("metas", metas).toString();
+    }
+    /** one of Trakt's titles (with its full details) as Cinemeta would list it; null without an IMDb id */
+    static JSONObject traktMeta(JSONObject m, String type) throws Exception {
             JSONObject ids = m.optJSONObject("ids");
             String im = ids == null ? "" : ids.optString("imdb");
-            if (!im.startsWith("tt")) continue;
+            if (!im.startsWith("tt")) return null;
             JSONObject o = new JSONObject();
             o.put("id", im).put("type", type).put("name", m.optString("title"));
             o.put("poster", "https://images.metahub.space/poster/medium/" + im + "/img");
@@ -102,9 +108,7 @@ final class Feeds {
             o.put("genres", g);
             Matcher ym = YT.matcher(m.optString("trailer"));
             if (ym.find()) o.put("trailers", new JSONArray().put(new JSONObject().put("source", ym.group(1)).put("type", "Trailer")));
-            metas.put(o);
-        }
-        return new JSONObject().put("metas", metas).toString();
+            return o;
     }
     private static String cap(String s) {
         if (s.isEmpty()) return s;

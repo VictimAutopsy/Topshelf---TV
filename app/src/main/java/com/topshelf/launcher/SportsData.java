@@ -833,9 +833,12 @@ final class SportsData {
     @SuppressWarnings("unchecked")
     private Map<String, List<Object[]>> guideIndex() {
         long now = System.currentTimeMillis();
-        String sig = chanKey + "|" + words.size();
+        /* (the guide only changes when it's downloaded again: the index is good until then, or for three hours as it
+           looks three days ahead. It was made again every ten minutes, a second's reading each time, all day and night
+           while a channel was on) */
+        String sig = chanKey + "|" + words.size() + "|" + h.prefs.getLong("live.updated", 0);
         Object[] g = gIdx;
-        if (g != null && now - (Long) g[0] < 10 * 60000L && sig.equals(g[1])) return (Map<String, List<Object[]>>) g[2];
+        if (g != null && now - (Long) g[0] < 3 * 3600000L && sig.equals(g[1])) return (Map<String, List<Object[]>>) g[2];
         /* (reading the guide takes up to a second: an index made in the last few hours is used straight away and a
            new one is made after, so the tab doesn't wait; the rows are made again if the new one finds more) */
         if (g != null && now - (Long) g[0] < 4 * 3600000L && h.bridge.live.epgReady() && ((String) g[1]).startsWith(chanKey + "|")) {
@@ -1123,6 +1126,24 @@ final class SportsData {
             }
             final JSONObject g = best == null ? null : gameJson(best);
             main.post(new Runnable() { @Override public void run() { cb.found(g); } });
+        } });
+    }
+    interface Over { void answer(int state); }
+    /** a recording about to stop: is the game it's of still going? 1 yes (or not begun yet, delayed), 0 it's over,
+        -1 no game found for it. The scores are asked first. (main thread in, answer on the main thread) */
+    void stillOn(final String url, final long start, final long end, final Over cb) {
+        if (prefs.length() == 0) readPrefs();
+        loadAll(false, true, new Runnable() { private boolean gone; @Override public void run() {
+            if (gone) return; gone = true;
+            index();
+            final List<Ev> all = new ArrayList<>();
+            for (List<Ev> l : ev.values()) for (Ev e : l) if (e.at > start - 45 * 60000L && e.at < end - 20 * 60000L) all.add(e);
+            work.execute(new Runnable() { @Override public void run() {
+                Ev best = null; double bs = -1;
+                try { for (Ev e : all) { Hit x = matchOn(e, url); if (x != null && x.score > bs && (x.prog != null || (x.why.equals("event") && x.score >= 2.5) || (x.why.equals("network") && x.score >= 3))) { best = e; bs = x.score; } } } catch (Throwable ignored) { }
+                final int st = best == null ? -1 : best.state.equals("post") || OFF.matcher(best.detail).find() ? 0 : 1;
+                main.post(new Runnable() { @Override public void run() { cb.answer(st); } });
+            } });
         } });
     }
     interface GuideGames { void found(List<Object[]> hits); }
