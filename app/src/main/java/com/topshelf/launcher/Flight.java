@@ -88,12 +88,14 @@ final class Flight {
        missing when the kept player's decoder carried on). */
     private static final java.util.Set<String> steps = new java.util.HashSet<>();
     /** ms < 0: the time since the channel was asked for */
-    static void liveStep(String step, long ms) {
+    static void liveStep(String step, long ms) {        // (movies and episodes too since 1.0.602: "movie start · …")
+        boolean live;
         synchronized (L) {
-            if (playAt == 0 || firstSeen || !"live channel".equals(playKind) || !steps.add(step)) return;
+            if (playAt == 0 || firstSeen || !steps.add(step)) return;
             if (ms < 0) ms = SystemClock.uptimeMillis() - playAt;
+            live = "live channel".equals(playKind);
         }
-        time("live start · " + step, ms);
+        time((live ? "live start · " : "movie start · ") + step, ms);
     }
     private static String nextKind = ""; private static long nextKindAt;
     /** the next stream asked for is the next episode (TitleView.afterEpisode) */

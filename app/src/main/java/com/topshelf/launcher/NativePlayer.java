@@ -708,7 +708,7 @@ final class NativePlayer implements Player.Listener {
     private void makePlayer(Context c) {
         meter = new DefaultBandwidthMeter.Builder(c).build();
         DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15000, 40000, 1200, "vod".equals(kind) ? 2500 : 4000)
+                .setBufferDurationsMs(15000, 40000, "vod".equals(kind) ? 2500 : 1200, "vod".equals(kind) ? 2500 : 4000)
                 .build();
         DefaultRenderersFactory rf = new SafeRenderers(c, audioMode >= 1)
                 .setEnableDecoderFallback(true)
@@ -761,10 +761,10 @@ final class NativePlayer implements Player.Listener {
                 decoderName = name;
                 boolean sw = name != null && (name.startsWith("c2.android.") || name.startsWith("OMX.google."));
                 if (sw && strategy < 2) { swSeen = true; out.event(id, "swdecoder", name); }   // the TV's decoder was busy or refused
-                if (liveKind()) { Flight.liveStep("decoder ready", -1); Flight.liveStep("decoder setup took", initializationDurationMs); }
+                if (!local()) { Flight.liveStep("decoder ready", -1); Flight.liveStep("decoder setup took", initializationDurationMs); }
             }
             @Override public void onVideoInputFormatChanged(AnalyticsListener.EventTime t, androidx.media3.common.Format f, androidx.media3.exoplayer.DecoderReuseEvaluation r) {
-                if (liveKind()) Flight.liveStep("video arriving", -1);
+                if (!local()) Flight.liveStep("video arriving", -1);
                 if (kept && !firstFrame) { main.removeCallbacks(keptCheck); main.postDelayed(keptCheck, 4000); }
             }
             @Override public void onLoadError(AnalyticsListener.EventTime t, androidx.media3.exoplayer.source.LoadEventInfo l, androidx.media3.exoplayer.source.MediaLoadData d, java.io.IOException e, boolean cancelled) {
@@ -779,7 +779,7 @@ final class NativePlayer implements Player.Listener {
         @Override public void onTransferStart(androidx.media3.datasource.DataSource s, androidx.media3.datasource.DataSpec d, boolean net) {
             if (!net) return;
             Flight.liveStep(startWarm ? "server answered · reached ahead" : "server answered", -1);
-            try { LiveWarm.seen(s.getUri()); } catch (Throwable ignored) { }
+            if (liveKind()) try { LiveWarm.seen(s.getUri()); } catch (Throwable ignored) { }
         }
         @Override public void onBytesTransferred(androidx.media3.datasource.DataSource s, androidx.media3.datasource.DataSpec d, boolean net, int n) { }
         @Override public void onTransferEnd(androidx.media3.datasource.DataSource s, androidx.media3.datasource.DataSpec d, boolean net) { }
@@ -791,7 +791,7 @@ final class NativePlayer implements Player.Listener {
                 .setConnectTimeoutMs(10000)
                 .setReadTimeoutMs(20000)
                 .setUserAgent(!this.ua.isEmpty() ? this.ua : LiveTv.DEFAULT_UA);
-        if (liveKind()) http.setTransferListener(firstAnswer);
+        if (!local()) http.setTransferListener(firstAnswer);
         Map<String, String> hdr = new HashMap<>();
         hdr.put("Accept", "*/*");
         if ("vod".equals(kind)) {

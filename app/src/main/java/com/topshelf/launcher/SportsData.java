@@ -84,7 +84,7 @@ final class SportsData {
         float ball = -1, firstDown = -1, homeWin = -1;
     }
     /** a channel that should be showing a game */
-    static final class Hit { NativeLive.Ch ch; double score; String why; Object[] prog; }
+    static final class Hit { NativeLive.Ch ch; double score; String why; Object[] prog; boolean spare; }
 
     private final NativeHome h;
     private final Handler main;
@@ -940,7 +940,7 @@ final class SportsData {
             List<Hit> list = new ArrayList<>(out.values());
             Collections.sort(list, new Comparator<Hit>() { @Override public int compare(Hit a, Hit b) { return Double.compare(b.score, a.score); } });
             List<Hit> every = list;
-            list = keepStrong(list);
+            list = sparesLast(keepStrong(list));
             if (list.size() > 6) list = new ArrayList<>(list.subList(0, 6));
             match.put(ev.id, new Object[] { System.currentTimeMillis(), list, every });
             return list;
@@ -977,7 +977,7 @@ final class SportsData {
             return c != 0 ? c : (fv.contains(b.ch.u) ? 1 : 0) - (fv.contains(a.ch.u) ? 1 : 0);
         } });
         List<Hit> every = list;
-        list = keepStrong(list);
+        list = sparesLast(keepStrong(list));
         if (list.size() > 6) list = new ArrayList<>(list.subList(0, 6));
         match.put(ev.id, new Object[] { System.currentTimeMillis(), list, every });
         return list;
@@ -997,6 +997,13 @@ final class SportsData {
         if (!num.isEmpty() && t.contains(num)) return true;
         for (String n : names) if (t.contains(n)) return true;
         return false;
+    }
+    /** a channel listed twice under one name (two addresses): the second one goes after all the others, as a spare */
+    private static List<Hit> sparesLast(List<Hit> l) {
+        Set<String> seen = new java.util.HashSet<>(); List<Hit> out = new ArrayList<>(), more = new ArrayList<>();
+        for (Hit x : l) { x.spare = !seen.add(x.ch.n.trim().toLowerCase(Locale.ROOT)); (x.spare ? more : out).add(x); }
+        out.addAll(more);
+        return out;
     }
     private static List<Hit> keepStrong(List<Hit> l) {
         boolean any = false; for (Hit x : l) if (x.score >= 1.2) any = true;
@@ -1557,7 +1564,7 @@ final class SportsData {
                 List<String> l = new ArrayList<>(); List<Runnable> a = new ArrayList<>();
                 int watch = 0;
                 for (final Hit x : m) {
-                    if (watch >= 2) break;
+                    if (watch >= 2 || x.spare) break;
                     l.add("Watch on " + x.ch.n); a.add(new Runnable() { @Override public void run() { h.livePlayUrl(x.ch.u, gameJson(e)); } });
                     watch++;
                 }
@@ -1593,7 +1600,7 @@ final class SportsData {
     private void menu(final Ev e, final List<Hit> m) {
         List<String> l = new ArrayList<>(); List<Runnable> a = new ArrayList<>();
         final Runnable nothing = new Runnable() { @Override public void run() { } };
-        for (final Hit x : m) { l.add("Watch on " + x.ch.n + ("guide".equals(x.why) ? "  ·  in the guide" : "")); a.add(new Runnable() { @Override public void run() { h.livePlayUrl(x.ch.u, gameJson(e)); } }); }
+        for (final Hit x : m) { l.add("Watch on " + x.ch.n + (x.spare ? "  ·  second copy" : "guide".equals(x.why) ? "  ·  in the guide" : "")); a.add(new Runnable() { @Override public void run() { h.livePlayUrl(x.ch.u, gameJson(e)); } }); }
         if (e.state.equals("pre") && !m.isEmpty()) {
             final NativeLive.Ch best = m.get(0).ch;
             final boolean has = Reminders.has(h, best.u, e.at);

@@ -223,6 +223,19 @@ final class Addons {
             }
             ask.fs.add(pool.submit(new Runnable() { @Override public void run() {
                 if (ask.off) return;                          // (a newer request took over before this one started)
+                // the same question already on its way (asked ahead): its answer is waited for, not asked twice
+                java.util.concurrent.CountDownLatch mine = new java.util.concurrent.CountDownLatch(1), other = asking.putIfAbsent(key, mine);
+                if (other != null) {
+                    try { other.await(25, TimeUnit.SECONDS); } catch (InterruptedException e) { return; }
+                    Object[] now = streamCache.get(key);
+                    if (now != null && System.currentTimeMillis() - (Long) now[0] < 30 * 60000L) {
+                        if (ask.off) return;
+                        @SuppressWarnings("unchecked") List<JSONObject> theirs = copy((List<JSONObject>) now[1]);
+                        l.addon(name, theirs, (String) now[2]);
+                        return;
+                    }
+                }
+                try {
                 List<JSONObject> got = new ArrayList<>(); String err = "";
                 int all = 0; String firstOther = "";
                 java.util.Set<String> seen = new java.util.HashSet<>();
@@ -250,6 +263,7 @@ final class Addons {
                 if (ask.off) return;
                 Diag.ev("streams: " + name + " for " + id + ": " + got.size() + " playable of " + all + (err.isEmpty() ? "" : " — " + err));
                 l.addon(name, got, err);
+                } finally { asking.remove(key, mine); mine.countDown(); }
             } }));
         }
         for (Future<?> f : ask.fs) try { f.get(25, TimeUnit.SECONDS); } catch (Exception ignored) { }
@@ -262,6 +276,22 @@ final class Addons {
     private final java.util.Map<String, Object[]> ready = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<String, Object[]>(16, .75f, true) {
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Object[]> e) { return size() > 24; }
     });
+    /** the questions to addons on their way now (addon, title) */
+    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CountDownLatch> asking = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<String> resolving = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    /** a title's page is open and this is the stream Play would play: its link is worked out now, once (kept 20 minutes) */
+    void readyUp(final JSONObject s, final String why) {
+        final String u = s.optString("url");
+        if (!u.matches("(?i)^https?://.*") || readyLink(u) != null || !resolving.add(u)) return;
+        pool.submit(new Runnable() { @Override public void run() {
+            try {
+                long t0 = System.currentTimeMillis();
+                String fin = resolve(u, headersOf(s));
+                if (fin != null) ready.put(u, new Object[] { System.currentTimeMillis(), fin });
+                Diag.ev("instant play: " + why + (fin != null ? " · its link resolved in " : " · its link didn't answer, ") + (System.currentTimeMillis() - t0) + " ms");
+            } finally { resolving.remove(u); }
+        } });
+    }
     private final java.util.Set<String> preAsked = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     /** the address a link was resolved to ahead of time (null when there isn't one, or it's old) */
     String readyLink(String url) {
@@ -271,7 +301,7 @@ final class Addons {
     /** asks the addons for a video's streams now, and resolves the one most like `like` (the stream used last) */
     void prepare(final String type, final String id, final JSONObject like, final boolean resolve, final String why) {
         if (id == null || id.isEmpty() || !anyStreams()) return;
-        String key = type + "|" + id + "|" + (System.currentTimeMillis() / (20 * 60000L));
+        String key = type + "|" + id + "|" + resolve + "|" + (System.currentTimeMillis() / (20 * 60000L));
         if (!preAsked.add(key)) return;
         pool.submit(new Runnable() { @Override public void run() {
             final long t0 = System.currentTimeMillis();

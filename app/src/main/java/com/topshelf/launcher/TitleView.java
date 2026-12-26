@@ -365,6 +365,9 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         if (wm.find() && seasons.contains(Integer.parseInt(wm.group(1)))) s0 = Integer.parseInt(wm.group(1));
         else if (last != null && seasons.contains(last.optInt("season"))) s0 = last.optInt("season");
         pickSeason(s0);
+        // the episode Play would play: its streams are asked for now, as a movie's are (they used to wait for Play)
+        JSONObject un = streamsFor.isEmpty() ? upNext() : null;
+        if (un != null && released(un)) askStreams(un.optString("id"));
         if (!wantVideo.isEmpty()) { for (int i = 0; i < eps.size(); i++) if (eps.get(i).optString("id").equals(wantVideo)) epSel = i; }
         else if (last != null) for (int i = 0; i < eps.size(); i++) if (eps.get(i).optString("id").equals(last.optString("id"))) epSel = Progress.done(last) && i + 1 < eps.size() ? i + 1 : i;
         panel.revealEp();
@@ -1196,7 +1199,17 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
     private boolean pendingBestWaited;
     private final Runnable bestWait = new Runnable() { @Override public void run() { if (pendingBest && shownNow()) { pendingBestWaited = true; playBest(); } } };
     /** (called as addons answer) */
-    private void bestCheck() { if (pendingBest && !asked.containsValue("…")) { removeCallbacks(bestWait); playBest(); } }
+    private void bestCheck() { if (pendingBest && !asked.containsValue("…")) { removeCallbacks(bestWait); playBest(); } else if (!pendingBest && !asked.containsValue("…")) readyBest(); }
+    /** the addons have answered and nothing is asked to play yet: the best stream's link is worked out now, the slow part
+        of pressing Play. Only one that's ready on the debrid (or was played last time): asking for another could make the
+        debrid start downloading it just because its page was open. */
+    private void readyBest() {
+        int b = bestIndex();
+        if (b < 0) return;
+        JSONObject s = streams.get(b);
+        if (s.optBoolean("_last") || cached(text(s))) Addons.get(getContext()).readyUp(s, item.optString("name"));
+        else Diag.ev("instant play: " + item.optString("name") + " · its best stream isn't marked as ready on the debrid, left until Play");
+    }
     private void drawHint() {
         drawHint0();
         if (GlassPanel.neon()) {      // (Neon Grid: "[OK] play    [BACK] …"; the few that keys() can't read are put its way first)
@@ -2664,13 +2677,15 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         else if (u.matches("(?s).*\\bHDR10\\+.*")) v += 230;
         else if (dv || u.contains("HDR")) v += 200;               // (a Dolby Vision remux shows as HDR10 here)
         if (u.contains("ATMOS")) v += 30;
-        if (u.matches("(?s).*\\[(RD|AD|PM|TB|DL|ED|OC)\\+\\].*") || u.contains("CACHED") || u.contains("⚡")) v += 800;   // ready on your debrid now
+        if (cached(u)) v += 800;   // ready on your debrid now
         if (u.matches("(?s).*\\[(RD|AD|PM|TB|DL|ED|OC) ?(DOWNLOAD|⏳)\\].*") || u.contains("UNCACHED") || u.contains("⏳")) v -= 800;
         String k = kind(s);
         if (!k.isEmpty() && h.prefs.getInt("vodBad." + k, 0) >= 2) v -= 3000;     // this TV has failed this kind of file before
         if (s.optBoolean("_failed")) v -= 20000;
         return v;
     }
+    /** marked by the addon as ready on your debrid ("UNCACHED" has the word in it too: until 1.0.602 those got the Cached label) */
+    static boolean cached(String u) { return !u.contains("UNCACHED") && (u.matches("(?s).*\\[(RD|AD|PM|TB|DL|ED|OC)\\+\\].*") || u.contains("CACHED") || u.contains("⚡")); }
     static List<String> badges(String u) {
         List<String> b = new ArrayList<>();
         if (u.matches("(?s).*(2160P|\\b4K\\b|UHD).*")) b.add("4K"); else if (u.contains("1080P")) b.add("1080p"); else if (u.contains("720P")) b.add("720p"); else if (u.contains("480P")) b.add("480p");
@@ -2679,7 +2694,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         if (u.matches("(?s).*\\b(ATMOS)\\b.*")) b.add("Atmos");
         if (u.matches("(?s).*\\b(REMUX)\\b.*")) b.add("Remux");
         if (u.matches("(?s).*\\b(CAM|TS|TELESYNC|HDCAM)\\b.*")) b.add("CAM");
-        if (u.matches("(?s).*\\[(RD|AD|PM|TB|DL|ED|OC)\\+\\].*") || u.contains("CACHED") || u.contains("⚡")) b.add("Cached");
+        if (cached(u)) b.add("Cached");
         return b;
     }
     static String size(String u) {

@@ -324,12 +324,20 @@ Quick compile check without building:
   matches any of them no longer in the list again (`NativeLive.rematch`): by the Xtream stream number, else by name
   (favourites' names are kept in `ui.favNames`), and saves them under the new address; ones that match nothing stay. A number listed in several groups (same server) is one
   channel and matches its first (1.0.598: 1.0.596 skipped those and found 1 of Chad's 10); the event says why any didn't match. The matching runs once per channel list (1.0.600: left with unmatched ones it ran on every opening of Live TV, a 0.9 s hold-up on the screen's thread).
-- From a review (26 Dec; goes out with the first version after 1.0.600): a new playlist link also moves recordings still to
+- From a review (26 Dec, 1.0.602): a new playlist link also moves recordings still to
   come, series rules and reminders (`NativeLive.rematch` → `Recorder.readdress`, `Reminders.readdress`); subtitles sit above
   the movie player's controls while they're up, TV only (`VodPlayer.placeCues`); `NeonSound` plays off the screen's thread;
   `NativePlayer.stopPlayer` always reaches `release()`. Memory lines name more parts (code, stacks, system, swapped, native,
   threads), also before and 20 s after the doorbell's live video: memory went from ~450 to ~1000 MB on 24 Dec and stayed. The
   doorbell's live view is a suspect, NOT proven: read those lines before changing anything for it.
+- Faster movie starts (1.0.602; Chad left the picks from the review to Claude; median first picture was 8-9 s): a show's page asks for
+  its next episode's streams as it opens, as a movie's did (`TitleView.gotMeta`); once the addons have answered the best stream's link
+  is resolved (`readyBest` → `Addons.readyUp`), but ONLY one marked as ready on the debrid or played last time: asking for another
+  could start a download there just from opening a page. Resting 0.9 s on a Continue watching card does the same (`NativeVod.cwReady`).
+  The same question already on its way to an addon is waited for, not asked twice (`Addons.asking`). A movie starts with 2.5 s loaded,
+  not 1.2 (one stopped for 4.6 s just after starting). The flight report splits it: "movie start · server answered / video arriving /
+  decoder ready". Also: "UNCACHED" streams no longer get the Cached label; a channel listed twice under one name is last in "Watch on…"
+  as "second copy" (kept as a spare); recent searches keep the name chosen, not the letters typed.
 - Diagnostics: `Diag.ev("...")`. Lines are scrubbed of keys and logins, but don't log full stream or addon links anyway.
 
 ## Working with Chad

@@ -1044,10 +1044,18 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         main().postDelayed(heroLater, smooth ? 160 : 0);
         scheduleBackdrop();
         main().removeCallbacks(expandLater);
-        main().removeCallbacks(prefetchLater);
+        main().removeCallbacks(prefetchLater); main().removeCallbacks(cwReady);
+        if (cur() != null && cur().optJSONObject("cwStream") != null) main().postDelayed(cwReady, 900);
         // the trailer waits until you've had time to read about the title (Settings → Trailer starts after)
         if (!trMode().equals("off")) { main().postDelayed(prefetchLater, 2500); main().postDelayed(expandLater, Math.max(1300, h.S.optInt("trailerDelay", 5) * 1000L)); }
     }
+    /* resting on something in Continue watching: its streams and the link used last are made ready, so it plays at once
+       (Home only did this for the first two, and once their 20 minutes were up it was slow again) */
+    private final Runnable cwReady = new Runnable() { @Override public void run() {
+        JSONObject m = cur();
+        if (m == null || !shown || !h.vodHasKeys() || m.optJSONObject("cwStream") == null) return;
+        Addons.get(getContext()).prepare(m.optString("type"), m.optString("video", m.optString("id")), m.optJSONObject("cwStream"), true, "Continue watching · " + m.optString("name"));
+    } };
     /* resting on a title: its trailer's video is looked up while the preview waits to start, so it
        plays the moment it's due (passing titles by isn't enough to ask) */
     private final Runnable prefetchLater = new Runnable() { @Override public void run() {

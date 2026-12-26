@@ -260,7 +260,7 @@ final class NativeSearch {
         if (it == null) return;
         String k = kind(ri);
         if (k.equals("q")) { query((String) it, false, false); return; }
-        remember(q);
+        remember(q, picked(k, it));
         if (k.equals("app")) { NativeHome.App a = (NativeHome.App) it; close(); h.launchFromSearch(a); }
         else if (k.equals("movie") || k.equals("series")) { NativeVod v = h.vodForSearch(); if (v != null) v.openFromSearch((JSONObject) it); }
         else if (k.equals("chan")) { close(); h.livePlayUrl(((JSONObject) it).optString("u")); }
@@ -283,7 +283,7 @@ final class NativeSearch {
             final NativeLive lv = h.liveData();
             final boolean fav = lv != null && lv.isFav(ch.optString("u"));
             title = ch.optString("n");
-            l.add("Watch"); a.add(new Runnable() { @Override public void run() { remember(q); close(); h.livePlayUrl(ch.optString("u")); } });
+            l.add("Watch"); a.add(new Runnable() { @Override public void run() { remember(q, ch.optString("n")); close(); h.livePlayUrl(ch.optString("u")); } });
             if (h.linkOn) { l.add("Watch on your other TV"); a.add(new Runnable() { @Override public void run() {
                 h.page("lkSend({type:'open',what:'channel',u:" + JSONObject.quote(ch.optString("u")) + ",n:" + JSONObject.quote(ch.optString("n")) + "}).then(r=>{if(r)toast('Sent to '+lkTvName())})");
             } }); }
@@ -330,6 +330,22 @@ final class NativeSearch {
     private void saveRecent() {
         JSONArray a = new JSONArray(); for (String r : recent) a.put(r);
         h.prefs.edit().putString("ui.recentSearches", a.toString()).apply();
+    }
+    private static String picked(String kind, Object it) {
+        if (it instanceof NativeHome.App) return ((NativeHome.App) it).label;
+        if (!(it instanceof JSONObject)) return "";
+        JSONObject o = (JSONObject) it;
+        if (kind.equals("movie") || kind.equals("series")) return o.optString("name");
+        if (kind.equals("chan")) return o.optString("n");
+        JSONArray p = o.optJSONArray("p");
+        return p == null ? "" : p.optString(2);
+    }
+    /** something was chosen: its whole name is kept, not the letters typed to find it ("steel ma") */
+    private void remember(String typed, String name) {
+        name = name == null ? "" : name.trim(); typed = typed == null ? "" : typed.trim();
+        if (typed.isEmpty() || name.length() > 60 || !name.toLowerCase(Locale.ROOT).contains(typed.toLowerCase(Locale.ROOT))) { remember(typed); return; }
+        for (int i = recent.size() - 1; i >= 0; i--) if (recent.get(i).equalsIgnoreCase(typed)) recent.remove(i);
+        remember(name);
     }
     private void remember(String s) {
         s = s == null ? "" : s.trim();
