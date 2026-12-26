@@ -388,6 +388,7 @@ final class NativeFind extends FrameLayout implements NativeHome.Free {
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             card.addView(iv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            card.seen(it.optBoolean("seen"));
             float pwR = phn ? 12.2f : 10, phR = phn ? 18.3f : 15;
             image(iv, it.optString("img"), it.optString("img2"), h.px(pwR), h.px(phR));
             v.addView(card, new LinearLayout.LayoutParams(h.px(pwR), h.px(phR)));

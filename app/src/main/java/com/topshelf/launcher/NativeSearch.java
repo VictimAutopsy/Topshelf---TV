@@ -228,7 +228,7 @@ final class NativeSearch {
         NativeVod v = h.vodForSearch();
         for (JSONObject m : l) {
             String y = m.optString("year");
-            it.put(new JSONObject().put("t", "poster").put("label", m.optString("name")).put("sub", y.length() > 9 ? y.substring(0, 9) : y)
+            it.put(new JSONObject().put("t", "poster").put("label", m.optString("name")).put("sub", y.length() > 9 ? y.substring(0, 9) : y).put("seen", Progress.finished(h.getContext(), m))
                     .put("img", v != null ? v.posterUrl(m) : m.optString("poster")).put("img2", m.optString("poster")));
         }
         sec(secs, title, kind, it, l, "");

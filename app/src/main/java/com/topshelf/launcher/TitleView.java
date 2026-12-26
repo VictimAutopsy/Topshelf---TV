@@ -372,6 +372,17 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         else if (last != null) for (int i = 0; i < eps.size(); i++) if (eps.get(i).optString("id").equals(last.optString("id"))) epSel = Progress.done(last) && i + 1 < eps.size() ? i + 1 : i;
         panel.revealEp();
         panel.invalidate();
+        noteShow();
+    }
+    /** a show whose last episode out so far you've now seen counts as finished (its check mark, and leaving it out of the
+        rows): Trakt's sync says so for the ones watched elsewhere, this for the ones watched or marked here, with or
+        without Trakt. A new episode out: not finished any more (with Trakt, the sync decides) */
+    private void noteShow() {
+        String id = item.optString("id");
+        if (!series || !id.startsWith("tt") || showEps().isEmpty()) return;
+        boolean all = showSeen(), had = Progress.watched(getContext(), id);
+        if (all == had || (!all && h.act.trakt != null && h.act.trakt.connected())) return;
+        Progress.setWatched(getContext(), java.util.Collections.singletonList(id), all);
     }
     private void pickSeason(int s) {
         season = s; eps.clear(); epSel = 0;
@@ -970,6 +981,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         Progress.setWatched(getContext(), ids, on);
         if (h.act.trakt != null) h.act.trakt.historyShow(on, item.optString("id").split(":")[0], wholeShow ? null : se);
         h.toast((on ? "Marked " : "Marked not watched: ") + what + (on ? " as watched" : ""));
+        noteShow();
         epBgFor = ""; updateEpBg();            // (its picture: sharp now, or blurred again)
         panel.invalidate(); drawHint();
     }
@@ -1297,7 +1309,10 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
         if (r.length() < 10) return true;
         try { return new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(r.substring(0, 10)).getTime() <= System.currentTimeMillis(); } catch (Exception x) { return true; }
     }
-    void refreshProgress() { panel.invalidate(); drawHint(); }
+    void refreshProgress() {
+        panel.invalidate(); drawHint();
+        post(new Runnable() { @Override public void run() { noteShow(); } });      // (after the player has marked the episode)
+    }
     /** a stream that wouldn't play: marked, and the next one picked out */
     void streamFailed(JSONObject s, String why, boolean decoder) {
         int i = streams.indexOf(s);
@@ -1927,6 +1942,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                 if (b == null) { tq.setTextSize(1.4f * R); tq.setColor(Ui.WHITE_60);
                     android.text.StaticLayout sl = android.text.StaticLayout.Builder.obtain(m.optString("name"), 0, m.optString("name").length(), tq, Math.round(iw - 2 * R)).setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL).setMaxLines(4).build();
                     tq.setTextAlign(Paint.Align.LEFT); c.save(); c.translate(x + R, y + ih / 2 - sl.getHeight() / 2f); sl.draw(c); c.restore(); tq.setTextAlign(Paint.Align.CENTER); }
+                if (Progress.finished(getContext(), m)) SeenMark.draw(c, x, y, x + iw, y + ih, R);
                 if (f) ring(c, rq, .8f * R);
                 c.restore();
                 small.setTextSize(1.35f * R); small.setColor(f ? Color.WHITE : Ui.WHITE_60);
@@ -2365,6 +2381,7 @@ final class TitleView extends FrameLayout implements NativeHome.Free {
                     rf.set(x + .7f * R, y + .7f * R, x + .7f * R + lw, y + 2.5f * R); p.setColor(nn() ? GlassPanel.NEON_MAGENTA : Ui.WHITE_95); box(c, rf, .5f * R, p);
                     ts.setColor(nn() ? Color.WHITE : 0xFF111418); c.drawText(cm, rf.left + .7f * R, rf.bottom - .55f * R, ts);
                 }
+                if (Progress.finished(getContext(), m)) SeenMark.draw(c, x, y, x + iw, y + ih, R);
                 if (f) ring(c, rq, .8f * R);
                 c.restore();
                 small.setTextSize(1.35f * R); small.setColor(f ? Color.WHITE : Ui.WHITE_60);

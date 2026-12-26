@@ -294,6 +294,7 @@ final class AllPage extends View {
                     tp.setTypeface(h.fSemi); tp.setTextSize(1.3f * R); tp.setColor(Ui.WHITE_75);
                     c.drawText(TextUtils.ellipsize(m.optString("name"), tp, r.width() - 1.6f * R, TextUtils.TruncateAt.END).toString(), r.left + .8f * R, r.bottom - .9f * R, tp);
                 }
+                if (Progress.finished(getContext(), m)) SeenMark.draw(c, r.left, r.top, r.right, r.bottom, R);
                 if (l.equals("wide")) {
                     text(c, m.optString("name"), h.fSemi, 1.8f, i == sel ? hi() : Ui.WHITE_95, r.left / R, y + ch + 2.6f, cw, Paint.Align.LEFT, 0);
                     String sub = meta(m);

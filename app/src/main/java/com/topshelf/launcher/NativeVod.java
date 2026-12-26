@@ -385,6 +385,7 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         else rows.clear();
     }
     void cwChanged() {
+        if (allPage != null) allPage.invalidate();      // (View all: its check marks)
         if (rows.isEmpty()) return;
         String curId = r < rows.size() ? rows.get(r).id : "";
         buildRowsKeep();
@@ -1957,7 +1958,14 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         private final Path p = new Path();
         private int pw, ph;
         RoundFrame(android.content.Context c, float radius) { super(c); rr = radius; }
+        private boolean seen;
+        /** the check mark for a title you've finished */
+        void seen(boolean on) { if (seen != on) { seen = on; invalidate(); } }
         @Override protected void dispatchDraw(Canvas cv) {
+            framed(cv);
+            if (seen && getWidth() > 0) SeenMark.draw(cv, 0, 0, getWidth(), getHeight(), GlassPanel.rem);
+        }
+        private void framed(Canvas cv) {
             int w = getWidth(), hh = getHeight();
             if (GlassPanel.neon() && w > 0) {      // Neon Grid: two corners cut (only the strips with a corner are clipped to the shape)
                 float k = Math.min(hh * .3f, .8f * GlassPanel.rem);
@@ -2022,6 +2030,8 @@ final class NativeVod extends FrameLayout implements NativeHome.Free {
         void set(final JSONObject m) {
             name.setText(m.optString("name"));
             if (focusedNow && GlassPanel.neon()) post(new Runnable() { @Override public void run() { placeLit(); } });
+            // (not in Continue watching and Coming up: those are what's left to watch)
+            seen(!m.optBoolean("tile") && !m.optBoolean("more") && !row.cw && !row.cal && Progress.finished(getContext(), m));
             if (m.optBoolean("tile")) { tile(m); return; }
             if (m.optBoolean("more")) { moreCard(); return; }
             cwMark(m);

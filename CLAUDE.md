@@ -348,6 +348,11 @@ Quick compile check without building:
   on My List; many missing at once is taken as a fault and put back, not deleted on Trakt; My List holds 200. Changes that
   couldn't be sent wait in the pref `tk.pend`. Settings › Movies & TV › Watched titles (`S.hideSeen`, off by default) and
   Ask for a rating (`S.askRate`): once per title, as a movie or a show's last episode ends; any time from a poster's menu.
+- Finished titles carry a small check mark (1.0.606, Chad said yes): `SeenMark`, drawn by `RoundFrame.seen` (Movies & TV
+  Shows, Search), View all, and a title page's / person's rows; the look's cyan in Neon Grid, green otherwise. It sits on
+  the right edge just under the top, because his poster art has badges along the top and the rating along the foot. Not in
+  Continue watching or Coming up. A show counts once every episode out so far is seen: Trakt's sync says so, and
+  `TitleView.noteShow` for what's watched or marked here.
 - Finished means in the credits: where IntroDB marks them, else the last 8% (at least 1.5, at most 8 minutes), not "the last 4
   minutes" (1.0.604, `Progress.done`). Next episode and Skip credits mark the episode after closing, which wrote over it.
 - "Pictures while you skip" was already there (the film itself jumps as you go along the timeline), but hard to find: ◀ ▶ with
