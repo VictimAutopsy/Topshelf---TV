@@ -58,7 +58,8 @@ def summary(d):
         worst = min(fr, key=lambda k: 1 - fr[k]["late"] / fr[k]["frames"])
         pct = 100 * (1 - fr[worst]["late"] / fr[worst]["frames"])
         out["Weakest screen on time (" + worst + ")"] = (round(pct, 1), 95, "% ≥", fr[worst]["frames"])
-    bad = sum(v for k, v in d.get("counts", {}).items() if any(b in k.lower() for b in BAD_WORDS))
+    bad = sum(v for k, v in d.get("counts", {}).items()
+              if any(b in k.lower() for b in BAD_WORDS) and not k.lower().startswith("live"))  # "live freeze" is a stream, not the app
     out["Crashes, freezes, closures"] = (bad, 0, "", None)
     for key, label, target in (("memOnScreenMB", "Memory on screen (median)", 400), ("memBackgroundMB", "Memory in the background (median)", 350)):
         a = d.get(key) or []

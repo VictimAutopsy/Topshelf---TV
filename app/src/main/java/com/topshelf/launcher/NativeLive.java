@@ -774,6 +774,7 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
        channels), and saved under the new address. One that matches nothing is kept as it was, so going back to
        the old link brings it back. */
     private static List<Ch> matchedList;
+    private static String matchedKey;
     private void rematch(List<Ch> all) {
         if (all == null || all.isEmpty()) return;
         Map<String, Ch> at = new HashMap<>();
@@ -782,9 +783,10 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         JSONObject names = prefObj("favNames");
         // the regular case (nothing missing): only the favourites' names are kept up to date, no matching
         boolean missing = false;
-        for (String k : new String[] { "favs", "liveRecent" }) { JSONArray a = pref(k); for (int i = 0; i < a.length() && !missing; i++) if (!urls.contains(a.optString(i))) missing = true; }
-        JSONArray hc0 = pref("liveHiddenChans"); for (int i = 0; i < hc0.length() && !missing; i++) { JSONObject o = hc0.optJSONObject(i); if (o != null && !urls.contains(o.optString("u"))) missing = true; }
-        for (String k : new String[] { "liveLast", "livePrev" }) { String u = prefStr(k); if (u != null && !urls.contains(u)) missing = true; }
+        StringBuilder gone = new StringBuilder();     // (the addresses not in this list: see matchedKey below)
+        for (String k : new String[] { "favs", "liveRecent" }) { JSONArray a = pref(k); for (int i = 0; i < a.length(); i++) if (!urls.contains(a.optString(i))) { missing = true; gone.append(a.optString(i)).append('\n'); } }
+        JSONArray hc0 = pref("liveHiddenChans"); for (int i = 0; i < hc0.length(); i++) { JSONObject o = hc0.optJSONObject(i); if (o != null && !urls.contains(o.optString("u"))) { missing = true; gone.append(o.optString("u")).append('\n'); } }
+        for (String k : new String[] { "liveLast", "livePrev" }) { String u = prefStr(k); if (u != null && !urls.contains(u)) { missing = true; gone.append(u).append('\n'); } }
         // (what's still to be recorded and reminders too: until 1.0.602 they stayed on the old address and login)
         Map<String, String> later = new LinkedHashMap<>();
         try { for (String u : rec().addresses()) if (!u.isEmpty() && !urls.contains(u)) later.put(u, ""); } catch (Throwable ignored) { }
@@ -798,8 +800,14 @@ final class NativeLive extends FrameLayout implements NativeHome.Free {
         }
         // matching reads every channel's address (a regex each: 0.9 s on the screen's thread with Chad's list, 18 Dec),
         // so it's done once per channel list; ones left unmatched don't make every opening of Live TV do it again
-        if (all == matchedList) return;
-        matchedList = all;
+        // The channel list is read again every time the playlist is downloaded again (about hourly), each time a new
+        // list: with the same few favourites left unmatched, every one of those ran the whole matching again (0.4–0.7 s
+        // stuck on the guide, three times on 27 Dec). The same addresses missing from a list of the same size and
+        // start is the same playlist again: nothing new to find.
+        for (String u : later.keySet()) gone.append(u).append('\n');
+        String key = all.size() + "|" + all.get(0).u + "|" + all.get(all.size() - 1).u + "|" + gone;
+        if (all == matchedList || key.equals(matchedKey)) return;
+        matchedList = all; matchedKey = key;
         Map<String, Ch> bySid = new HashMap<>(), byName = new HashMap<>();
         Set<String> twoSid = new HashSet<>();
         for (Ch c : all) {
