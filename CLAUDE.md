@@ -364,6 +364,11 @@ Quick compile check without building:
   the same time on different channels are pointed out as you set the second.
 - The Sports index of the guide is made again when a new guide was downloaded or after 3 hours, not every 10 minutes (a second's
   work each time, all day while a channel was on).
+- The way of driving the decoder isn't remembered any more (1.0.610): each play starts on way 0, and a stall moves only that play
+  to way 1. It used to be saved for every channel for good: one stall on 25 Dec left the TV on way 1 (no asynchronous queueing),
+  and frames were dropped from then on (0 in every glitch report before, 6% on 27 Dec, about 30% on TLC on 28 Dec with 23 s
+  downloaded). The events now say "video: stuttering, …" and a report's player state has `way`. Freezes the same evening were
+  something else: the provider refusing connections and pieces (509, too many streams; the account allows one).
 - Diagnostics: `Diag.ev("...")`. Lines are scrubbed of keys and logins, but don't log full stream or addon links anyway.
 
 ## Working with Chad

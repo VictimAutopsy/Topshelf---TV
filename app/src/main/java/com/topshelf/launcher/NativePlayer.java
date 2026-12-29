@@ -549,6 +549,21 @@ final class NativePlayer implements Player.Listener {
         return true;
     }
 
+    /* Every half minute of playing: frames thrown away because they came too late, for the reports (a third of them
+       were on TLC, 28 Dec, with 23 s downloaded, and no report said so). */
+    private DecoderCounters dropOf; private long dropAt; private int dropWas, dropAll;
+    private void dropCheck(DecoderCounters dc, long now) {
+        int dr = dc.droppedBufferCount, all = dc.renderedOutputBufferCount + dr + dc.skippedOutputBufferCount;
+        if (dc != dropOf || dr < dropWas || all < dropAll) { dropOf = dc; dropAt = now; dropWas = dr; dropAll = all; return; }
+        if (now - dropAt < 30000) return;
+        int d = dr - dropWas, n = all - dropAll;
+        dropAt = now; dropWas = dr; dropAll = all;
+        if (n < 100 || d * 20 < n) return;             // (under 5% isn't worth a line)
+        Flight.count((vod() ? "" : "live ") + "picture stuttered · half minutes");
+        Diag.ev("video: stuttering, " + d + " of " + n + " frames dropped in half a minute · way " + strategy + " · "
+                + player.getTotalBufferedDuration() / 1000 + " s downloaded · " + decoderName);
+    }
+
     private void watchTick() {
         if (player == null) return;
         main.postDelayed(watch, 1000);
@@ -565,10 +580,7 @@ final class NativePlayer implements Player.Listener {
             if (r != lastRendered || pos == lastPos) {
                 lastRendered = r; lastPos = pos; stallSince = 0;
                 if (readyAt == 0) readyAt = now;
-                else if (now - readyAt > 20000 && strategy < 2 && prefs().getInt("nvStrategy2", 0) != strategy) {
-                    prefs().edit().putInt("nvStrategy2", strategy).apply();
-                    out.event(id, "strategy", String.valueOf(strategy));
-                }
+                dropCheck(dc, now);
                 return;
             }
             lastPos = pos;
@@ -591,7 +603,7 @@ final class NativePlayer implements Player.Listener {
                 out.event(id, "stall", d.toString());
                 build(strategy);
             } else if (strategy < 2) {
-                // try the next way of driving the decoder (and remember what works on this TV)
+                // try the next way of driving the decoder (only until the channel is started again, see play)
                 d.put("next", strategy + 1);
                 Flight.count((vod() ? "" : "live ") + "picture stopped · next decoding way");
                 out.event(id, "stall", d.toString());
@@ -632,7 +644,9 @@ final class NativePlayer implements Player.Listener {
         // a channel whose sound wouldn't play keeps it off for a day (then it's tried again)
         audioMode = System.currentTimeMillis() - prefs().getLong(audioKey() + ".off", 0) < 24 * 3600000L ? 2 : prefs().getInt(audioKey(), 0);
         startWarm = liveKind() && LiveWarm.fresh(url);
-        build(Math.min(1, prefs().getInt("nvStrategy2", 0)), true);
+        /* Always the usual way first. The way that last worked used to be remembered for good and for every channel:
+           one stall on 25 Dec left the TV on way 1, which drops frames here (none in the reports before, 6-32% after). */
+        build(0, true);
     }
 
     /* Changing channel keeps the player (1.0.478): the next channel goes into the same player, with its
@@ -1259,7 +1273,7 @@ final class NativePlayer implements Player.Listener {
     JSONObject state() {
         JSONObject o = new JSONObject();
         try {
-            o.put("kind", kind).put("mode", mode).put("firstFrame", firstFrame).put("decoder", decoderName).put("dvAsHevc", SafeRenderers.dvAsHevc);
+            o.put("kind", kind).put("mode", mode).put("firstFrame", firstFrame).put("decoder", decoderName).put("way", strategy).put("waysTried", history).put("dvAsHevc", SafeRenderers.dvAsHevc);
             if (sv != null) o.put("plane", sv.getWidth() + "x" + sv.getHeight() + (sv.getVisibility() == View.VISIBLE ? "" : " hidden"));
             if (player != null) {
                 int st = player.getPlaybackState();
@@ -1380,5 +1394,5 @@ final class NativePlayer implements Player.Listener {
             });
         }
     }
-    String diag() { return "strategy " + strategy + " (saved " + prefs().getInt("nvStrategy2", 0) + ", ways tried " + history + "), decoder " + decoderName + ", mode " + mode + ", candidates " + candidates + ", last stall " + lastStall + ", damaged frames skipped " + SafeTs.dropped; }
+    String diag() { return "strategy " + strategy + " (ways tried " + history + "), decoder " + decoderName + ", mode " + mode + ", candidates " + candidates + ", last stall " + lastStall + ", damaged frames skipped " + SafeTs.dropped; }
 }
